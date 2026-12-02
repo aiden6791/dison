@@ -116,7 +116,7 @@ export class WorkerRuntime {
   ): Promise<void> {
     try {
       const result = await handler(request);
-      this.transmit({ jsonrpc: "2.0", id: request.id, result });
+      this.transmit(parseEnvelope({ jsonrpc: "2.0", id: request.id, result }));
     } catch (error) {
       const code = error instanceof RpcError ? error.code : ErrorCode.Internal;
       this.transmit({

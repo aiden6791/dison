@@ -198,3 +198,54 @@ test("concurrent worker shutdown invokes onDisable once", { timeout: 15000 }, as
   assert.equal(exits, 1);
   assert.equal(await readFile(trace, "utf8"), "disable\n");
 });
+
+test("invalid Core replies fail the request without killing the worker", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "dison-invalid-reply-"));
+  const { WorkerRuntime } = await import("../packages/core/dist/runtime/WorkerRuntime.js");
+  const { PluginLoader } = await import("../packages/core/dist/plugin/PluginLoader.js");
+  let runtime;
+  t.after(async () => {
+    await runtime?.stop(false).catch(() => {});
+    await rm(root, { recursive: true, force: true });
+  });
+  await bootstrap(root);
+  await createPlugin(
+    root,
+    "Reply",
+    `
+    export default class Main extends PluginBase {
+      async onEnable() {
+        const data = this.getData();
+        for (const key of ["oversized", "nonfinite"]) {
+          let rejected = false;
+          try { await data.get(key); } catch { rejected = true; }
+          if (!rejected) throw new Error("Invalid reply accepted");
+        }
+        if (await data.get("valid") !== 7) throw new Error("Worker unusable");
+      }
+    }
+  `,
+  );
+  const loader = new PluginLoader(join(root, "plugins"));
+  const [manifest] = await loader.discover(async (_, error) => {
+    throw error;
+  });
+  assert.ok(manifest);
+  runtime = new WorkerRuntime(
+    manifest,
+    5000,
+    () => {},
+    async (request) => {
+      if (request.params.key === "oversized") {
+        return "x".repeat(262144);
+      }
+      if (request.params.key === "nonfinite") {
+        return Infinity;
+      }
+      return 7;
+    },
+  );
+  await runtime.load();
+  await runtime.enable();
+  await runtime.stop(true);
+});

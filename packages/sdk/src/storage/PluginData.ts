@@ -97,8 +97,9 @@ export class Config extends PluginData {
   }
 
   public async setValidated<T>(schema: ConfigSchema<T>, values: Record<string, Json>): Promise<T> {
-    const result = schema.parse(structuredClone(values));
-    await this.setAll(values);
+    const candidate = structuredClone(values);
+    const result = await schema.parse(structuredClone(candidate));
+    await this.setAll(candidate);
     return result;
   }
 }

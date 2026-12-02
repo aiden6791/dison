@@ -25,7 +25,15 @@ function isJson(value: unknown, depth = 0): value is Json {
   }
 
   if (Array.isArray(value)) {
-    return value.every((item) => isJson(item, depth + 1));
+    if (Object.keys(value).length !== value.length) {
+      return false;
+    }
+    for (let index = 0; index < value.length; index += 1) {
+      if (!Object.hasOwn(value, index) || !isJson(value[index], depth + 1)) {
+        return false;
+      }
+    }
+    return true;
   }
 
   return isRecord(value) && Object.values(value).every((item) => isJson(item, depth + 1));

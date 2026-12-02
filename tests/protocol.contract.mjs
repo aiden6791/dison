@@ -19,6 +19,9 @@ test("envelope validation", () => {
     {},
     { jsonrpc: "2.0", id: "1", result: null, error: {} },
     reply("1", Infinity),
+    reply("1", new Array(2)),
+    reply("1", Object.assign([1], { extra: true })),
+    reply("1", Object.assign(new Array(1), { extra: true })),
     reply("1", "x".repeat(262144)),
   ];
 

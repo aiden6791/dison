@@ -38,7 +38,7 @@ function send(message: Envelope): void {
     throw new Error("Worker disconnected");
   }
 
-  process.send(message);
+  process.send(parseEnvelope(message));
 }
 
 const requests = new RequestTracker(send);

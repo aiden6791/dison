@@ -923,10 +923,13 @@ export class PluginManager {
         return await Promise.race([
           execute(),
           new Promise<never>((_, reject) => {
-            timer = setTimeout(
-              () => reject(new RpcError(ErrorCode.Timeout, "Operation timed out")),
-              this.timeout,
-            );
+            timer = setTimeout(() => {
+              scope.accepting = false;
+              if (record.reply === scope) {
+                record.reply = undefined;
+              }
+              reject(new RpcError(ErrorCode.Timeout, "Operation timed out"));
+            }, this.timeout);
           }),
         ]);
       } finally {
