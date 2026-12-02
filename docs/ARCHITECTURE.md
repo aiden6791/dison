@@ -1,6 +1,6 @@
 # Architecture
 
-DISON is an object-oriented Discord plugin framework and runtime inspired by PMMP/Bukkit. One Core owns Discord Gateway and token; each plugin runs in a separate Node child process. SDK exposes resource proxies; IPC transports validated DTOs, never discord.js objects.
+DISON is an object-oriented Discord plugin framework and runtime inspired by PMMP/Bukkit. One Core owns Discord Gateway and token; each plugin runs in a separate Node child process. SDK exposes resource proxies and a scoped DiscordAdapter; IPC transports validated DTOs, never discord.js objects. Native discord.js builders, constants and types are reused directly in plugins. The Core supplies the pinned runtime dependency, owns the Gateway and delegates Discord operations to discord.js.
 
 ## Packages
 

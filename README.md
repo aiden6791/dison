@@ -160,7 +160,8 @@ Use this inside an active invocation with the channel-send grant. See [ADR 0023]
 ### Commands and rich responses
 
 ```ts
-import { Command, EmbedBuilder, PluginBase } from "@dison/sdk";
+import { EmbedBuilder } from "discord.js";
+import { Command, PluginBase } from "@dison/sdk";
 import type { ActionContext } from "@dison/sdk";
 
 class InfoCommand extends Command {
