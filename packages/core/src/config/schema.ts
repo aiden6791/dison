@@ -37,6 +37,7 @@ export const configSchema = z
     logRetentionDays: z.number().int().positive(),
     pluginGrants: z
       .record(
+        z.string(),
         z
           .array(
             z.enum([
@@ -68,7 +69,7 @@ export const configSchema = z
         archive: z.boolean().default(true),
       })
       .strict()
-      .default({}),
+      .default({ directory: true, script: true, archive: true }),
     intents: z.array(gatewayIntent).refine((intents) => new Set(intents).size === intents.length),
   })
   .strict();
