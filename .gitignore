@@ -5,3 +5,4 @@ coverage/
 *.tsbuildinfo
 .runtime/
 .install-lock/
+apps/website/src/generated/

@@ -1,0 +1,7 @@
+// Provider: onEnable
+this.getServiceManager().provide("counter", (method, input) => {
+  if (method === "double" && typeof input === "number") return input * 2;
+  throw new Error("Invalid request");
+});
+// Consumer in an event/command, with depend: [Provider]
+// await this.getServiceManager().call("Provider", "counter", "double", 6);

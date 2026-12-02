@@ -1,0 +1,236 @@
+{
+  "ui": {
+    "common.skip": "본문으로 이동",
+    "nav.install": "설치",
+    "nav.sdk": "SDK",
+    "nav.docs": "문서",
+    "nav.api": "API 레퍼런스",
+    "common.menu": "메뉴",
+    "common.close": "닫기",
+    "common.language": "언어",
+    "home.title": "하나의 봇. 독립적인 플러그인.",
+    "home.lead": "discord.js 기반 객체지향 Discord 플러그인 프레임워크. 별도의 봇 연결 없이 TypeScript 또는 JavaScript로 개발하세요.",
+    "home.start": "시작하기",
+    "common.docs": "문서",
+    "home.sdkTitle": "플러그인 SDK",
+    "home.sdkLead": "플러그인 로직에 집중하세요. 런타임은 DISON이 관리합니다.",
+    "docs.sdk": "SDK 레퍼런스",
+    "feature.lifecycle": "플러그인 생명주기",
+    "feature.lifecycleText": "의존성 순서에 따라 독립 플러그인을 로드하고 활성화·비활성화합니다.",
+    "feature.discord": "Discord 연동",
+    "feature.discordText": "discord.js 네이티브 빌더와 범위가 제한된 원격 작업을 사용합니다.",
+    "feature.commands": "명령어 및 이벤트",
+    "feature.commandsText": "타입 기반 리스너, 접두사·슬래시 명령어, 버튼, 선택 메뉴, 모달.",
+    "feature.utilities": "플러그인 유틸리티",
+    "feature.utilitiesText": "영구 설정 및 데이터, 예약 작업, 서비스, 로그.",
+    "feature.formats": "플러그인 형식",
+    "feature.formatsText": "단일 파일 또는 디렉터리로 개발하고 .dison 아카이브로 배포합니다.",
+    "feature.runtime": "런타임 관리",
+    "feature.runtimeText": "Worker 재검증·재로드, 장애 복구 및 실행 상태 조회.",
+    "docs.lead": "플러그인 빌드, 실행 및 배포.",
+    "docs.readme": "README 읽기",
+    "release.title": "릴리스",
+    "release.note": "소스 빌드를 사용할 수 있습니다. 공개 npm 패키지와 안정 버전은 미출시이며 실제 Discord 검증은 남아 있습니다.",
+    "release.github": "GitHub 릴리스",
+    "release.roadmap": "로드맵",
+    "install.title": "설치",
+    "install.prerequisites": "제공된 설치기로 소스에서 빌드합니다. Node.js 22.12 이상(22 계열), npm, Git이 필요합니다.",
+    "install.download": "소스 다운로드",
+    "install.guide": "설치 가이드",
+    "install.note": "pnpm 전역 설치는 필요하지 않습니다. npm 패키지는 아직 공개되지 않았습니다.",
+    "install.os": "운영체제",
+    "install.terminal": "터미널",
+    "install.cmd": "명령 프롬프트",
+    "install.copy": "설치 명령어 복사",
+    "install.otherTerminal": "다른 터미널에서",
+    "install.liveNote": "Mock 모드에는 Discord 토큰이 필요 없습니다. 실제 연결은 .runtime/.env와 dison.yml을 설정하세요.",
+    "install.liveSetup": "실제 연결 설정",
+    "example.title": "플러그인 예제",
+    "example.copy": "플러그인 예제 복사",
+    "example.note": "discord.js 네이티브 빌더를 사용하고 생명주기는 DISON이 관리합니다.",
+    "example.view": "예제 보기",
+    "common.copy": "복사",
+    "common.copied": "복사됨",
+    "common.copyFailed": "복사 실패",
+    "common.copyCode": "코드 복사",
+    "architecture.title": "아키텍처",
+    "architecture.note": "하나의 Core가 discord.js 클라이언트와 토큰을 관리합니다. Worker는 SDK와 범위 제한 IPC를 사용합니다. 프로세스 분리는 보안 샌드박스가 아닙니다.",
+    "architecture.read": "아키텍처 읽기",
+    "architecture.diagram": "구성도",
+    "architecture.ipc": "검증된 JSON-RPC / IPC",
+    "docs.installText": "설치, 요구사항 및 문제 해결",
+    "docs.sdkText": "이벤트, 명령어 및 유틸리티",
+    "docs.formatsText": "스크립트, 디렉터리, 아카이브",
+    "docs.cli": "CLI 레퍼런스",
+    "docs.cliText": "빌드, 패키징, 실행, 재로드",
+    "docs.architectureText": "런타임, IPC 및 Worker 생명주기",
+    "docs.security": "보안",
+    "docs.securityText": "권한 및 신뢰된 플러그인",
+    "footer.note": "Apache License 2.0 오픈소스.",
+    "footer.license": "라이선스",
+    "api.search": "클래스 및 메서드 검색",
+    "api.empty": "일치하는 API가 없습니다.",
+    "api.index": "API 목록",
+    "api.methods": "메서드 및 시그니처",
+    "api.usage": "사용 예제",
+    "api.source": "소스",
+    "api.scope": "범위 및 요구사항",
+    "api.lead": "현재 SDK의 공개 API입니다. 시그니처는 TypeScript이며 식별자와 코드는 모든 언어에서 동일합니다.",
+    "api.note": "프리알파 API입니다. 실제 Discord 검증은 남아 있으며 Worker 내부 메서드는 제외합니다.",
+    "group.lifecycle": "생명주기",
+    "group.events": "이벤트",
+    "group.commands": "명령어",
+    "group.resources": "리소스",
+    "group.messages": "메시지 및 빌더",
+    "group.utilities": "유틸리티",
+    "group.permissions": "권한",
+    "docs.english": "외부 가이드는 현재 영어로 제공됩니다.",
+    "nav.github": "GitHub",
+    "nav.primary": "기본 탐색",
+    "nav.home": "DISON 홈"
+  },
+  "api": {
+    "plugin-base": {
+      "description": "모든 플러그인의 추상 기반 클래스. Core가 인스턴스와 생명주기를 관리합니다.",
+      "requirements": "내부 생명주기 메서드를 직접 호출하거나 런타임 관리자를 생성하지 마세요.",
+      "methods": {
+        "PluginBase.onLoad": "활성화 전 설정을 초기화합니다.",
+        "PluginBase.onEnable": "리스너, 명령어 및 서비스를 여기서 등록합니다.",
+        "PluginBase.onDisable": "예약 작업 종료 후 최종 상태를 저장합니다.",
+        "PluginBase.getEventManager": "세대별 등록 관리. 두 Action getter는 같은 관리자입니다.",
+        "PluginBase.getScheduler": "현재 Worker 소유의 유틸리티에 접근합니다."
+      }
+    },
+    "events": {
+      "description": "표준 TypeScript 데코레이터 기반 타입 이벤트 구독.",
+      "requirements": "Worker당 최대 128개 핸들러. 이벤트 취소 불가, 수신은 Gateway Intents에 의존하며 응답에는 discord.message.reply 권한이 필요합니다.",
+      "methods": {
+        "Event": "공개 인스턴스 메서드에 적용하며 Worker 내 높은 정수 우선순위부터 실행합니다.",
+        "EventManager.registerListener": "onEnable에서 Listener 하위 클래스를 등록하며 중복은 거부합니다."
+      }
+    },
+    "event-types": {
+      "description": "7개 Gateway 이벤트 스냅샷을 지원하며 각각 타입 기반 getType()을 제공합니다.",
+      "requirements": "음성 이벤트는 채널 이동만 지원합니다. 처리 중 추가 이벤트는 누락될 수 있으며 직접 메시지 응답은 MessageCreate만 지원합니다.",
+      "methods": {
+        "EventType": "수신 메시지를 조회하고 해당 범위에서 응답합니다.",
+        "MessageDeleteEvent.getType": "삭제된 메시지 식별자만 제공합니다.",
+        "GuildMemberAddEvent.getType": "멤버 가입 및 탈퇴 스냅샷.",
+        "GuildCreateEvent.getType": "봇의 Guild 가입 또는 탈퇴.",
+        "VoiceStateUpdateEvent.getType": "음성 채널 이동이며 null은 채널 미접속입니다."
+      }
+    },
+    "commands": {
+      "description": "접두사·Guild 슬래시 명령어 또는 컴포넌트 제출 핸들러를 등록합니다.",
+      "requirements": "Worker당 최대 64개 Action. 슬래시 동기화에는 commandGuildId가 필요하며 ! 명령은 위치 인자를 사용합니다. 응답 권한은 종류별로 다릅니다.",
+      "methods": {
+        "Command.constructor": "추상 기반 클래스. 상속 후 super 호출. 옵션 타입은 string, integer, boolean이며 필수 옵션이 앞에 옵니다.",
+        "InteractionHandler.constructor": "컴포넌트 ID에 핸들러를 연결합니다. 모달 제출에서 새 모달을 열 수 없습니다.",
+        "Command.execute": "하위 클래스에서 execute를 구현하며 정의는 복사본으로 반환됩니다.",
+        "ActionManager.register": "onEnable 중 등록. 종류와 이름 조합은 고유해야 합니다."
+      }
+    },
+    "action-context": {
+      "description": "런타임이 전달하는 호출 스냅샷과 응답 API.",
+      "requirements": "접두사는 discord.message.reply, Interaction은 discord.interaction.reply. 모달은 opensModal과 기한 내 응답이 필요하며 같은 플러그인의 ID만 허용합니다.",
+      "methods": {
+        "ActionContext.getKind": "현재 호출과 발생 위치를 식별합니다.",
+        "ActionContext.getOption": "슬래시 옵션, 접두사 인자, 선택값 또는 모달 필드를 읽습니다.",
+        "ActionContext.reply": "검증된 응답을 보내거나 첫 응답으로 모달을 표시합니다."
+      }
+    },
+    "dison": {
+      "description": "정적 리소스 Facade 및 discord.js 기반 Adapter.",
+      "requirements": "활성 메시지·Action·이벤트 범위에서만 사용. 현재 Guild와 호출 사용자로 제한되며 무제한 REST 불가. 호출당 16개 작업.",
+      "methods": {
+        "Dison.getDiscord": "공유 Adapter를 반환하며 원본 Client가 아닙니다.",
+        "Dison.getGuild": "캐시 스냅샷이며 없거나 접근 불가하면 null. 텍스트 채널은 TextChannel입니다.",
+        "DiscordAdapter.getResource": "종류: guild, channel, user, member, role. discord.resource.read 필요.",
+        "DiscordAdapter.channels.send": "캐시된 Guild 텍스트·공지 채널에 전송하고 메시지 ID를 반환. discord.channel.send 필요.",
+        "DiscordAdapter.messages.fetch": "Discord에서 메시지 정보와 내용을 조회. discord.message.read 및 봇의 보기·기록 권한 필요. REST 오류는 reject될 수 있습니다."
+      }
+    },
+    "guild-resources": {
+      "description": "읽기 전용 스냅샷. getter는 네트워크 요청을 하지 않습니다.",
+      "requirements": "조회에는 discord.resource.read 필요. 역할 변경, 추방, 차단은 미지원. 스냅샷은 오래된 상태일 수 있습니다.",
+      "methods": {
+        "Guild.getId": "Guild ID 및 이름.",
+        "GuildMember.getId": "멤버 식별자, 역할 및 Guild 수준 권한.",
+        "Role.getId": "역할 메타데이터와 권한 비트.",
+        "User.getId": "사용자 식별자 및 캐시된 사용자 이름."
+      }
+    },
+    "channels": {
+      "description": "채널 스냅샷 및 텍스트 채널 전송.",
+      "requirements": "discord.channel.send, 활성 Guild 범위 및 봇 ViewChannel/SendMessages 필요. 음성·스레드 전용 작업은 미지원.",
+      "methods": {
+        "Channel.getId": "ID, Guild 및 단순화된 채널 유형.",
+        "TextChannel.sendMessage": "검증된 페이로드를 전송하고 메시지 ID 반환."
+      }
+    },
+    "permissions": {
+      "description": "bigint 기반 Guild 수준 권한 비트마스크.",
+      "requirements": "채널별 권한 덮어쓰기 계산이나 DISON 권한 부여는 하지 않습니다. 운영자 Grant와 별개입니다.",
+      "methods": {
+        "PermissionSet.constructor": "10진수 비트 문자열. has는 요청 비트를 모두 확인하며 기본적으로 Administrator를 우선합니다.",
+        "Permission": "지원 상수 목록. discord.js bigint 권한 상수도 사용할 수 있습니다."
+      }
+    },
+    "message": {
+      "description": "메시지 스냅샷 수신 및 네이티브·기존 빌더로 제한된 응답 구성.",
+      "requirements": "본문 2000자, Embed 최대 10개·전체 텍스트 6000자, 컴포넌트 최대 5행. 멘션 억제. 미지원 필드는 거부.",
+      "methods": {
+        "Message.getId": "스냅샷 getter이며 작성자 이름은 null일 수 있습니다.",
+        "Message.reply": "문자열 또는 content/embeds/components로 응답. discord.message.reply 필요.",
+        "MessageBuilder.setContent": "검증된 일반 페이로드 구성. discord.js toJSON() 지원."
+      }
+    },
+    "builders": {
+      "description": "discord.js 네이티브 빌더를 우선 사용하세요. 기존 DISON 빌더도 호환되며 아래는 기존 클래스 시그니처입니다.",
+      "requirements": "같은 플러그인 등록 ID만 사용. Core에서 discord.js 14.19.3 제공. 첨부, 링크 버튼, Components V2 미지원.",
+      "methods": {
+        "EmbedBuilder.setTitle": "기존 Embed 빌더. 네이티브 footer는 객체를 받습니다.",
+        "ButtonBuilder.constructor": "등록된 custom ID를 사용하는 링크 없는 버튼.",
+        "StringSelectMenuBuilder.constructor": "고유값을 갖는 문자열 선택 메뉴. 최대 25개 옵션.",
+        "ActionRowBuilder.add": "한 행에 선택 메뉴 1개 또는 버튼 최대 5개.",
+        "TextInputBuilder.constructor": "모달 텍스트 입력. 최대 4000자.",
+        "ModalBuilder.constructor": "고유 ID의 텍스트 입력 1~5개."
+      }
+    },
+    "scheduler": {
+      "description": "Worker 세대별 고정 지연 작업 스케줄링.",
+      "requirements": "최대 64개 작업, 동일 작업 중첩 없음. 실패 시 취소되고 비활성화 전 종료 대기. Discord 이벤트 범위 없음.",
+      "methods": {
+        "Task.run": "추상 작업 본문을 구현합니다.",
+        "TaskScheduler.schedule": "한 번 실행 또는 완료 후 반복. delayMs 1 이상, repeatMs 10 이상의 밀리초 정수.",
+        "TaskHandler.cancel": "예약 반복 취소. 실행 중 작업은 강제 중단하지 않습니다."
+      }
+    },
+    "storage": {
+      "description": "비동기 플러그인별 JSON 설정 및 영구 데이터.",
+      "requirements": "plugin-data/<name>/config.json과 data.json 분리. 각각 256 KiB, 키는 ASCII 영숫자·._- 1~128자. 쓰기는 직렬화되며 Reload 후 유지됩니다.",
+      "methods": {
+        "PluginData.get": "값을 조회하며 없는 키는 null.",
+        "PluginData.set": "한 키를 저장 또는 삭제합니다.",
+        "PluginData.setDefault": "값이 없을 때만 설정하고 기존 또는 새 값을 반환합니다."
+      }
+    },
+    "services": {
+      "description": "로컬 객체 및 의존성 범위의 Worker 간 JSON 서비스.",
+      "requirements": "Worker당 로컬 64개·원격 32개. depend 또는 softdepend 필요. 사용 중 Provider는 거부하며 중첩 원격 호출 및 Discord 범위 상속 없음.",
+      "methods": {
+        "ServiceManager.register": "Worker 내부 객체. 네트워크 또는 IPC 없음.",
+        "ServiceManager.provide": "onEnable에서 JSON 핸들러 등록. method·input을 받아 Json 또는 Promise<Json> 반환.",
+        "ServiceManager.call": "활성 호출에서 선언된 의존 플러그인의 서비스를 실행합니다."
+      }
+    },
+    "logger": {
+      "description": "Core 관리 로그 및 타입 IPC 오류.",
+      "requirements": "로그는 2000자 제한, Core 기존 마스킹 적용. 인증정보·Interaction 토큰은 기록하지 마세요.",
+      "methods": {
+        "PluginLogger.info": "지정 레벨에 플러그인 이름이 붙은 로그를 기록합니다.",
+        "RpcError": "error.code로 권한, 검증, 시간 초과, 전송 오류를 구분. 로컬 검증은 Error를 던질 수 있습니다."
+      }
+    }
+  }
+}

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 
-import { useLocale, languages } from "../content/i18n.js";
-import { navigation } from "../content/site.js";
-import { Brand } from "./Brand.js";
+import { useLocale, languages } from "@/content/i18n";
+import { navigation } from "@/content/site";
+import { Brand } from "@/components/Brand";
 
 export function Header() {
   const { t, locale, setLocale } = useLocale();
@@ -44,7 +44,7 @@ export function Header() {
           aria-expanded={open}
           onClick={() => setOpen(!open)}
         >
-          {open ? t("Close") : t("Menu")}
+          {open ? t("common.close") : t("common.menu")}
           <span className="menu-icon" aria-hidden="true">
             <i />
             <i />
@@ -53,18 +53,18 @@ export function Header() {
         <nav
           id="primary-nav"
           className={open ? "nav open" : "nav"}
-          aria-label={locale === "en" ? "Primary" : t("Documentation")}
+          aria-label={t("nav.primary")}
         >
           {navigation.map(({ label, href }) => (
             <a key={label} href={href} onClick={() => setOpen(false)}>
               {t(label)}
-              {label === "GitHub" ? " ↗" : ""}
+              {label === "nav.github" ? " ↗" : ""}
             </a>
           ))}
         </nav>
         <select
           className="language-select"
-          aria-label={t("Language")}
+          aria-label={t("common.language")}
           value={locale}
           onChange={(event) => {
             const next = languages.find((language) => language === event.target.value);

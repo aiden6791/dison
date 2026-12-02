@@ -1,0 +1,5 @@
+class Tick extends Task {
+  run() { console.log("tick"); }
+}
+// Inside onEnable:
+// this.getScheduler().schedule(new Tick(), 1000, 5000);

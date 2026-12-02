@@ -1,0 +1,10 @@
+class Ping extends Command {
+  constructor() {
+    super("ping", "Ping", [
+      { name: "count", description: "Count", type: "integer", required: true },
+    ]);
+  }
+  async execute(context: ActionContext) {
+    await context.reply(String(context.getOption("count") ?? 1));
+  }
+}

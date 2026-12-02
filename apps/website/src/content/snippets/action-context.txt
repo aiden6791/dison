@@ -1,0 +1,3 @@
+await context.reply({ content: "Hello" });
+// In a slash/button/select handler registered with opensModal = true:
+// await context.showModal(modal);

@@ -1,0 +1,516 @@
+[
+  {
+    "id": "plugin-base",
+    "group": "group.lifecycle",
+    "title": "PluginBase",
+    "methods": [
+      {
+        "id": "PluginBase.onLoad",
+        "symbols": [
+          "PluginBase.onLoad"
+        ]
+      },
+      {
+        "id": "PluginBase.onEnable",
+        "symbols": [
+          "PluginBase.onEnable"
+        ]
+      },
+      {
+        "id": "PluginBase.onDisable",
+        "symbols": [
+          "PluginBase.onDisable"
+        ]
+      },
+      {
+        "id": "PluginBase.getEventManager",
+        "symbols": [
+          "PluginBase.getEventManager",
+          "PluginBase.getCommandManager",
+          "PluginBase.getInteractionManager"
+        ]
+      },
+      {
+        "id": "PluginBase.getScheduler",
+        "symbols": [
+          "PluginBase.getScheduler",
+          "PluginBase.getConfig",
+          "PluginBase.getData",
+          "PluginBase.getLogger",
+          "PluginBase.getServiceManager"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "events",
+    "group": "group.events",
+    "title": "Listener / Event / EventManager",
+    "methods": [
+      {
+        "id": "Event",
+        "symbols": [
+          "Event",
+          "EventOptions"
+        ]
+      },
+      {
+        "id": "EventManager.registerListener",
+        "symbols": [
+          "EventManager.registerListener"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "event-types",
+    "group": "group.events",
+    "title": "EventType / GatewayEvent",
+    "methods": [
+      {
+        "id": "EventType",
+        "symbols": [
+          "EventType",
+          "MessageCreateEvent.getType",
+          "MessageCreateEvent.getMessage"
+        ]
+      },
+      {
+        "id": "MessageDeleteEvent.getType",
+        "symbols": [
+          "MessageDeleteEvent.getType",
+          "MessageDeleteEvent.getMessageId",
+          "MessageDeleteEvent.getChannelId",
+          "MessageDeleteEvent.getGuildId"
+        ]
+      },
+      {
+        "id": "GuildMemberAddEvent.getType",
+        "symbols": [
+          "GuildMemberAddEvent.getType",
+          "GuildMemberRemoveEvent.getType",
+          "GuildMemberAddEvent.getGuildId",
+          "GuildMemberAddEvent.getUserId",
+          "GuildMemberAddEvent.getUsername"
+        ]
+      },
+      {
+        "id": "GuildCreateEvent.getType",
+        "symbols": [
+          "GuildCreateEvent.getType",
+          "GuildDeleteEvent.getType",
+          "GuildCreateEvent.getGuildId",
+          "GuildCreateEvent.getName"
+        ]
+      },
+      {
+        "id": "VoiceStateUpdateEvent.getType",
+        "symbols": [
+          "VoiceStateUpdateEvent.getType",
+          "VoiceStateUpdateEvent.getGuildId",
+          "VoiceStateUpdateEvent.getUserId",
+          "VoiceStateUpdateEvent.getOldChannelId",
+          "VoiceStateUpdateEvent.getChannelId"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "commands",
+    "group": "group.commands",
+    "title": "Command / InteractionHandler / ActionManager",
+    "methods": [
+      {
+        "id": "Command.constructor",
+        "symbols": [
+          "Command.constructor",
+          "CommandOption"
+        ]
+      },
+      {
+        "id": "InteractionHandler.constructor",
+        "symbols": [
+          "InteractionHandler.constructor"
+        ]
+      },
+      {
+        "id": "Command.execute",
+        "symbols": [
+          "Command.execute",
+          "Command.getDefinition",
+          "InteractionHandler.execute",
+          "InteractionHandler.getDefinition"
+        ]
+      },
+      {
+        "id": "ActionManager.register",
+        "symbols": [
+          "ActionManager.register",
+          "ActionManager.registerAll"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "action-context",
+    "group": "group.commands",
+    "title": "ActionContext",
+    "methods": [
+      {
+        "id": "ActionContext.getKind",
+        "symbols": [
+          "ActionContext.getKind",
+          "ActionContext.getName",
+          "ActionContext.getUserId",
+          "ActionContext.getChannelId",
+          "ActionContext.getGuildId"
+        ]
+      },
+      {
+        "id": "ActionContext.getOption",
+        "symbols": [
+          "ActionContext.getOption",
+          "ActionContext.getArgs",
+          "ActionContext.getValues",
+          "ActionContext.getField",
+          "OptionValue"
+        ]
+      },
+      {
+        "id": "ActionContext.reply",
+        "symbols": [
+          "ActionContext.reply",
+          "ActionContext.showModal"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dison",
+    "group": "group.resources",
+    "title": "Dison / DiscordAdapter",
+    "methods": [
+      {
+        "id": "Dison.getDiscord",
+        "symbols": [
+          "Dison.getDiscord"
+        ]
+      },
+      {
+        "id": "Dison.getGuild",
+        "symbols": [
+          "Dison.getGuild",
+          "Dison.getChannel",
+          "Dison.getUser",
+          "Dison.getMember",
+          "Dison.getRole"
+        ]
+      },
+      {
+        "id": "DiscordAdapter.getResource",
+        "symbols": [
+          "DiscordAdapter.getResource",
+          "ResourceKind"
+        ]
+      },
+      {
+        "id": "DiscordAdapter.channels.send",
+        "symbols": [
+          "DiscordAdapter.channels.send"
+        ]
+      },
+      {
+        "id": "DiscordAdapter.messages.fetch",
+        "symbols": [
+          "DiscordAdapter.messages.fetch",
+          "FetchedMessage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "guild-resources",
+    "group": "group.resources",
+    "title": "Guild / GuildMember / Role / User",
+    "methods": [
+      {
+        "id": "Guild.getId",
+        "symbols": [
+          "Guild.getId",
+          "Guild.getName"
+        ]
+      },
+      {
+        "id": "GuildMember.getId",
+        "symbols": [
+          "GuildMember.getId",
+          "GuildMember.getGuildId",
+          "GuildMember.getDisplayName",
+          "GuildMember.getUser",
+          "GuildMember.getRoleIds",
+          "GuildMember.getPermissions"
+        ]
+      },
+      {
+        "id": "Role.getId",
+        "symbols": [
+          "Role.getId",
+          "Role.getGuildId",
+          "Role.getName",
+          "Role.getColor",
+          "Role.getPermissions"
+        ]
+      },
+      {
+        "id": "User.getId",
+        "symbols": [
+          "User.getId",
+          "User.isBot",
+          "User.getUsername"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "channels",
+    "group": "group.resources",
+    "title": "Channel / TextChannel",
+    "methods": [
+      {
+        "id": "Channel.getId",
+        "symbols": [
+          "Channel.getId",
+          "Channel.getName",
+          "Channel.getGuildId",
+          "Channel.getType"
+        ]
+      },
+      {
+        "id": "TextChannel.sendMessage",
+        "symbols": [
+          "TextChannel.sendMessage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "permissions",
+    "group": "group.resources",
+    "title": "Permission / PermissionSet",
+    "methods": [
+      {
+        "id": "PermissionSet.constructor",
+        "symbols": [
+          "PermissionSet.constructor",
+          "PermissionSet.has",
+          "PermissionSet.toString"
+        ]
+      },
+      {
+        "id": "Permission",
+        "symbols": [
+          "Permission"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "message",
+    "group": "group.messages",
+    "title": "Message / MessageInput / MessageBuilder",
+    "methods": [
+      {
+        "id": "Message.getId",
+        "symbols": [
+          "Message.getId",
+          "Message.getChannelId",
+          "Message.getGuildId",
+          "Message.getContent",
+          "Message.getAuthor"
+        ]
+      },
+      {
+        "id": "Message.reply",
+        "symbols": [
+          "Message.reply",
+          "MessageInput",
+          "JsonBuilder"
+        ]
+      },
+      {
+        "id": "MessageBuilder.setContent",
+        "symbols": [
+          "MessageBuilder.setContent",
+          "MessageBuilder.addEmbed",
+          "MessageBuilder.addRow",
+          "MessageBuilder.build"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "builders",
+    "group": "group.messages",
+    "title": "Native / legacy builders",
+    "methods": [
+      {
+        "id": "EmbedBuilder.setTitle",
+        "symbols": [
+          "EmbedBuilder.setTitle",
+          "EmbedBuilder.setDescription",
+          "EmbedBuilder.setColor",
+          "EmbedBuilder.addField",
+          "EmbedBuilder.setFooter",
+          "EmbedBuilder.setTimestamp",
+          "EmbedBuilder.toJSON"
+        ]
+      },
+      {
+        "id": "ButtonBuilder.constructor",
+        "symbols": [
+          "ButtonBuilder.constructor",
+          "ButtonBuilder.setStyle",
+          "ButtonBuilder.setDisabled",
+          "ButtonBuilder.toJSON"
+        ]
+      },
+      {
+        "id": "StringSelectMenuBuilder.constructor",
+        "symbols": [
+          "StringSelectMenuBuilder.constructor",
+          "StringSelectMenuBuilder.addOption",
+          "StringSelectMenuBuilder.setRange",
+          "StringSelectMenuBuilder.setPlaceholder",
+          "StringSelectMenuBuilder.toJSON"
+        ]
+      },
+      {
+        "id": "ActionRowBuilder.add",
+        "symbols": [
+          "ActionRowBuilder.add",
+          "ActionRowBuilder.toJSON"
+        ]
+      },
+      {
+        "id": "TextInputBuilder.constructor",
+        "symbols": [
+          "TextInputBuilder.constructor",
+          "TextInputBuilder.setStyle",
+          "TextInputBuilder.setRequired",
+          "TextInputBuilder.setRange",
+          "TextInputBuilder.toJSON"
+        ]
+      },
+      {
+        "id": "ModalBuilder.constructor",
+        "symbols": [
+          "ModalBuilder.constructor",
+          "ModalBuilder.addInput",
+          "ModalBuilder.toJSON"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scheduler",
+    "group": "group.utilities",
+    "title": "Task / TaskScheduler / TaskHandler",
+    "methods": [
+      {
+        "id": "Task.run",
+        "symbols": [
+          "Task.run"
+        ]
+      },
+      {
+        "id": "TaskScheduler.schedule",
+        "symbols": [
+          "TaskScheduler.schedule"
+        ]
+      },
+      {
+        "id": "TaskHandler.cancel",
+        "symbols": [
+          "TaskHandler.cancel",
+          "TaskHandler.isActive"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "storage",
+    "group": "group.utilities",
+    "title": "Config / PluginData",
+    "methods": [
+      {
+        "id": "PluginData.get",
+        "symbols": [
+          "PluginData.get"
+        ]
+      },
+      {
+        "id": "PluginData.set",
+        "symbols": [
+          "PluginData.set",
+          "PluginData.delete"
+        ]
+      },
+      {
+        "id": "PluginData.setDefault",
+        "symbols": [
+          "PluginData.setDefault"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "services",
+    "group": "group.utilities",
+    "title": "ServiceManager",
+    "methods": [
+      {
+        "id": "ServiceManager.register",
+        "symbols": [
+          "ServiceManager.register",
+          "ServiceManager.get",
+          "ServiceManager.unregister"
+        ]
+      },
+      {
+        "id": "ServiceManager.provide",
+        "symbols": [
+          "ServiceManager.provide",
+          "ServiceHandler"
+        ]
+      },
+      {
+        "id": "ServiceManager.call",
+        "symbols": [
+          "ServiceManager.call"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "logger",
+    "group": "group.utilities",
+    "title": "PluginLogger / RpcError",
+    "methods": [
+      {
+        "id": "PluginLogger.info",
+        "symbols": [
+          "PluginLogger.info",
+          "PluginLogger.warn",
+          "PluginLogger.error"
+        ]
+      },
+      {
+        "id": "RpcError",
+        "symbols": [
+          "RpcError",
+          "ErrorCode"
+        ]
+      }
+    ]
+  }
+]

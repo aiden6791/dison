@@ -1,0 +1,236 @@
+{
+  "ui": {
+    "common.skip": "本文へ移動",
+    "nav.install": "インストール",
+    "nav.sdk": "SDK",
+    "nav.docs": "ドキュメント",
+    "nav.api": "API リファレンス",
+    "common.menu": "メニュー",
+    "common.close": "閉じる",
+    "common.language": "言語",
+    "home.title": "1つのボット。独立したプラグイン。",
+    "home.lead": "discord.js を基盤とするオブジェクト指向の Discord プラグインフレームワーク。別のボット接続を管理せずに TypeScript や JavaScript で開発できます。",
+    "home.start": "はじめる",
+    "common.docs": "ドキュメント",
+    "home.sdkTitle": "プラグイン SDK",
+    "home.sdkLead": "プラグインのロジックに集中。ランタイムは DISON が管理します。",
+    "docs.sdk": "SDK リファレンス",
+    "feature.lifecycle": "プラグインライフサイクル",
+    "feature.lifecycleText": "依存関係の順序に従って独立したプラグインをロード、有効化、無効化します。",
+    "feature.discord": "Discord 連携",
+    "feature.discordText": "discord.js のネイティブビルダーとスコープ付きリモート操作を使用します。",
+    "feature.commands": "コマンドとイベント",
+    "feature.commandsText": "型付きリスナー、プレフィックス・スラッシュコマンド、ボタン、選択メニュー、モーダル。",
+    "feature.utilities": "プラグインユーティリティ",
+    "feature.utilitiesText": "永続的な設定とデータ、タスク、サービス、ログ。",
+    "feature.formats": "プラグイン形式",
+    "feature.formatsText": "単一ファイルまたはディレクトリで開発し、.dison アーカイブで配布します。",
+    "feature.runtime": "ランタイム管理",
+    "feature.runtimeText": "ワーカーの再検証・再ロード、障害復旧、実行状態の確認。",
+    "docs.lead": "プラグインのビルド、実行、配布。",
+    "docs.readme": "README を読む",
+    "release.title": "リリース",
+    "release.note": "ソースからビルドできます。公開 npm パッケージと安定版は未公開です。実際の Discord 環境での検証は未完了です。",
+    "release.github": "GitHub リリース",
+    "release.roadmap": "ロードマップ",
+    "install.title": "インストール",
+    "install.prerequisites": "付属のインストーラーでソースからビルドします。Node.js 22.12 以上の 22 系、npm、Git が必要です。",
+    "install.download": "ソースをダウンロード",
+    "install.guide": "インストールガイド",
+    "install.note": "pnpm のグローバルインストールは不要です。npm パッケージは未公開です。",
+    "install.os": "OS",
+    "install.terminal": "ターミナル",
+    "install.cmd": "コマンドプロンプト",
+    "install.copy": "インストールコマンドをコピー",
+    "install.otherTerminal": "別のターミナルで",
+    "install.liveNote": "モックモードに Discord トークンは不要です。実接続には .runtime/.env と dison.yml を設定してください。",
+    "install.liveSetup": "実環境の設定",
+    "example.title": "プラグイン例",
+    "example.copy": "プラグイン例をコピー",
+    "example.note": "discord.js のネイティブビルダーを利用し、ライフサイクルは DISON が管理します。",
+    "example.view": "例を見る",
+    "common.copy": "コピー",
+    "common.copied": "コピーしました",
+    "common.copyFailed": "コピーできませんでした",
+    "common.copyCode": "コードをコピー",
+    "architecture.title": "アーキテクチャ",
+    "architecture.note": "1つの Core が discord.js クライアントとトークンを管理します。ワーカーは SDK とスコープ付き IPC を利用します。プロセス分離はセキュリティサンドボックスではありません。",
+    "architecture.read": "設計を読む",
+    "architecture.diagram": "構成図",
+    "architecture.ipc": "検証済み JSON-RPC / IPC",
+    "docs.installText": "セットアップ、前提条件、トラブルシューティング",
+    "docs.sdkText": "イベント、コマンド、ユーティリティ",
+    "docs.formatsText": "スクリプト、ディレクトリ、アーカイブ",
+    "docs.cli": "CLI リファレンス",
+    "docs.cliText": "ビルド、パック、実行、再ロード",
+    "docs.architectureText": "ランタイム、IPC、ワーカーのライフサイクル",
+    "docs.security": "セキュリティ",
+    "docs.securityText": "権限と信頼できるプラグイン",
+    "footer.note": "Apache License 2.0 のオープンソース。",
+    "footer.license": "ライセンス",
+    "api.search": "クラス・メソッドを検索",
+    "api.empty": "一致する API がありません。",
+    "api.index": "API 一覧",
+    "api.methods": "メソッドとシグネチャ",
+    "api.usage": "使用例",
+    "api.source": "ソース",
+    "api.scope": "スコープと要件",
+    "api.lead": "現行 SDK の公開 API。シグネチャは TypeScript で、識別子とコード例は全言語共通です。",
+    "api.note": "プレアルファ API。実際の Discord での検証は未完了です。ワーカー内部用メソッドは対象外です。",
+    "group.lifecycle": "ライフサイクル",
+    "group.events": "イベント",
+    "group.commands": "コマンド",
+    "group.resources": "リソース",
+    "group.messages": "メッセージとビルダー",
+    "group.utilities": "ユーティリティ",
+    "group.permissions": "権限",
+    "docs.english": "外部ガイドは現在英語です。",
+    "nav.github": "GitHub",
+    "nav.primary": "メインナビゲーション",
+    "nav.home": "DISON ホーム"
+  },
+  "api": {
+    "plugin-base": {
+      "description": "全プラグインの抽象基底クラス。Core がインスタンスとライフサイクルを管理します。",
+      "requirements": "内部ライフサイクルメソッドを呼び出したり、管理クラスを手動生成したりしないでください。",
+      "methods": {
+        "PluginBase.onLoad": "有効化前に設定を初期化します。",
+        "PluginBase.onEnable": "ここでリスナー、コマンド、サービスを登録します。",
+        "PluginBase.onDisable": "タスク停止後に最終状態を保存します。",
+        "PluginBase.getEventManager": "世代内の登録管理。コマンドとインタラクションは同じマネージャーです。",
+        "PluginBase.getScheduler": "現在のワーカーが所有するユーティリティを取得します。"
+      }
+    },
+    "events": {
+      "description": "標準 TypeScript デコレーターによる型付きイベント購読。",
+      "requirements": "1ワーカーにつき最大128ハンドラー。イベントはキャンセル不可。配信は Gateway Intents に依存し、返信には discord.message.reply が必要です。",
+      "methods": {
+        "Event": "公開インスタンスメソッドを装飾。整数の優先度が高い順に実行します。",
+        "EventManager.registerListener": "onEnable 中に Listener のサブクラスを登録。重複は拒否します。"
+      }
+    },
+    "event-types": {
+      "description": "7種類の Gateway イベントスナップショット。各クラスは型付き getType() を持ちます。",
+      "requirements": "ボイスイベントはチャンネル移動のみ。処理中の追加イベントは破棄される場合があります。直接返信は MessageCreate のみ。",
+      "methods": {
+        "EventType": "受信メッセージを取得し、そのスコープ内で返信します。",
+        "MessageDeleteEvent.getType": "削除されたメッセージの識別子のみ。",
+        "GuildMemberAddEvent.getType": "メンバーの参加・退出スナップショット。",
+        "GuildCreateEvent.getType": "ボットのギルド参加・退出。",
+        "VoiceStateUpdateEvent.getType": "ボイスチャンネルの移動。null は未接続です。"
+      }
+    },
+    "commands": {
+      "description": "プレフィックス・ギルドスラッシュコマンドとコンポーネント送信ハンドラーを登録します。",
+      "requirements": "1ワーカー最大64アクション。スラッシュ同期には commandGuildId が必要です。! コマンドは位置引数。返信権限はメッセージとインタラクションで異なります。",
+      "methods": {
+        "Command.constructor": "抽象基底クラス。継承して super を呼びます。型は string、integer、boolean。必須オプションを先に指定します。",
+        "InteractionHandler.constructor": "コンポーネントIDをハンドラーに関連付けます。モーダル送信からの再表示は不可。",
+        "Command.execute": "サブクラスで execute を実装。定義はコピーで返ります。",
+        "ActionManager.register": "onEnable 中に登録。種類と名前の組み合わせは一意です。"
+      }
+    },
+    "action-context": {
+      "description": "ランタイムが提供する呼び出しスナップショットと応答 API。",
+      "requirements": "プレフィックスは discord.message.reply、インタラクションは discord.interaction.reply。モーダル表示には opensModal と期限内の応答が必要。同じプラグインのIDのみ。",
+      "methods": {
+        "ActionContext.getKind": "現在の呼び出しと発生元を特定します。",
+        "ActionContext.getOption": "名前付きオプション、位置引数、選択値、モーダル入力を取得。",
+        "ActionContext.reply": "検証された返信または初回応答としてモーダルを表示。"
+      }
+    },
+    "dison": {
+      "description": "静的リソースファサードと discord.js ベースのアダプター。",
+      "requirements": "有効なイベント・アクション内でのみ使用。現在のギルドと呼び出し元ユーザーの範囲。無制限REST不可。1呼び出し16操作まで。",
+      "methods": {
+        "Dison.getDiscord": "共有アダプターを取得。生の Client ではありません。",
+        "Dison.getGuild": "キャッシュのスナップショット。未取得・アクセス不可なら null。テキストは TextChannel。",
+        "DiscordAdapter.getResource": "種類は guild、channel、user、member、role。discord.resource.read が必要。",
+        "DiscordAdapter.channels.send": "ギルドのキャッシュ済みテキスト・アナウンスチャンネルへ送信。メッセージIDを返す。discord.channel.send が必要。",
+        "DiscordAdapter.messages.fetch": "Discord からメタデータと内容を取得。discord.message.read と閲覧・履歴権限が必要。REST エラーは reject する場合があります。"
+      }
+    },
+    "guild-resources": {
+      "description": "読み取り専用スナップショット。getter は通信を行いません。",
+      "requirements": "取得には discord.resource.read が必要。ロール変更・キック・BAN 非対応。スナップショットは古い場合があります。",
+      "methods": {
+        "Guild.getId": "ギルドのIDと名前。",
+        "GuildMember.getId": "メンバーの識別子、ロール、ギルドレベルの権限。",
+        "Role.getId": "ロール情報と権限ビット。",
+        "User.getId": "ユーザーIDとキャッシュ済みユーザー名。"
+      }
+    },
+    "channels": {
+      "description": "チャンネルスナップショットとテキスト送信。",
+      "requirements": "discord.channel.send、有効なギルドスコープ、ボットの ViewChannel/SendMessages が必要。ボイス・スレッド操作は未提供。",
+      "methods": {
+        "Channel.getId": "ID、ギルド、簡易チャンネル種別。",
+        "TextChannel.sendMessage": "検証済みペイロードを送信し、メッセージIDを返す。"
+      }
+    },
+    "permissions": {
+      "description": "bigint によるギルドレベル権限ビットマスク。",
+      "requirements": "チャンネル単位の上書きや DISON 権限付与は行いません。運用者の権限設定は別です。",
+      "methods": {
+        "PermissionSet.constructor": "10進ビット文字列。has は全指定ビットを確認し、既定で Administrator を優先します。",
+        "Permission": "対応する定数の一部。discord.js の bigint 権限定数も使用可能。"
+      }
+    },
+    "message": {
+      "description": "メッセージスナップショットを受信し、ネイティブまたは既存ビルダーで返信を構築。",
+      "requirements": "本文2000文字、埋め込み最大10件・合計6000文字、行最大5件。メンション抑制。未対応フィールドは拒否。",
+      "methods": {
+        "Message.getId": "スナップショットの getter。ユーザー名は null の場合があります。",
+        "Message.reply": "文字列または content/embeds/components で返信。discord.message.reply が必要。",
+        "MessageBuilder.setContent": "検証済みのプレーンペイロードを構築。discord.js の toJSON() に対応。"
+      }
+    },
+    "builders": {
+      "description": "discord.js のネイティブビルダーを推奨。既存 DISON ビルダーも互換性を維持します。以下は既存クラスのシグネチャです。",
+      "requirements": "同じプラグインの登録IDのみ。Core は discord.js 14.19.3 を提供。添付、リンクボタン、Components V2 は非対応。",
+      "methods": {
+        "EmbedBuilder.setTitle": "既存の埋め込みビルダー。ネイティブの footer はオブジェクトを取ります。",
+        "ButtonBuilder.constructor": "登録済みカスタムIDのリンクなしボタン。",
+        "StringSelectMenuBuilder.constructor": "値が一意の文字列選択。最大25項目。",
+        "ActionRowBuilder.add": "1行に選択メニュー1件、またはボタン最大5件。",
+        "TextInputBuilder.constructor": "モーダル用テキスト入力。最大4000文字。",
+        "ModalBuilder.constructor": "一意のIDを持つ1〜5件の入力。"
+      }
+    },
+    "scheduler": {
+      "description": "ワーカー世代に属する固定遅延タスクのスケジュール。",
+      "requirements": "最大64タスク。各タスクは重複実行せず、失敗時に停止。無効化前に終了を待ちます。Discord イベントスコープなし。",
+      "methods": {
+        "Task.run": "抽象タスクの処理を実装します。",
+        "TaskScheduler.schedule": "単発または処理終了後に反復。delayMs は1以上、repeatMs は10以上のミリ秒整数。",
+        "TaskHandler.cancel": "反復をキャンセル。実行中の処理は強制中断しません。"
+      }
+    },
+    "storage": {
+      "description": "非同期のプラグイン固有 JSON 設定・永続データ。",
+      "requirements": "plugin-data/<name>/config.json と data.json に分離。各256 KiB。キーは1〜128文字のASCII英数字・._-。書き込みは直列化され、再ロード後も保持。",
+      "methods": {
+        "PluginData.get": "値を取得。未設定キーは null。",
+        "PluginData.set": "キーを保存または削除。",
+        "PluginData.setDefault": "未設定時のみ保存し、既存または新しい値を返します。"
+      }
+    },
+    "services": {
+      "description": "ローカルオブジェクトと依存関係に限定したワーカー間 JSON サービス。",
+      "requirements": "ローカル64件、リモート32件。depend または softdepend が必要。処理中のサービスは拒否し、ネスト呼び出し・Discord スコープ継承なし。",
+      "methods": {
+        "ServiceManager.register": "ワーカー内オブジェクト。通信・IPC は行いません。",
+        "ServiceManager.provide": "onEnable 中に JSON ハンドラーを登録。method と input を受け取り Json または Promise<Json> を返す。",
+        "ServiceManager.call": "有効な呼び出し中に宣言済み依存プラグインのサービスを実行。"
+      }
+    },
+    "logger": {
+      "description": "Core 管理のログと型付き IPC エラー。",
+      "requirements": "ログは2000文字まで。Core の既存マスキングを適用。認証情報やトークンを記録しないでください。",
+      "methods": {
+        "PluginLogger.info": "指定レベルでプラグイン名付きログを記録。",
+        "RpcError": "error.code で権限・検証・タイムアウト・通信エラーを確認。ローカル検証は Error を投げる場合があります。"
+      }
+    }
+  }
+}

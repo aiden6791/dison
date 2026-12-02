@@ -1,0 +1,6 @@
+await this.getLogger().info("Enabled");
+try {
+  await context.reply("OK");
+} catch (error) {
+  await this.getLogger().warn("Reply failed");
+}

@@ -1,0 +1,236 @@
+{
+  "ui": {
+    "common.skip": "Skip to content",
+    "nav.install": "Install",
+    "nav.sdk": "SDK",
+    "nav.docs": "Docs",
+    "nav.api": "API reference",
+    "common.menu": "Menu",
+    "common.close": "Close",
+    "common.language": "Language",
+    "home.title": "One bot. Independent plugins.",
+    "home.lead": "An object-oriented Discord plugin framework built on discord.js. Write TypeScript or JavaScript plugins without managing another bot connection.",
+    "home.start": "Get started",
+    "common.docs": "Documentation",
+    "home.sdkTitle": "The plugin SDK",
+    "home.sdkLead": "Focus on plugin logic. DISON manages the runtime.",
+    "docs.sdk": "SDK reference",
+    "feature.lifecycle": "Plugin lifecycle",
+    "feature.lifecycleText": "Load, enable and disable independent plugins with dependency ordering.",
+    "feature.discord": "Discord integration",
+    "feature.discordText": "Use native discord.js builders and scoped remote operations.",
+    "feature.commands": "Commands and events",
+    "feature.commandsText": "Typed listeners, prefix and slash commands, buttons, selects and modals.",
+    "feature.utilities": "Plugin utilities",
+    "feature.utilitiesText": "Persistent configuration and data, scheduled tasks, services and logging.",
+    "feature.formats": "Plugin formats",
+    "feature.formatsText": "Develop with single files or directories, then distribute .dison archives.",
+    "feature.runtime": "Runtime management",
+    "feature.runtimeText": "Revalidate and reload workers, recover from crashes and inspect runtime state.",
+    "docs.lead": "Build, run and distribute your plugins.",
+    "docs.readme": "Read README",
+    "release.title": "Releases",
+    "release.note": "Source builds are available. Public npm packages and a stable release have not been published. Live Discord QA remains pending.",
+    "release.github": "GitHub releases",
+    "release.roadmap": "Roadmap",
+    "install.title": "Installation",
+    "install.prerequisites": "Build from source using the included installer. Requires Node.js 22.12+ within Node 22, npm and Git.",
+    "install.download": "Download source",
+    "install.guide": "Installation guide",
+    "install.note": "No global pnpm installation required. npm packages are not published yet.",
+    "install.os": "Operating system",
+    "install.terminal": "Terminal",
+    "install.cmd": "Command Prompt",
+    "install.copy": "Copy installation commands",
+    "install.otherTerminal": "In another terminal",
+    "install.liveNote": "Mock mode needs no Discord token. For live mode, configure .runtime/.env and dison.yml.",
+    "install.liveSetup": "Live setup",
+    "example.title": "Plugin example",
+    "example.copy": "Copy plugin example",
+    "example.note": "Native discord.js builders, with DISON handling the plugin lifecycle.",
+    "example.view": "View example",
+    "common.copy": "Copy",
+    "common.copied": "Copied",
+    "common.copyFailed": "Copy failed",
+    "common.copyCode": "Copy code",
+    "architecture.title": "Architecture",
+    "architecture.note": "One Core owns the discord.js client and token. Plugin workers use the SDK and scoped IPC. Process isolation is not a security sandbox.",
+    "architecture.read": "Read the architecture",
+    "architecture.diagram": "Architecture diagram",
+    "architecture.ipc": "Validated JSON-RPC / IPC",
+    "docs.installText": "Setup, prerequisites and troubleshooting",
+    "docs.sdkText": "Events, commands and plugin utilities",
+    "docs.formatsText": "Scripts, directories and archives",
+    "docs.cli": "CLI reference",
+    "docs.cliText": "Build, pack, run and reload",
+    "docs.architectureText": "Runtime, IPC and worker lifecycle",
+    "docs.security": "Security",
+    "docs.securityText": "Capabilities and trusted plugins",
+    "footer.note": "Open source under Apache License 2.0.",
+    "footer.license": "License",
+    "api.search": "Search classes and methods",
+    "api.empty": "No matching API.",
+    "api.index": "API index",
+    "api.methods": "Methods and signatures",
+    "api.usage": "Usage",
+    "api.source": "Source",
+    "api.scope": "Scope and requirements",
+    "api.lead": "Public API of the current SDK. Signatures use TypeScript; identifiers and examples are shared across languages.",
+    "api.note": "Pre-alpha API. Live Discord verification is pending. Internal worker methods are excluded.",
+    "group.lifecycle": "Lifecycle",
+    "group.events": "Events",
+    "group.commands": "Commands",
+    "group.resources": "Resources",
+    "group.messages": "Messages and builders",
+    "group.utilities": "Utilities",
+    "group.permissions": "Permissions",
+    "docs.english": "External guides are currently in English.",
+    "nav.github": "GitHub",
+    "nav.primary": "Primary",
+    "nav.home": "DISON home"
+  },
+  "api": {
+    "plugin-base": {
+      "description": "Abstract base of every plugin. Core creates the instance and manages its lifecycle.",
+      "requirements": "Do not call internal lifecycle methods or instantiate runtime managers manually.",
+      "methods": {
+        "PluginBase.onLoad": "Initialize configuration before enabling.",
+        "PluginBase.onEnable": "Register listeners, commands and services here.",
+        "PluginBase.onDisable": "Persist final state after scheduled tasks are drained.",
+        "PluginBase.getEventManager": "Access generation-local registrations. Both action getters share one manager.",
+        "PluginBase.getScheduler": "Access plugin utilities owned by the current worker."
+      }
+    },
+    "events": {
+      "description": "Typed event subscriptions using standard TypeScript decorators.",
+      "requirements": "Maximum 128 handlers per worker. Events cannot be canceled; delivery depends on configured Gateway intents. Reply requires discord.message.reply.",
+      "methods": {
+        "Event": "Decorate a public instance method. Higher integer priority runs first within the worker.",
+        "EventManager.registerListener": "Register a Listener subclass during onEnable; duplicate listeners are rejected."
+      }
+    },
+    "event-types": {
+      "description": "Seven supported gateway event snapshots, each with a typed getType().",
+      "requirements": "Voice updates cover channel changes only. Additional events may be dropped while dispatch is busy. Only MessageCreate supports direct message reply.",
+      "methods": {
+        "EventType": "Read the incoming message and reply within its scope.",
+        "MessageDeleteEvent.getType": "Deleted message identifiers only.",
+        "GuildMemberAddEvent.getType": "Member join and leave snapshots.",
+        "GuildCreateEvent.getType": "Bot joins or leaves a guild.",
+        "VoiceStateUpdateEvent.getType": "Voice channel transition; null means no channel."
+      }
+    },
+    "commands": {
+      "description": "Register prefix and guild slash commands or component submission handlers.",
+      "requirements": "Up to 64 actions per worker; slash command synchronization requires commandGuildId. Prefix ! uses positional args. Reply grants differ for messages and interactions.",
+      "methods": {
+        "Command.constructor": "Abstract base; subclass and call super. CommandOption types are string, integer and boolean; required options first.",
+        "InteractionHandler.constructor": "Bind a component ID to its handler. Modal submit cannot open a modal.",
+        "Command.execute": "Implement execute in the subclass. Definitions are returned as copies.",
+        "ActionManager.register": "Register during onEnable, with unique kind/name pairs."
+      }
+    },
+    "action-context": {
+      "description": "Invocation snapshot and response API, provided by the runtime.",
+      "requirements": "discord.message.reply for prefix, discord.interaction.reply for interactions. Modal handlers need opensModal and must acknowledge before Discord's deadline. Custom IDs must belong to the same plugin.",
+      "methods": {
+        "ActionContext.getKind": "Identify the current invocation and its source.",
+        "ActionContext.getOption": "Read named slash options, prefix arguments, select values or modal fields.",
+        "ActionContext.reply": "Send a validated reply or show a modal as the initial response."
+      }
+    },
+    "dison": {
+      "description": "Static resource facade and native discord.js-backed adapter.",
+      "requirements": "Use only inside an active message/action/event invocation. Current guild and invoking user scope; no unrestricted REST. Resource quota: 16 operations per invocation.",
+      "methods": {
+        "Dison.getDiscord": "Return the shared adapter; this is not a raw Client.",
+        "Dison.getGuild": "Cached snapshots; missing or inaccessible resources return null. Text channels use TextChannel.",
+        "DiscordAdapter.getResource": "Kind: guild, channel, user, member or role. Requires discord.resource.read.",
+        "DiscordAdapter.channels.send": "Send to a cached guild text/announcement channel; returns message ID. Requires discord.channel.send.",
+        "DiscordAdapter.messages.fetch": "Fetch message metadata and content through Discord; requires discord.message.read and bot view/history permissions. REST errors can reject."
+      }
+    },
+    "guild-resources": {
+      "description": "Read-only snapshot objects; getters do not issue network requests.",
+      "requirements": "Acquisition needs discord.resource.read; no role mutation, kick or ban. Snapshots may be stale.",
+      "methods": {
+        "Guild.getId": "Guild identity and name.",
+        "GuildMember.getId": "Member identity, roles and guild-level permissions.",
+        "Role.getId": "Role metadata and permission bits.",
+        "User.getId": "User identity and cached username."
+      }
+    },
+    "channels": {
+      "description": "Channel snapshot and text-channel send operation.",
+      "requirements": "Requires discord.channel.send, active guild scope and bot ViewChannel/SendMessages. Voice and thread-specific operations are not provided.",
+      "methods": {
+        "Channel.getId": "Read identity, guild and simplified channel type.",
+        "TextChannel.sendMessage": "Send a validated payload and return the message ID."
+      }
+    },
+    "permissions": {
+      "description": "Guild-level permission bit masks using bigint.",
+      "requirements": "Does not calculate per-channel overrides or grant DISON capabilities. Operator grants are separate.",
+      "methods": {
+        "PermissionSet.constructor": "Decimal bit string; has checks all requested bits, treating Administrator as an override by default.",
+        "Permission": "Supported constant subset; native discord.js permission constants may also be used as bigint."
+      }
+    },
+    "message": {
+      "description": "Receive message snapshots and compose bounded replies with native or legacy builders.",
+      "requirements": "Text limit 2000, up to 10 embeds with 6000 total text characters, up to 5 component rows. Mentions suppressed. Unsupported native builder fields are rejected.",
+      "methods": {
+        "Message.getId": "Snapshot getters; author username can be null.",
+        "Message.reply": "Reply with text or content/embeds/components. Requires discord.message.reply.",
+        "MessageBuilder.setContent": "Compose a validated plain payload; discord.js builders are accepted through toJSON()."
+      }
+    },
+    "builders": {
+      "description": "Prefer native discord.js builders. Existing DISON builders remain compatible; these signatures describe the legacy DISON classes.",
+      "requirements": "Use registered IDs owned by the same plugin. Native discord.js 14.19.3 is provided by Core. Attachments, link buttons and Components V2 are not supported by this adapter.",
+      "methods": {
+        "EmbedBuilder.setTitle": "Legacy embed builder; native builder footer takes an object instead.",
+        "ButtonBuilder.constructor": "Non-link button with registered custom ID.",
+        "StringSelectMenuBuilder.constructor": "String select with unique values, up to 25 options.",
+        "ActionRowBuilder.add": "One select or up to five buttons per row.",
+        "TextInputBuilder.constructor": "Text field for a modal, up to 4000 characters.",
+        "ModalBuilder.constructor": "One to five text inputs with unique IDs."
+      }
+    },
+    "scheduler": {
+      "description": "Generation-owned fixed-delay task scheduling.",
+      "requirements": "Maximum 64 tasks, no overlap per task. Rejected tasks are canceled; disable drains tasks. No Discord event scope in scheduled tasks.",
+      "methods": {
+        "Task.run": "Implement the abstract task body.",
+        "TaskScheduler.schedule": "Schedule once or repeat after completion. delayMs ≥ 1, repeatMs ≥ 10; integers in milliseconds.",
+        "TaskHandler.cancel": "Cancel pending repetition; running work is not forcibly interrupted."
+      }
+    },
+    "storage": {
+      "description": "Asynchronous plugin-local JSON configuration and persistent data.",
+      "requirements": "Separate files plugin-data/<name>/config.json and data.json; 256 KiB each, keys 1–128 ASCII letters/digits/._-. Writes serialize and survive reload.",
+      "methods": {
+        "PluginData.get": "Read a value; absent keys return null.",
+        "PluginData.set": "Persist or remove one key.",
+        "PluginData.setDefault": "Set only if absent, returning the existing or newly stored value."
+      }
+    },
+    "services": {
+      "description": "Local objects and dependency-scoped cross-worker JSON services.",
+      "requirements": "64 local objects, 32 remote services per worker. Target must be in depend or softdepend. Busy providers reject calls; nested remote calls and inherited Discord scopes are unavailable.",
+      "methods": {
+        "ServiceManager.register": "Worker-local objects; no network or IPC.",
+        "ServiceManager.provide": "Register a JSON handler during onEnable. Handler receives method and input and returns Json or Promise<Json>.",
+        "ServiceManager.call": "Invoke a declared dependency's service from an active invocation."
+      }
+    },
+    "logger": {
+      "description": "Core-managed logging and typed IPC failures.",
+      "requirements": "Log messages are bounded to 2000 characters; Core applies existing redaction. Do not log credentials or interaction tokens.",
+      "methods": {
+        "PluginLogger.info": "Write a plugin-prefixed log at the specified level.",
+        "RpcError": "Inspect error.code for permission, validation, timeout or transport errors. Ordinary local validation may throw Error."
+      }
+    }
+  }
+}

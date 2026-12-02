@@ -1,0 +1,13 @@
+import { Event, EventType, Listener } from "@dison/sdk";
+import type { MessageCreateEvent } from "@dison/sdk";
+
+class Welcome extends Listener {
+  @Event({ type: EventType.MessageCreate, priority: 10 })
+  public async onMessage(event: MessageCreateEvent) {
+    if (event.getMessage().getContent() === "!hello") {
+      await event.getMessage().reply("Hello");
+    }
+  }
+}
+// Inside onEnable:
+// this.getEventManager().registerListener(new Welcome());

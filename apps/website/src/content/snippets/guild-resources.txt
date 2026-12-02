@@ -1,0 +1,2 @@
+const member = await Dison.getMember(userId);
+const roles = member?.getRoleIds() ?? [];

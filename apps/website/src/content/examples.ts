@@ -1,5 +1,6 @@
-import native from "../../../../examples/NativeDiscord.ts?raw";
-import panel from "../../../../examples/ControlPanel.ts?raw";
+import native from "@/examples/NativeDiscord.ts?raw";
+import panel from "@/examples/ControlPanel.ts?raw";
+import { repository } from "@/content/site";
 
 export const examples = [
   { id: "native", title: "NativeDiscord.ts", code: native.trimEnd() },
@@ -22,8 +23,8 @@ export const installers = [
   {
     id: "posix",
     label: "macOS / Linux",
-    shell: "Terminal",
-    code: `git clone https://github.com/aiden6791/dison.git
+    shell: "install.terminal",
+    code: `git clone ${repository}.git
 cd dison
 ./installer.sh
 ./dison.sh start --mock`,
@@ -33,8 +34,8 @@ cd dison
   {
     id: "windows",
     label: "Windows",
-    shell: "Command Prompt",
-    code: `git clone https://github.com/aiden6791/dison.git
+    shell: "install.cmd",
+    code: `git clone ${repository}.git
 cd dison
 installer.cmd
 dison.cmd start --mock`,

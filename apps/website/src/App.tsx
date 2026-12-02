@@ -1,10 +1,10 @@
 import { useEffect, useSyncExternalStore } from "react";
 
-import { Footer } from "./components/Footer.js";
-import { Header } from "./components/Header.js";
-import { LocaleProvider, useLocale } from "./content/i18n.js";
-import { ApiReference } from "./pages/ApiReference.js";
-import { Home } from "./pages/Home.js";
+import { Footer } from "@/components/Footer";
+import { Header } from "@/components/Header";
+import { LocaleProvider, useLocale } from "@/content/i18n";
+import { ApiReference } from "@/pages/ApiReference";
+import { Home } from "@/pages/Home";
 
 function subscribe(callback: () => void): () => void {
   window.addEventListener("hashchange", callback);
@@ -21,8 +21,8 @@ function Layout() {
   const api = hash === "#api" || hash.startsWith("#api/");
   useEffect(() => {
     document.title = api
-      ? `DISON — ${t("API reference")}`
-      : `DISON — ${t("One bot. Independent plugins.")}`;
+      ? `DISON — ${t("nav.api")}`
+      : `DISON — ${t("home.title")}`;
   }, [api, t]);
   useEffect(() => {
     if (api) {
@@ -47,7 +47,7 @@ function Layout() {
           }
         }}
       >
-        {t("Skip to content")}
+        {t("common.skip")}
       </a>
       <Header />
       {api ? <ApiReference section={hash.slice(5)} /> : <Home />}

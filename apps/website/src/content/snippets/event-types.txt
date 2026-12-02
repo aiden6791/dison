@@ -1,0 +1,4 @@
+@Event({ type: EventType.GuildMemberAdd })
+public async onJoin(event: GuildMemberAddEvent) {
+  console.log(event.getUserId());
+}

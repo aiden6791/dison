@@ -2,3 +2,4 @@ LICENSE
 pnpm-lock.yaml
 dist/
 node_modules/
+apps/website/src/generated/

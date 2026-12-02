@@ -1,0 +1,4 @@
+const channel = await Dison.getChannel(channelId);
+if (channel instanceof TextChannel) {
+  await channel.sendMessage("Hello");
+}

@@ -4,42 +4,75 @@ export const repository = "https://github.com/aiden6791/dison";
 export const source = `${repository}/blob/main`;
 
 export const navigation = [
-  { label: "Install", href: "#install" },
-  { label: "SDK", href: "#sdk" },
-  { label: "API reference", href: "#api" },
-  { label: "Docs", href: "#docs" },
-  { label: "GitHub", href: repository },
+  { label: "nav.install", href: "#install" },
+  { label: "nav.sdk", href: "#sdk" },
+  { label: "nav.api", href: "#api" },
+  { label: "nav.docs", href: "#docs" },
+  { label: "nav.github", href: repository },
 ] as const;
 
 export const documentation = [
   {
-    label: "Installation",
-    detail: "Setup, prerequisites and troubleshooting",
+    label: "install.title",
+    detail: "docs.installText",
     href: `${source}/docs/INSTALLATION.md`,
   },
   {
-    label: "SDK reference",
-    detail: "Events, commands and plugin utilities",
+    label: "docs.sdk",
+    detail: "docs.sdkText",
     href: "#api",
   },
   {
-    label: "Plugin formats",
-    detail: "Scripts, directories and archives",
+    label: "feature.formats",
+    detail: "docs.formatsText",
     href: `${source}/docs/specification/PLUGIN.md`,
   },
   {
-    label: "CLI reference",
-    detail: "Build, pack, run and reload",
+    label: "docs.cli",
+    detail: "docs.cliText",
     href: `${source}/docs/specification/CLI.md`,
   },
   {
-    label: "Architecture",
-    detail: "Runtime, IPC and worker lifecycle",
+    label: "architecture.title",
+    detail: "docs.architectureText",
     href: `${source}/docs/ARCHITECTURE.md`,
   },
   {
-    label: "Security",
-    detail: "Capabilities and trusted plugins",
+    label: "docs.security",
+    detail: "docs.securityText",
     href: `${source}/docs/specification/SECURITY.md`,
+  },
+] as const;
+
+export const modules = [
+  {
+    title: "feature.lifecycle",
+    description: "feature.lifecycleText",
+    api: "PluginBase · Listener",
+  },
+  {
+    title: "feature.discord",
+    description: "feature.discordText",
+    api: "Dison.getDiscord()",
+  },
+  {
+    title: "feature.commands",
+    description: "feature.commandsText",
+    api: "Command · Event · InteractionHandler",
+  },
+  {
+    title: "feature.utilities",
+    description: "feature.utilitiesText",
+    api: "Config · PluginData · TaskScheduler",
+  },
+  {
+    title: "feature.formats",
+    description: "feature.formatsText",
+    api: "Script · Directory · Archive",
+  },
+  {
+    title: "feature.runtime",
+    description: "feature.runtimeText",
+    api: "CLI · Reload · Recovery",
   },
 ] as const;

@@ -1,9 +1,9 @@
-import { useLocale } from "../content/i18n.js";
+import { useLocale } from "@/content/i18n";
 import { useState } from "react";
 
-import { installers } from "../content/examples.js";
-import { repository, source } from "../content/site.js";
-import { CopyButton } from "./CopyButton.js";
+import { installers } from "@/content/examples";
+import { repository, source } from "@/content/site";
+import { CopyButton } from "@/components/CopyButton";
 
 export function Installation() {
   const { t } = useLocale();
@@ -13,26 +13,26 @@ export function Installation() {
   return (
     <section className="guide" id="install" aria-labelledby="install-title">
       <div className="guide-intro">
-        <h2 id="install-title">{t("Installation")}</h2>
+        <h2 id="install-title">{t("install.title")}</h2>
         <p>
           {t(
-            "Build from source using the included installer. Requires Node.js 22.12+ within Node 22, npm and Git.",
+            "install.prerequisites",
           )}
         </p>
         <div className="guide-links">
           <a className="text-link" href={`${repository}/archive/refs/heads/main.zip`}>
-            {t("Download source")} ↓
+            {t("install.download")} ↓
           </a>
           <a className="text-link" href={`${source}/docs/INSTALLATION.md`}>
-            {t("Installation guide")} ↗
+            {t("install.guide")} ↗
           </a>
         </div>
         <p className="small-note">
-          {t("No global pnpm installation required. npm packages are not published yet.")}
+          {t("install.note")}
         </p>
       </div>
       <div className="install-body">
-        <div className="platforms" role="group" aria-label={t("Operating system")}>
+        <div className="platforms" role="group" aria-label={t("install.os")}>
           {installers.map((item) => (
             <button
               key={item.id}
@@ -50,7 +50,7 @@ export function Installation() {
             <CopyButton
               key={platform}
               value={installer.code}
-              label={t("Copy installation commands")}
+              label={t("install.copy")}
             />
           </header>
           <pre tabIndex={0}>
@@ -58,15 +58,15 @@ export function Installation() {
           </pre>
         </div>
         <div className="terminal-note">
-          <span>{t("In another terminal")}</span>
+          <span>{t("install.otherTerminal")}</span>
           <code>{installer.status}</code>
           <code>{installer.stop}</code>
         </div>
         <p className="small-note">
           {t(
-            "Mock mode needs no Discord token. For live mode, configure .runtime/.env and dison.yml.",
+            "install.liveNote",
           )}{" "}
-          <a href={`${source}/docs/LIVE-QA.md`}>{t("Live setup")} ↗</a>
+          <a href={`${source}/docs/LIVE-QA.md`}>{t("install.liveSetup")} ↗</a>
         </p>
       </div>
     </section>

@@ -1,0 +1,7 @@
+import { Dison } from "@dison/sdk";
+import { EmbedBuilder } from "discord.js";
+
+const discord = Dison.getDiscord();
+await discord.channels.send(channelId, {
+  embeds: [new EmbedBuilder().setTitle("Hello")],
+});

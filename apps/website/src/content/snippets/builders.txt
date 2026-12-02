@@ -1,0 +1,5 @@
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle } from "discord.js";
+const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
+  new ButtonBuilder().setCustomId("panel:edit").setLabel("Edit").setStyle(ButtonStyle.Primary),
+);
+await context.reply({ content: "Choose", components: [row] });

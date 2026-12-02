@@ -1,0 +1,236 @@
+{
+  "ui": {
+    "common.skip": "Перейти к содержанию",
+    "nav.install": "Установка",
+    "nav.sdk": "SDK",
+    "nav.docs": "Документация",
+    "nav.api": "Справочник API",
+    "common.menu": "Меню",
+    "common.close": "Закрыть",
+    "common.language": "Язык",
+    "home.title": "Один бот. Независимые плагины.",
+    "home.lead": "Объектно-ориентированный фреймворк плагинов Discord на базе discord.js. Разрабатывайте на TypeScript или JavaScript без отдельного подключения бота.",
+    "home.start": "Начать",
+    "common.docs": "Документация",
+    "home.sdkTitle": "SDK плагинов",
+    "home.sdkLead": "Сосредоточьтесь на логике плагина. DISON управляет средой выполнения.",
+    "docs.sdk": "Справочник SDK",
+    "feature.lifecycle": "Жизненный цикл плагина",
+    "feature.lifecycleText": "Загрузка, включение и отключение независимых плагинов с учётом зависимостей.",
+    "feature.discord": "Интеграция Discord",
+    "feature.discordText": "Нативные построители discord.js и удалённые операции с ограниченной областью.",
+    "feature.commands": "Команды и события",
+    "feature.commandsText": "Типизированные слушатели, префиксные и слеш-команды, кнопки, списки и модальные окна.",
+    "feature.utilities": "Утилиты плагина",
+    "feature.utilitiesText": "Постоянное хранение настроек и данных, задачи, сервисы и журналирование.",
+    "feature.formats": "Форматы плагинов",
+    "feature.formatsText": "Разработка в отдельных файлах или каталогах и распространение архивов .dison.",
+    "feature.runtime": "Управление средой выполнения",
+    "feature.runtimeText": "Повторная проверка и перезагрузка воркеров, восстановление после сбоев и просмотр состояния.",
+    "docs.lead": "Сборка, запуск и распространение плагинов.",
+    "docs.readme": "Читать README",
+    "release.title": "Релизы",
+    "release.note": "Доступна сборка из исходников. Публичные npm-пакеты и стабильный релиз ещё не опубликованы. Проверка в реальном Discord не завершена.",
+    "release.github": "Релизы GitHub",
+    "release.roadmap": "Дорожная карта",
+    "install.title": "Установка",
+    "install.prerequisites": "Сборка из исходников с помощью установщика. Требуются Node.js 22.12+ серии 22, npm и Git.",
+    "install.download": "Скачать исходники",
+    "install.guide": "Руководство по установке",
+    "install.note": "Глобальная установка pnpm не нужна. npm-пакеты пока не опубликованы.",
+    "install.os": "Операционная система",
+    "install.terminal": "Терминал",
+    "install.cmd": "Командная строка",
+    "install.copy": "Копировать команды установки",
+    "install.otherTerminal": "В другом терминале",
+    "install.liveNote": "Для mock-режима токен Discord не нужен. Для реального подключения настройте .runtime/.env и dison.yml.",
+    "install.liveSetup": "Настройка подключения",
+    "example.title": "Пример плагина",
+    "example.copy": "Копировать пример плагина",
+    "example.note": "Нативные построители discord.js; жизненным циклом управляет DISON.",
+    "example.view": "Открыть пример",
+    "common.copy": "Копировать",
+    "common.copied": "Скопировано",
+    "common.copyFailed": "Ошибка копирования",
+    "common.copyCode": "Копировать код",
+    "architecture.title": "Архитектура",
+    "architecture.note": "Один Core владеет клиентом и токеном discord.js. Воркеры используют SDK и ограниченный IPC. Разделение процессов не является песочницей безопасности.",
+    "architecture.read": "Читать об архитектуре",
+    "architecture.diagram": "Схема архитектуры",
+    "architecture.ipc": "Проверяемый JSON-RPC / IPC",
+    "docs.installText": "Установка, требования и устранение неполадок",
+    "docs.sdkText": "События, команды и утилиты",
+    "docs.formatsText": "Скрипты, каталоги и архивы",
+    "docs.cli": "Справочник CLI",
+    "docs.cliText": "Сборка, упаковка, запуск и перезагрузка",
+    "docs.architectureText": "Среда выполнения, IPC и жизненный цикл воркеров",
+    "docs.security": "Безопасность",
+    "docs.securityText": "Разрешения и доверенные плагины",
+    "footer.note": "Открытый код под лицензией Apache 2.0.",
+    "footer.license": "Лицензия",
+    "api.search": "Поиск классов и методов",
+    "api.empty": "API не найден.",
+    "api.index": "Индекс API",
+    "api.methods": "Методы и сигнатуры",
+    "api.usage": "Пример использования",
+    "api.source": "Исходный код",
+    "api.scope": "Область и требования",
+    "api.lead": "Публичный API текущего SDK. Сигнатуры на TypeScript; идентификаторы и примеры общие для всех языков.",
+    "api.note": "API pre-alpha. Проверка в реальном Discord не завершена. Внутренние методы воркера исключены.",
+    "group.lifecycle": "Жизненный цикл",
+    "group.events": "События",
+    "group.commands": "Команды",
+    "group.resources": "Ресурсы",
+    "group.messages": "Сообщения и построители",
+    "group.utilities": "Утилиты",
+    "group.permissions": "Разрешения",
+    "docs.english": "Внешние руководства пока на английском.",
+    "nav.github": "GitHub",
+    "nav.primary": "Основная навигация",
+    "nav.home": "Главная DISON"
+  },
+  "api": {
+    "plugin-base": {
+      "description": "Абстрактный базовый класс плагина. Core управляет экземпляром и его жизненным циклом.",
+      "requirements": "Не вызывайте внутренние методы жизненного цикла и не создавайте менеджеры вручную.",
+      "methods": {
+        "PluginBase.onLoad": "Инициализация настроек перед включением.",
+        "PluginBase.onEnable": "Регистрация слушателей, команд и сервисов.",
+        "PluginBase.onDisable": "Сохранение состояния после завершения задач.",
+        "PluginBase.getEventManager": "Доступ к регистрации текущего поколения. Оба метода действий возвращают один менеджер.",
+        "PluginBase.getScheduler": "Доступ к утилитам текущего воркера."
+      }
+    },
+    "events": {
+      "description": "Типизированные подписки через стандартные декораторы TypeScript.",
+      "requirements": "До 128 обработчиков на воркер. События нельзя отменить; доставка зависит от Gateway Intents. Ответ требует discord.message.reply.",
+      "methods": {
+        "Event": "Декоратор публичного метода экземпляра. Больший целый приоритет выполняется первым.",
+        "EventManager.registerListener": "Регистрация подкласса Listener в onEnable; дубликаты отклоняются."
+      }
+    },
+    "event-types": {
+      "description": "Семь снимков событий Gateway с типизированным getType().",
+      "requirements": "Голосовые события только при смене канала. При занятости диспетчера события могут отбрасываться. Прямой ответ только для MessageCreate.",
+      "methods": {
+        "EventType": "Получение сообщения и ответ в его области.",
+        "MessageDeleteEvent.getType": "Только идентификаторы удалённого сообщения.",
+        "GuildMemberAddEvent.getType": "Снимки входа и выхода участника.",
+        "GuildCreateEvent.getType": "Вход и выход бота из сервера.",
+        "VoiceStateUpdateEvent.getType": "Смена голосового канала; null означает отсутствие канала."
+      }
+    },
+    "commands": {
+      "description": "Регистрация префиксных и серверных слеш-команд и обработчиков компонентов.",
+      "requirements": "До 64 действий на воркер. Для синхронизации слеш-команд нужен commandGuildId. Префикс ! использует позиционные аргументы. Разрешения на ответы различаются.",
+      "methods": {
+        "Command.constructor": "Абстрактный класс; наследуйте и вызывайте super. Типы string, integer, boolean; обязательные параметры первыми.",
+        "InteractionHandler.constructor": "Связывает ID компонента с обработчиком. Отправка модального окна не открывает другое.",
+        "Command.execute": "Реализуйте execute в подклассе. Определение возвращается копией.",
+        "ActionManager.register": "Регистрация в onEnable с уникальными парами типа и имени."
+      }
+    },
+    "action-context": {
+      "description": "Снимок вызова и API ответа, предоставляемые средой выполнения.",
+      "requirements": "Для префикса discord.message.reply, для взаимодействий discord.interaction.reply. Для модального окна нужны opensModal и своевременный ответ. ID должен принадлежать плагину.",
+      "methods": {
+        "ActionContext.getKind": "Определение текущего вызова и источника.",
+        "ActionContext.getOption": "Чтение слеш-параметров, аргументов, выбранных значений и полей.",
+        "ActionContext.reply": "Отправка проверенного ответа или модального окна как первого ответа."
+      }
+    },
+    "dison": {
+      "description": "Статический фасад ресурсов и адаптер на базе discord.js.",
+      "requirements": "Только в активном вызове события или действия. Область текущего сервера и пользователя; нет произвольного REST. До 16 операций на вызов.",
+      "methods": {
+        "Dison.getDiscord": "Общий адаптер, не исходный Client.",
+        "Dison.getGuild": "Снимки из кеша; недоступный ресурс возвращает null. Текстовые каналы — TextChannel.",
+        "DiscordAdapter.getResource": "Тип guild, channel, user, member или role. Требуется discord.resource.read.",
+        "DiscordAdapter.channels.send": "Отправка в кешированный текстовый канал или канал объявлений. Возвращает ID сообщения. Требуется discord.channel.send.",
+        "DiscordAdapter.messages.fetch": "Получение метаданных и текста через Discord. Нужны discord.message.read и права просмотра/истории. Ошибки REST могут отклонить Promise."
+      }
+    },
+    "guild-resources": {
+      "description": "Снимки только для чтения; геттеры не выполняют сетевые запросы.",
+      "requirements": "Получение требует discord.resource.read. Изменение ролей, кик и бан не поддерживаются. Снимки могут устареть.",
+      "methods": {
+        "Guild.getId": "ID и имя сервера.",
+        "GuildMember.getId": "ID участника, роли и серверные разрешения.",
+        "Role.getId": "Метаданные роли и биты разрешений.",
+        "User.getId": "ID пользователя и имя из кеша."
+      }
+    },
+    "channels": {
+      "description": "Снимок канала и отправка текста.",
+      "requirements": "Требуются discord.channel.send, активная область сервера и права ViewChannel/SendMessages. Голосовые операции и ветки не поддерживаются.",
+      "methods": {
+        "Channel.getId": "ID, сервер и упрощённый тип канала.",
+        "TextChannel.sendMessage": "Отправка проверенных данных и возврат ID сообщения."
+      }
+    },
+    "permissions": {
+      "description": "Маски серверных разрешений на bigint.",
+      "requirements": "Не вычисляет переопределения канала и не выдаёт возможности DISON. Разрешения оператора отдельны.",
+      "methods": {
+        "PermissionSet.constructor": "Десятичная строка битов; has проверяет все биты и по умолчанию учитывает Administrator.",
+        "Permission": "Поддерживаемые константы; можно применять bigint-константы discord.js."
+      }
+    },
+    "message": {
+      "description": "Получение снимков сообщений и построение ограниченных ответов нативными или прежними билдерами.",
+      "requirements": "Текст до 2000, до 10 embeds и 6000 символов суммарно, до 5 рядов. Упоминания подавляются. Неподдерживаемые поля отклоняются.",
+      "methods": {
+        "Message.getId": "Геттеры снимка; имя автора может быть null.",
+        "Message.reply": "Ответ текстом или content/embeds/components. Требуется discord.message.reply.",
+        "MessageBuilder.setContent": "Построение проверенных данных; билдеры discord.js принимаются через toJSON()."
+      }
+    },
+    "builders": {
+      "description": "Предпочтительны нативные билдеры discord.js. Старые классы DISON совместимы; ниже их сигнатуры.",
+      "requirements": "Только ID своего плагина. Core предоставляет discord.js 14.19.3. Вложения, кнопки-ссылки и Components V2 не поддерживаются.",
+      "methods": {
+        "EmbedBuilder.setTitle": "Старый embed-билдер; нативный footer принимает объект.",
+        "ButtonBuilder.constructor": "Кнопка без ссылки с зарегистрированным ID.",
+        "StringSelectMenuBuilder.constructor": "Строковый список с уникальными значениями, до 25 вариантов.",
+        "ActionRowBuilder.add": "Один список или до пяти кнопок в ряду.",
+        "TextInputBuilder.constructor": "Текстовое поле модального окна, до 4000 символов.",
+        "ModalBuilder.constructor": "От одного до пяти полей с уникальными ID."
+      }
+    },
+    "scheduler": {
+      "description": "Планирование задач поколения с фиксированной задержкой.",
+      "requirements": "До 64 задач, без перекрытия одной задачи. Ошибка отменяет задачу; отключение ждёт завершения. Нет области события Discord.",
+      "methods": {
+        "Task.run": "Реализуйте тело абстрактной задачи.",
+        "TaskScheduler.schedule": "Однократно или повтор после завершения. Целые миллисекунды: delayMs от 1, repeatMs от 10.",
+        "TaskHandler.cancel": "Отмена повторов; выполняемая задача не прерывается принудительно."
+      }
+    },
+    "storage": {
+      "description": "Асинхронные JSON-настройки и постоянные данные плагина.",
+      "requirements": "Отдельные config.json и data.json в plugin-data/<name>/, по 256 КиБ. Ключи 1–128 ASCII букв/цифр/._-. Записи последовательны и переживают перезагрузку.",
+      "methods": {
+        "PluginData.get": "Читает значение; отсутствующий ключ — null.",
+        "PluginData.set": "Сохраняет или удаляет ключ.",
+        "PluginData.setDefault": "Устанавливает только при отсутствии; возвращает сохранённое значение."
+      }
+    },
+    "services": {
+      "description": "Локальные объекты и JSON-сервисы между воркерами по зависимостям.",
+      "requirements": "64 локальных и 32 удалённых сервиса. Цель в depend или softdepend. Занятый провайдер отклоняет вызов; вложенные вызовы и наследование Discord-области недоступны.",
+      "methods": {
+        "ServiceManager.register": "Объекты внутри воркера, без сети и IPC.",
+        "ServiceManager.provide": "Регистрация JSON-обработчика в onEnable. Получает method и input, возвращает Json или Promise<Json>.",
+        "ServiceManager.call": "Вызов сервиса объявленной зависимости в активном вызове."
+      }
+    },
+    "logger": {
+      "description": "Логирование Core и типизированные ошибки IPC.",
+      "requirements": "До 2000 символов на запись, Core применяет маскирование. Не журналируйте токены и учётные данные.",
+      "methods": {
+        "PluginLogger.info": "Запись с префиксом имени плагина на указанном уровне.",
+        "RpcError": "error.code различает ошибки разрешений, проверки, тайм-аута и транспорта. Локальная проверка может бросать Error."
+      }
+    }
+  }
+}

@@ -1,0 +1,3 @@
+if (member?.getPermissions().has(Permission.ManageGuild)) {
+  console.log("Guild manager");
+}

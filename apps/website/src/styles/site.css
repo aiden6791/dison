@@ -1148,3 +1148,20 @@ h2 {
     margin-left: auto;
   }
 }
+
+.api-sources {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  max-width: 45%;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 700px) {
+  .api-detail-top {
+    flex-direction: column;
+  }
+  .api-sources {
+    align-items: flex-start;
+    max-width: 100%;
+  }
+}

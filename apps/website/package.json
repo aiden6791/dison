@@ -8,10 +8,11 @@
     "node": ">=22 <23"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "typecheck": "tsc --noEmit",
-    "preview": "vite preview"
+    "dev": "pnpm generate && vite",
+    "build": "pnpm generate && tsc --noEmit && vite build",
+    "typecheck": "pnpm generate && tsc --noEmit",
+    "preview": "vite preview",
+    "generate": "node ../../scripts/generate-website-api.mjs"
   },
   "dependencies": {
     "react": "19.3.1",

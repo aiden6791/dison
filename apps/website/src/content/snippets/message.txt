@@ -1,0 +1,4 @@
+import { EmbedBuilder } from "discord.js";
+await message.reply({
+  embeds: [new EmbedBuilder().setTitle("Hello")],
+});
