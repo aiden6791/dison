@@ -7,7 +7,7 @@ import {
 } from "discord.js";
 import type { Interaction, Message } from "discord.js";
 
-import type { ActionSnapshot } from "@dison/protocol";
+import type { ActionSnapshot, GatewayEventSnapshot } from "@dison/protocol";
 
 import type { Logger } from "../logger/Logger.js";
 import type { PluginManager } from "../plugin/PluginManager.js";
@@ -53,6 +53,28 @@ export class Bot {
       void this.drain();
     });
 
+    this.client.on(Events.MessageDelete, (message) => {
+      this.emitEvent({ type: "messageDelete", id: message.id, channelId: message.channelId, guildId: message.guildId });
+    });
+    this.client.on(Events.GuildMemberAdd, (member) => {
+      this.emitEvent({ type: "guildMemberAdd", guildId: member.guild.id, userId: member.id, username: member.user.username });
+    });
+    this.client.on(Events.GuildMemberRemove, (member) => {
+      this.emitEvent({ type: "guildMemberRemove", guildId: member.guild.id, userId: member.id, username: member.user?.username ?? null });
+    });
+    this.client.on(Events.GuildCreate, (guild) => {
+      this.emitEvent({ type: "guildCreate", guildId: guild.id, name: guild.name });
+    });
+    this.client.on(Events.GuildDelete, (guild) => {
+      this.emitEvent({ type: "guildDelete", guildId: guild.id, name: guild.name });
+    });
+    this.client.on(Events.VoiceStateUpdate, (oldState, state) => {
+      if (oldState.channelId !== state.channelId) {
+        this.emitEvent({ type: "voiceStateUpdate", guildId: state.guild.id, userId: state.id,
+          oldChannelId: oldState.channelId, channelId: state.channelId });
+      }
+    });
+
     this.client.on(Events.InteractionCreate, (interaction) => {
       void this.handleInteraction(interaction).catch(() =>
         this.logger.write("error", "Discord interaction failed").catch(() => {}),
@@ -62,6 +84,14 @@ export class Bot {
     this.client.on(Events.Error, () => {
       void this.logger.write("error", "Discord client error").catch(() => {});
     });
+  }
+
+  private emitEvent(event: GatewayEventSnapshot): void {
+    if (this.active) {
+      void this.plugins.dispatchEvent(event).catch(() =>
+        this.logger.write("warn", "Discord event dispatch unavailable").catch(() => {}),
+      );
+    }
   }
 
   public async connect(timeout: number): Promise<void> {

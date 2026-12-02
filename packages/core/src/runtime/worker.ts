@@ -1,11 +1,12 @@
 import { register } from "node:module";
 import { pathToFileURL } from "node:url";
 
-import { ActionContext, Message, MessageCreateEvent, PluginBase, runWithContext } from "@dison/sdk";
+import { ActionContext, Message, MessageCreateEvent, PluginBase, runWithContext, createGatewayEvent } from "@dison/sdk";
 import {
   ErrorCode,
   RequestTracker,
   parseEnvelope,
+  parseGatewayEvent,
   parseActionSnapshot,
   validateHandshake,
 } from "@dison/protocol";
@@ -94,6 +95,8 @@ process.on("message", async (input: unknown) => {
           result = {
             listeners: plugin.getEventManager().hasListeners(),
             actions: plugin.getCommandManager().definitions(),
+            events: plugin.getEventManager().getTypes(),
+            services: plugin.getServiceManager().definitions(),
           };
           state = "enabled";
           break;
@@ -149,6 +152,27 @@ process.on("message", async (input: unknown) => {
             (method, params) => requests.request(method, { ...params, scope }),
             () => events.dispatch(new MessageCreateEvent(message)),
           );
+          break;
+        }
+
+        case "plugin.event": {
+          if (state !== "enabled" || !plugin || typeof request.params.scope !== "string") {
+            throw new Error("Invalid event state");
+          }
+          const scope = request.params.scope;
+          const event = createGatewayEvent(parseGatewayEvent(request.params.event));
+          const events = plugin.getEventManager();
+          await runWithContext((method, params) => requests.request(method, { ...params, scope }), () => events.dispatch(event));
+          break;
+        }
+
+        case "plugin.service": {
+          const { name, method, input } = request.params;
+          if (state !== "enabled" || !plugin || typeof name !== "string" ||
+              typeof method !== "string" || input === undefined || Object.keys(request.params).length !== 3) {
+            throw new Error("Invalid service invocation");
+          }
+          result = await plugin.getServiceManager().invoke(name, method, input);
           break;
         }
 

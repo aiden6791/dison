@@ -71,6 +71,7 @@ export abstract class PluginBase {
         this.scheduler.enable();
         this.events.beginRegistration();
         this.actions.beginRegistration();
+        this.services.beginRegistration();
         try {
           await this.onEnable();
         } catch (error) {
@@ -82,6 +83,7 @@ export abstract class PluginBase {
         } finally {
           this.events.endRegistration();
           this.actions.endRegistration();
+          this.services.endRegistration();
         }
         break;
 

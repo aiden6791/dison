@@ -1,18 +1,52 @@
 # SDK specification
 
-Public classes: PluginBase, Dison, Server, Bot, Listener, Command, Task, Guild, GuildMember, User, Channel, TextChannel, VoiceChannel, Message, Role, Interaction, Permission, EmbedBuilder. Implement only supported operations; do not export stubs. SDK objects are snapshots/proxies, not discord.js objects. Synchronous getters read snapshots; network operations return promises. Context is worker-local; no direct token/client access.
+DISON exposes object-oriented snapshots and capability-checked proxies. It never exposes the Discord client or token. The public surface remains pre-alpha. The following APIs are implemented; additional Discord operations must not be inferred from class names.
+
+## Plugin lifecycle
 
 ```ts
+import { PluginBase } from "@dison/sdk";
+
 export default class Main extends PluginBase {
-  protected onLoad(): void {
-    this.saveDefaultConfig();
+  protected async onLoad(): Promise<void> {
+    await this.getConfig().setDefault("language", "en");
   }
-  protected onEnable(): void {
-    this.getEventManager().registerListener(new MessageListener(this));
-    this.getCommandManager().registerAll([new PingCommand(this)]);
+
+  protected async onEnable(): Promise<void> {
+    await this.getLogger().info("Enabled");
   }
-  protected onDisable(): void {}
+
+  protected async onDisable(): Promise<void> {
+    await this.getData().set("stopped", true);
+  }
 }
 ```
 
-Lifecycle hooks accept void | Promise<void>; internal runtime invokes them once per generation. Standard TS decorators (no reflect-metadata). Explicit registration; validate duplicates atomically. Event priority controls dispatch order, not completion across workers. Discord events already received cannot be cancelled. Dison facade exposes context-bound managers and async getGuild/getUser/getChannel. Missing resources return null; permission, timeout and transport failures use typed errors. Exact signatures beyond examples must be reviewed before public release. SDK must resolve to one canonical runtime instance per worker.
+Register listeners, actions and remote service providers during onEnable. The scheduler cancels and drains work before onDisable. All resources belong to the worker generation.
+
+## Events
+
+Use standard TypeScript decorators and Listener. EventType supports MessageCreate, MessageDelete, GuildMemberAdd, GuildMemberRemove, GuildCreate, GuildDelete and VoiceStateUpdate (channel transitions). Event priority orders handlers within a worker. Discord events cannot be canceled. Only MessageCreate has a replyable Message. Other events expose IDs and limited cached snapshots.
+
+## Commands and interactions
+
+Command(name, description, options?, opensModal?) registers a prefix and guild-scoped slash command. CommandOption has name, description, type (string/integer/boolean), required. Required options precede optional options. ActionContext exposes getArgs(), getOption(name), getValues(), getField(id), identity IDs and reply(). InteractionHandler(kind, customId, opensModal?) handles button, select or modal events.
+
+Use ActionRowBuilder, ButtonBuilder, StringSelectMenuBuilder and MessageBuilder or reply({ content, components }). Register every custom ID in the same plugin. ModalBuilder and TextInputBuilder construct text-input modals; use ActionContext.showModal from a handler explicitly declared opensModal. It must acknowledge before Discord's initial response deadline. Modal submissions cannot open another modal.
+
+## Discord resources
+
+Dison.getGuild/getUser/getChannel/getMember/getRole(id) return snapshots or null. Calls require a live message/action/event scope and discord.resource.read. Guild-scoped cache lookup does not perform arbitrary REST fetches. TextChannel.sendMessage returns the message ID and requires discord.channel.send. User and Member getters may expose limited cached data. PermissionSet.has checks guild-level masks, not channel overrides. No moderation or mutation of roles is supported.
+
+Message.reply and ActionContext.reply accept strings or validated MessageInput. EmbedBuilder supports title, description, color, fields, footer and timestamp. MessageBuilder assembles content, embeds and action rows. Mentions are suppressed.
+
+## Plugin utilities
+
+- getScheduler().schedule(task, delayMs, repeatMs?) returns TaskHandler; Task.run may be async. Repetition is fixed-delay and non-overlapping per handle. Local tasks have no Discord invocation scope.
+- getConfig() and getData() provide async get/set/delete/setDefault of JSON values in separate bounded files. Missing keys return null. Config defaults never overwrite existing values.
+- getLogger().info/warn/error routes messages through Core redaction and plugin-name prefixing.
+- getServiceManager().register/get/unregister provides worker-local objects. provide(name, handler) exposes a JSON service on enable. call(plugin, name, method, input) is allowed from an active invocation for declared dependencies only; busy providers reject calls and nested remote calls are unavailable.
+
+## Error and security model
+
+RpcError and ErrorCode distinguish permission, transport, timeout and validation failures. Requests use the canonical SDK instance. Limits and known failure modes are detailed in ADRs 0019–0022. Process separation is not a security sandbox. Live Discord verification remains pending.

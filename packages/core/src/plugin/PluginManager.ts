@@ -6,6 +6,7 @@ import {
   parseActionSnapshot,
   parseReply,
   parseModal,
+  parseGatewayEvent,
   parseResourceOperation,
 } from "@dison/protocol";
 import type {
@@ -16,6 +17,7 @@ import type {
   Request,
   ReplyPayload,
   ModalPayload,
+  GatewayEventSnapshot,
 } from "@dison/protocol";
 
 import type { ResourceContext, ResourceGateway } from "../discord/ResourceGateway.js";
@@ -41,7 +43,7 @@ type PluginState =
 interface ReplyScope {
   readonly id: string;
   readonly send: (content: ReplyPayload) => Promise<void>;
-  readonly method: "message.reply" | "interaction.reply";
+  readonly method: "message.reply" | "interaction.reply" | "event";
   readonly showModal?: (modal: ModalPayload) => Promise<void>;
   modalSent: boolean;
   count: number;
@@ -57,6 +59,7 @@ interface PluginRecord {
   owner?: ResourceOwner;
   state: PluginState;
   reply?: ReplyScope;
+  serviceBusy?: boolean;
 }
 
 interface IncomingMessage {
@@ -209,12 +212,11 @@ export class PluginManager {
         throw new Error("Worker exited while enabling");
       }
       this.services.commands.registerAll(record.owner, registration.actions);
-      if (registration.listeners) {
-        this.services.events.register(record.owner, {
-          event: "messageCreate",
-          handler: "messageCreate",
-          priority: 0,
-        });
+      for (const event of registration.events ?? (registration.listeners ? ["messageCreate"] : [])) {
+        this.services.events.register(record.owner, { event, handler: event, priority: 0 });
+      }
+      for (const service of registration.services ?? []) {
+        this.services.services.register(record.owner, record.manifest.name.toLowerCase() + "/" + service, service);
       }
       record.state = "enabled";
     } catch {
@@ -325,7 +327,7 @@ export class PluginManager {
 
   private async invokeScoped(
     owner: ResourceOwner,
-    method: "plugin.message" | "plugin.action",
+    method: "plugin.message" | "plugin.action" | "plugin.event",
     payload: Json,
     replyMethod: ReplyScope["method"],
     context: ResourceContext,
@@ -338,6 +340,7 @@ export class PluginManager {
       record.state !== "enabled" ||
       record.owner?.generation !== owner.generation ||
       !record.runtime ||
+      record.serviceBusy ||
       !this.dependenciesReady(record)
     ) {
       return;
@@ -357,7 +360,7 @@ export class PluginManager {
     record.reply = scope;
     try {
       await record.runtime.invoke(method, {
-        [method === "plugin.message" ? "message" : "action"]: payload,
+        [method === "plugin.message" ? "message" : method === "plugin.event" ? "event" : "action"]: payload,
         scope: scope.id,
       });
     } catch (error) {
@@ -441,6 +444,17 @@ export class PluginManager {
     }, deliver);
   }
 
+  public async dispatchEvent(input: GatewayEventSnapshot): Promise<void> {
+    const event = parseGatewayEvent(input);
+    await this.dispatch(async () => {
+      await this.services.events.dispatch(event.type, event, (owner) => this.invokeScoped(
+        owner, "plugin.event", event, "event",
+        { guildId: event.guildId, userId: "userId" in event ? event.userId : "" },
+        async () => { throw new Error("This event cannot be replied to"); },
+      ));
+    });
+  }
+
   public async dispatchInteraction(
     input: ActionSnapshot,
     deliver?: (content: ReplyPayload) => Promise<void>,
@@ -519,7 +533,8 @@ export class PluginManager {
     }
     const resource = request.method === "resource.get" || request.method === "channel.send";
     const modalRequest = request.method === "interaction.modal";
-    if (!resource && !modalRequest && request.method !== "message.reply" && request.method !== "interaction.reply") {
+    const serviceRequest = request.method === "service.call";
+    if (!resource && !modalRequest && !serviceRequest && request.method !== "message.reply" && request.method !== "interaction.reply") {
       throw new RpcError(ErrorCode.MethodNotFound, "Unsupported method");
     }
     const scope = record.reply;
@@ -529,11 +544,18 @@ export class PluginManager {
       !scope ||
       !scope.accepting ||
       request.params.scope !== scope.id ||
-      (!resource && !modalRequest && request.method !== scope.method) ||
+      (!resource && !modalRequest && !serviceRequest && request.method !== scope.method) ||
       (modalRequest && scope.method !== "interaction.reply") ||
       !this.dependenciesReady(record)
     ) {
       throw new RpcError(ErrorCode.Unavailable, "Invocation scope expired");
+    }
+    if (serviceRequest) {
+      if (scope.resourceCount >= 16) {
+        throw new RpcError(ErrorCode.Overloaded, "Service operation limit");
+      }
+      scope.resourceCount += 1;
+      return this.queueScoped(record, scope, () => this.callService(record, request));
     }
     const permission =
       request.method === "resource.get"
@@ -595,6 +617,42 @@ export class PluginManager {
     scope.count += 1;
     await this.queueScoped(record, scope, () => scope.send(content));
     return null;
+  }
+
+  private async callService(caller: PluginRecord, request: Request): Promise<Json> {
+    const { plugin, name, method, input } = request.params;
+    if (Object.keys(request.params).length !== 5 || typeof plugin !== "string" ||
+        !/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(plugin) || typeof name !== "string" ||
+        !/^[A-Za-z][A-Za-z0-9_.-]{0,63}$/.test(name) || typeof method !== "string" ||
+        !/^[A-Za-z][A-Za-z0-9_.-]{0,63}$/.test(method) || input === undefined) {
+      throw new RpcError(ErrorCode.InvalidParams, "Invalid service call");
+    }
+    const key = plugin.toLowerCase();
+    const allowed = [...(caller.manifest.depend ?? []), ...(caller.manifest.softdepend ?? [])];
+    if (!allowed.some((dependency) => dependency.toLowerCase() === key)) {
+      throw new RpcError(ErrorCode.PermissionDenied, "Undeclared service dependency");
+    }
+    const registration = this.services.services.resolve(key + "/" + name);
+    const target = this.plugins.get(key);
+    if (!registration || !target || target.state !== "enabled" || !target.runtime ||
+        target.owner?.generation !== registration.owner.generation || !this.dependenciesReady(target)) {
+      throw new RpcError(ErrorCode.Unavailable, "Service unavailable");
+    }
+    if (target.reply || target.serviceBusy) {
+      throw new RpcError(ErrorCode.Overloaded, "Service worker busy");
+    }
+    target.serviceBusy = true;
+    try {
+      return await target.runtime.invoke("plugin.service", { name, method, input });
+    } catch (error) {
+      if (target.state === "enabled" && error instanceof RpcError &&
+          (error.code === ErrorCode.Timeout || error.code === ErrorCode.Unavailable)) {
+        await this.fail(target, "service transport");
+      }
+      throw error;
+    } finally {
+      target.serviceBusy = false;
+    }
   }
 
   private requireComponentOwner(record: PluginRecord, kind: ActionKind, id: string): void {

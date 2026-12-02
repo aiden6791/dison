@@ -1,11 +1,12 @@
 import { getEventOptions } from "./Event.js";
-import type { MessageHandler } from "./Event.js";
+import type { EventHandler, GatewayEvent } from "./Event.js";
 import { Listener } from "./Listener.js";
-import type { MessageCreateEvent } from "./MessageCreateEvent.js";
+import { EventType } from "./EventType.js";
 
 interface Registration {
   readonly priority: number;
-  readonly handler: MessageHandler;
+  readonly type: EventType;
+  readonly handler: EventHandler;
 }
 
 export class EventManager {
@@ -41,7 +42,8 @@ export class EventManager {
         if (options) {
           pending.push({
             priority: options.priority ?? 0,
-            handler: (method as MessageHandler).bind(listener),
+            type: options.type,
+            handler: (method as EventHandler).bind(listener),
           });
         }
       }
@@ -70,13 +72,20 @@ export class EventManager {
 
   /** @internal */
   public hasListeners(): boolean {
-    return this.registrations.length > 0;
+    return this.registrations.some((entry) => entry.type === EventType.MessageCreate);
   }
 
   /** @internal */
-  public async dispatch(event: MessageCreateEvent): Promise<void> {
+  public getTypes(): EventType[] {
+    return [...new Set(this.registrations.map((entry) => entry.type))];
+  }
+
+  /** @internal */
+  public async dispatch(event: GatewayEvent): Promise<void> {
     for (const registration of this.registrations) {
-      await registration.handler(event);
+      if (registration.type === event.getType()) {
+        await registration.handler(event);
+      }
     }
   }
 
