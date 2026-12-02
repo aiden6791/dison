@@ -11,7 +11,14 @@ import { RuntimeServices } from "../runtime/RuntimeServices.js";
 import { CapabilityRegistry } from "../security/CapabilityRegistry.js";
 import type { PluginManifest } from "./PluginManifest.js";
 
-type PluginState = "loading" | "loaded" | "enabled" | "failed" | "disabled" | "blocked" | "quarantined";
+type PluginState =
+  | "loading"
+  | "loaded"
+  | "enabled"
+  | "failed"
+  | "disabled"
+  | "blocked"
+  | "quarantined";
 
 interface ReplyScope {
   readonly id: string;
@@ -62,7 +69,9 @@ export class PluginManager {
   }
 
   public getStates(): ReadonlyMap<string, PluginState> {
-    return new Map(Array.from(this.plugins.values(), (record) => [record.manifest.name, record.state]));
+    return new Map(
+      Array.from(this.plugins.values(), (record) => [record.manifest.name, record.state]),
+    );
   }
 
   private dependenciesReady(record: PluginRecord, loaded = false): boolean {
@@ -95,8 +104,13 @@ export class PluginManager {
         record.manifest,
         this.timeout,
         () => {
-          if (record.runtime === runtime && record.state !== "disabled" && record.state !== "blocked" &&
-              record.state !== "failed" && record.state !== "quarantined") {
+          if (
+            record.runtime === runtime &&
+            record.state !== "disabled" &&
+            record.state !== "blocked" &&
+            record.state !== "failed" &&
+            record.state !== "quarantined"
+          ) {
             const recover = record.state === "enabled";
             record.state = "failed";
             this.revoke(record);
@@ -118,7 +132,9 @@ export class PluginManager {
       record.owner = owner;
       this.capabilities.grant(
         owner.generation,
-        record.manifest.permissions.filter((permission) => this.grants[owner.name]?.includes(permission)),
+        record.manifest.permissions.filter((permission) =>
+          this.grants[owner.name]?.includes(permission),
+        ),
       );
       await runtime.load();
       if (record.state !== "loading") {
@@ -168,7 +184,9 @@ export class PluginManager {
   private blockDependents(name: string): void {
     const blocked = new Set([name.toLowerCase()]);
     for (const [key, record] of this.plugins) {
-      if ((record.manifest.depend ?? []).some((dependency) => blocked.has(dependency.toLowerCase()))) {
+      if (
+        (record.manifest.depend ?? []).some((dependency) => blocked.has(dependency.toLowerCase()))
+      ) {
         blocked.add(key);
         if (record.state === "loaded" || record.state === "enabled" || record.state === "loading") {
           record.state = "blocked";
@@ -204,12 +222,14 @@ export class PluginManager {
     if (this.stopping || this.maintenance || this.pendingRecovery.size === 0) {
       return;
     }
-    this.maintenance = this.recover().catch(() => {
-      void this.logger.write("error", "Plugin recovery failed").catch(() => {});
-    }).finally(() => {
-      this.maintenance = undefined;
-      this.startRecovery();
-    });
+    this.maintenance = this.recover()
+      .catch(() => {
+        void this.logger.write("error", "Plugin recovery failed").catch(() => {});
+      })
+      .finally(() => {
+        this.maintenance = undefined;
+        this.startRecovery();
+      });
   }
 
   private async recover(): Promise<void> {
@@ -253,8 +273,13 @@ export class PluginManager {
     const dispatch = this.services.events
       .dispatch("messageCreate", payload, async (owner) => {
         const record = this.plugins.get(owner.name.toLowerCase());
-        if (!record || record.state !== "enabled" || record.owner?.generation !== owner.generation ||
-            !record.runtime || !this.dependenciesReady(record)) {
+        if (
+          !record ||
+          record.state !== "enabled" ||
+          record.owner?.generation !== owner.generation ||
+          !record.runtime ||
+          !this.dependenciesReady(record)
+        ) {
           return;
         }
         const scope = {
@@ -311,8 +336,13 @@ export class PluginManager {
     }
     const scope = record.reply;
     const { content } = request.params;
-    if (record.state !== "enabled" || !record.owner || !scope || request.params.scope !== scope.id ||
-        !this.dependenciesReady(record)) {
+    if (
+      record.state !== "enabled" ||
+      !record.owner ||
+      !scope ||
+      request.params.scope !== scope.id ||
+      !this.dependenciesReady(record)
+    ) {
       throw new RpcError(ErrorCode.Unavailable, "Message scope expired");
     }
     try {
@@ -320,8 +350,13 @@ export class PluginManager {
     } catch {
       throw new RpcError(ErrorCode.PermissionDenied, "Reply capability not granted");
     }
-    if (typeof content !== "string" || !content.trim() || content.length > 2000 ||
-        Object.keys(request.params).length !== 2 || scope.count >= 8) {
+    if (
+      typeof content !== "string" ||
+      !content.trim() ||
+      content.length > 2000 ||
+      Object.keys(request.params).length !== 2 ||
+      scope.count >= 8
+    ) {
       throw new RpcError(ErrorCode.InvalidParams, "Invalid reply or reply limit");
     }
     scope.count += 1;

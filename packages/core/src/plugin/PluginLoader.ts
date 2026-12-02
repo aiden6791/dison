@@ -88,8 +88,8 @@ export class PluginLoader {
       version: manifest.version,
       entry: await realpath(resolve(root, manifest.main)),
       permissions: manifest.permissions ?? [],
-    depend: manifest.depend ?? [],
-    softdepend: manifest.softdepend ?? [],
+      depend: manifest.depend ?? [],
+      softdepend: manifest.softdepend ?? [],
     };
   }
 }
