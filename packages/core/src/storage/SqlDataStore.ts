@@ -5,7 +5,18 @@ import type { Json, Params } from "@dison/protocol";
 import type { PluginDataStore } from "./PluginDataStore.js";
 
 import { SqliteExecutor } from "./SqliteExecutor.js";
-import { checkStep, decode, encode, parseSteps, schema, validKey } from "./StorageContract.js";
+import {
+  assertVersion,
+  checkStep,
+  decode,
+  encode,
+  parseSnapshot,
+  parseSteps,
+  schema,
+  snapshot,
+  storageVersion,
+  validKey,
+} from "./StorageContract.js";
 import type { Entry, Operation, Step, StorageDriver } from "./StorageContract.js";
 
 export class SqlDataStore {
@@ -35,18 +46,30 @@ export class SqlDataStore {
     const key = params.key;
     const writes = operation === "set" || operation === "default";
     const transaction = operation === "transaction";
+    const migrate = operation === "migrate";
+    const restore = operation === "restore";
+    const noParams = ["import", "version", "snapshot"].includes(operation);
     if (
       !/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(name) ||
       !method.startsWith("plugin.storage.") ||
-      !["get", "set", "delete", "default", "has", "import", "transaction"].includes(operation) ||
-      Object.keys(params).length !== (operation === "import" ? 0 : writes ? 2 : 1) ||
-      (operation !== "import" && !transaction && !validKey(key)) ||
-      (transaction && !Object.hasOwn(params, "operations")) ||
+      ![
+        "get", "set", "delete", "default", "has", "import", "transaction", "version", "migrate",
+        "snapshot", "restore",
+      ].includes(operation) ||
+      Object.keys(params).length !== (noParams ? 0 : migrate || writes ? 2 : 1) ||
+      (!noParams && !transaction && !migrate && !restore && !validKey(key)) ||
+      ((transaction || migrate) && !Object.hasOwn(params, "operations")) ||
+      (restore && !Object.hasOwn(params, "snapshot")) ||
       (writes && !Object.hasOwn(params, "value"))
     ) {
       throw new RpcError(ErrorCode.InvalidParams, "Invalid SQL storage operation");
     }
-    const steps = transaction ? parseSteps(params.operations) : [];
+    const steps = transaction || migrate ? parseSteps(params.operations) : [];
+    const targetVersion = migrate ? storageVersion(params.version) : 0;
+    if (migrate && targetVersion === 0) {
+      throw new RpcError(ErrorCode.InvalidParams, "Migration version must be positive");
+    }
+    const backup = restore ? parseSnapshot(params.snapshot) : undefined;
     if (this.pending >= 128) {
       throw new RpcError(ErrorCode.Overloaded, "SQL storage queue full");
     }
@@ -58,7 +81,7 @@ export class SqlDataStore {
         if (this.closed) {
           throw new RpcError(ErrorCode.Unavailable, "SQL storage closed");
         }
-        const entries: Entry[] = [];
+        const entries: Entry[] = backup?.entries ?? [];
         if (operation === "import") {
           const value = await this.legacy.execute(name, "plugin.data.all", { namespace: "data" });
           if (
@@ -76,7 +99,13 @@ export class SqlDataStore {
             entries.push([entryKey, encode(entryValue)]);
           }
         }
-        const encoded = writes ? encode(params.value ?? null) : "";
+        const encoded = migrate
+          ? String(targetVersion)
+          : backup
+            ? String(backup.version)
+            : writes
+              ? encode(params.value ?? null)
+              : "";
         if (this.driver === "sqlite") {
           return this.sqlite.execute(
             plugin,
@@ -218,7 +247,40 @@ export class SqlDataStore {
         const rows = await tx.unsafe<{ value: string }[]>(select, [plugin, key]);
         return decode(rows[0]?.value);
       }
-      if (operation === "transaction") {
+      const meta = plugin + ":migration";
+      const currentVersion = async (): Promise<number> => {
+        const rows = await tx.unsafe<{ value: string }[]>(select, [meta, "version"]);
+        return rows[0] ? storageVersion(decode(rows[0].value)) : 0;
+      };
+      if (operation === "version") {
+        return currentVersion();
+      }
+      if (operation === "snapshot" || operation === "restore") {
+        const rows = await tx.unsafe<{ key: string; value: string }[]>(
+          "SELECT key,value FROM dison_storage_v1 WHERE plugin=$1 ORDER BY key LIMIT 1025",
+          [plugin],
+        );
+        const version = await currentVersion();
+        if (operation === "snapshot") {
+          return snapshot(version, rows);
+        }
+        if (version !== 0 || rows.length !== 0) {
+          throw new RpcError(ErrorCode.Conflict, "Restore requires empty storage");
+        }
+        for (const [entryKey, entryValue] of entries) {
+          await tx.unsafe(insert, [plugin, entryKey, entryValue]);
+        }
+        await tx.unsafe(upsert, [meta, "version", encoded]);
+        return null;
+      }
+      if (operation === "transaction" || operation === "migrate") {
+        if (operation === "migrate") {
+          const current = await currentVersion();
+          if (current === Number(encoded)) {
+            return false;
+          }
+          assertVersion(current, Number(encoded) - 1);
+        }
         for (const step of steps) {
           if (step.op === "set") {
             await tx.unsafe(upsert, [plugin, step.key, encode(step.value)]);
@@ -228,6 +290,10 @@ export class SqlDataStore {
             const rows = await tx.unsafe<{ value: string }[]>(select, [plugin, step.key]);
             checkStep(step, rows.length > 0, rows[0] ? decode(rows[0].value) : null);
           }
+        }
+        if (operation === "migrate") {
+          await tx.unsafe(upsert, [meta, "version", encoded]);
+          return true;
         }
         return null;
       }

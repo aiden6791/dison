@@ -6,6 +6,11 @@ export type StorageTransactionOperation =
   | { op: "set" | "expect"; key: string; value: Json }
   | { op: "delete" | "expectMissing"; key: string };
 
+export interface StorageSnapshot {
+  version: number;
+  values: Record<string, Json>;
+}
+
 export class SqlStorage {
   public constructor(private readonly invoke: Invoke) {}
 
@@ -37,6 +42,51 @@ export class SqlStorage {
     if (result !== null) {
       throw new Error("Invalid transaction result");
     }
+  }
+
+  public async getVersion(): Promise<number> {
+    const value = await this.invoke("plugin.storage.version", {});
+    if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
+      throw new Error("Invalid storage version");
+    }
+    return value;
+  }
+
+  /** Apply the next version once, atomically with its data changes. */
+  public async migrate(
+    version: number,
+    operations: readonly StorageTransactionOperation[],
+  ): Promise<boolean> {
+    const result = await this.invoke("plugin.storage.migrate", {
+      version,
+      operations: operations.map((operation) => ({ ...operation })),
+    });
+    if (typeof result !== "boolean") {
+      throw new Error("Invalid migration response");
+    }
+    return result;
+  }
+
+  public async exportSnapshot(): Promise<StorageSnapshot> {
+    const result = await this.invoke("plugin.storage.snapshot", {});
+    if (
+      !result ||
+      typeof result !== "object" ||
+      Array.isArray(result) ||
+      typeof result.version !== "number" ||
+      !result.values ||
+      typeof result.values !== "object" ||
+      Array.isArray(result.values)
+    ) {
+      throw new Error("Invalid storage snapshot");
+    }
+    return { version: result.version, values: result.values };
+  }
+
+  public async restoreSnapshot(snapshot: StorageSnapshot): Promise<void> {
+    await this.invoke("plugin.storage.restore", {
+      snapshot: { version: snapshot.version, values: snapshot.values },
+    });
   }
 
   /** Copy existing JSON data without removing it or overwriting SQL keys. */

@@ -4,7 +4,18 @@ import { ErrorCode, RpcError } from "@dison/protocol";
 import type { Json } from "@dison/protocol";
 
 export type StorageDriver = "sqlite" | "postgresql";
-export type Operation = "get" | "set" | "delete" | "default" | "has" | "import" | "transaction";
+export type Operation =
+  | "get"
+  | "set"
+  | "delete"
+  | "default"
+  | "has"
+  | "import"
+  | "transaction"
+  | "version"
+  | "migrate"
+  | "snapshot"
+  | "restore";
 export type Entry = [string, string];
 export type Step =
   | { op: "set" | "expect"; key: string; value: Json }
@@ -66,4 +77,58 @@ export function checkStep(step: Step, exists: boolean, actual: Json): void {
   ) {
     throw new RpcError(ErrorCode.Conflict, "Storage transaction precondition failed");
   }
+}
+
+export function storageVersion(value: unknown): number {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0 || value > 2147483647) {
+    throw new RpcError(ErrorCode.InvalidParams, "Invalid storage version");
+  }
+  return value;
+}
+
+export function assertVersion(actual: number, expected: number): void {
+  if (actual !== expected) {
+    throw new RpcError(ErrorCode.Conflict, "Storage version conflict");
+  }
+}
+
+export function snapshot(version: number, rows: { key: string; value: unknown }[]): Json {
+  if (rows.length > 1024) {
+    throw new RpcError(ErrorCode.Overloaded, "Storage snapshot key limit");
+  }
+  const result = {
+    version,
+    values: Object.fromEntries(rows.map((row) => [row.key, decode(row.value)])),
+  };
+  if (Buffer.byteLength(JSON.stringify(result)) > 131072) {
+    throw new RpcError(ErrorCode.Overloaded, "Storage snapshot size limit");
+  }
+  return result;
+}
+
+export function parseSnapshot(value: Json | undefined): { version: number; entries: Entry[] } {
+  if (
+    !value ||
+    typeof value !== "object" ||
+    Array.isArray(value) ||
+    Object.keys(value).length !== 2 ||
+    !value.values ||
+    typeof value.values !== "object" ||
+    Array.isArray(value.values)
+  ) {
+    throw new RpcError(ErrorCode.InvalidParams, "Invalid storage snapshot");
+  }
+  if (
+    Object.keys(value.values).length > 1024 ||
+    Buffer.byteLength(JSON.stringify(value)) > 131072
+  ) {
+    throw new RpcError(ErrorCode.Overloaded, "Storage snapshot limit");
+  }
+  const entries = Object.entries(value.values).map(([key, item]): Entry => {
+    if (!validKey(key)) {
+      throw new RpcError(ErrorCode.InvalidParams, "Invalid snapshot key");
+    }
+    return [key, encode(item)];
+  });
+  return { version: storageVersion(value.version), entries };
 }

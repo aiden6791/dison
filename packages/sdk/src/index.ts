@@ -24,6 +24,7 @@ export { Permission, PermissionSet } from "./permission/Permission.js";
 export type { CommandOption, OptionValue } from "@dison/protocol";
 export { Task, TaskHandler, TaskScheduler } from "./scheduler/TaskScheduler.js";
 export { Config, PluginData } from "./storage/PluginData.js";
+export type { ConfigSchema } from "./storage/PluginData.js";
 export { PluginLogger } from "./logger/PluginLogger.js";
 export { ServiceManager } from "./service/ServiceManager.js";
 export {
@@ -48,5 +49,5 @@ export { DiscordAdapter } from "./discord/DiscordAdapter.js";
 export type { JsonBuilder } from "./message/MessageBuilder.js";
 export type { FetchedMessage } from "@dison/protocol";
 export { SqlStorage } from "./storage/SqlStorage.js";
-export type { StorageTransactionOperation } from "./storage/SqlStorage.js";
+export type { StorageSnapshot, StorageTransactionOperation } from "./storage/SqlStorage.js";
 export type { Json } from "@dison/protocol";

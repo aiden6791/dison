@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { lstat, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
+import { parseDocument, stringify } from "yaml";
 import { ErrorCode, RpcError } from "@dison/protocol";
 import type { Json, Params } from "@dison/protocol";
 
@@ -18,10 +19,42 @@ const methods = [
   "nestedGet",
   "nestedSet",
   "nestedDelete",
+  "useYaml",
 ].map((method) => "plugin.data." + method);
 
 function isObject(value: Json | undefined): value is Record<string, Json> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function checkedJson(value: unknown, depth = 0): Json {
+  if (depth > 32) {
+    throw new Error("Config nesting limit");
+  }
+  if (
+    value === null ||
+    typeof value === "boolean" ||
+    typeof value === "string" ||
+    (typeof value === "number" && Number.isFinite(value))
+  ) {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => checkedJson(item, depth + 1));
+  }
+  if (value && typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype) {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, checkedJson(item, depth + 1)]),
+    );
+  }
+  throw new Error("Unsupported config value");
+}
+
+function parseYaml(source: string): Json {
+  const document = parseDocument(source, { uniqueKeys: true, schema: "core" });
+  if (document.errors.length || document.warnings.length) {
+    throw new Error("Invalid YAML configuration");
+  }
+  return checkedJson(document.toJS({ maxAliasCount: 0 }));
 }
 
 function fillDefaults(target: Record<string, Json>, defaults: Record<string, Json>): void {
@@ -50,14 +83,16 @@ export class PluginDataStore {
   public async execute(name: string, method: string, params: Params): Promise<Json> {
     const namespace = params.namespace;
     const all = method === "plugin.data.all";
+    const useYaml = method === "plugin.data.useYaml";
     const bulk = method === "plugin.data.replaceAll" || method === "plugin.data.defaults";
     const fallback = method === "plugin.data.get" && Object.hasOwn(params, "value");
-    const key = all || bulk ? "" : params.key;
+    const key = all || bulk || useYaml ? "" : params.key;
     if (
       !/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(name) ||
       (namespace !== "config" && namespace !== "data") ||
       typeof key !== "string" ||
-      (!all && !bulk && !/^[A-Za-z0-9_.-]{1,128}$/.test(key)) ||
+      (!all && !bulk && !useYaml && !/^[A-Za-z0-9_.-]{1,128}$/.test(key)) ||
+      (useYaml && namespace !== "config") ||
       !methods.includes(method)
     ) {
       throw new RpcError(ErrorCode.InvalidParams, "Invalid plugin data operation");
@@ -69,7 +104,7 @@ export class PluginDataStore {
       "plugin.data.nestedSet",
     ].includes(method);
     if (
-      Object.keys(params).length !== (all ? 1 : bulk ? 2 : writes || fallback ? 3 : 2) ||
+      Object.keys(params).length !== (all || useYaml ? 1 : bulk ? 2 : writes || fallback ? 3 : 2) ||
       (writes && !Object.hasOwn(params, "value")) ||
       (bulk &&
         (!isObject(params.value) ||
@@ -86,17 +121,35 @@ export class PluginDataStore {
         if (!(await lstat(directory)).isDirectory()) {
           throw new Error("Invalid data directory");
         }
+        const yamlFile = join(directory, "config.yml");
+        let yaml = false;
+        if (namespace === "config") {
+          try {
+            const info = await lstat(yamlFile);
+            if (!info.isFile()) {
+              throw new Error("Invalid YAML config path");
+            }
+            yaml = true;
+          } catch (error) {
+            if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+              throw error;
+            }
+          }
+        }
+        const active = yaml ? yamlFile : file;
         let stored: Record<string, Json> = Object.create(null);
         try {
-          const info = await lstat(file);
+          const info = await lstat(active);
           if (!info.isFile() || info.size > MAX_BYTES) {
             throw new Error("Invalid data file");
           }
-          const bytes = await readFile(file);
+          const bytes = await readFile(active);
           if (bytes.length > MAX_BYTES) {
             throw new Error("Data file too large");
           }
-          const parsed: unknown = JSON.parse(bytes.toString("utf8"));
+          const parsed: unknown = yaml
+            ? parseYaml(bytes.toString("utf8"))
+            : checkedJson(JSON.parse(bytes.toString("utf8")));
           if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
             throw new Error("Invalid data object");
           }
@@ -105,6 +158,9 @@ export class PluginDataStore {
           if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
             throw error;
           }
+        }
+        if (useYaml && yaml) {
+          return null;
         }
         if (all) {
           if (Buffer.byteLength(JSON.stringify(stored)) > MAX_BYTES - 1024) {
@@ -115,7 +171,9 @@ export class PluginDataStore {
         if (method === "plugin.data.has") {
           return Object.hasOwn(stored, key);
         }
-        if (bulk) {
+        if (useYaml) {
+          yaml = true;
+        } else if (bulk) {
           const values = params.value as Record<string, Json>;
           if (method === "plugin.data.replaceAll") {
             stored = Object.assign(Object.create(null), values);
@@ -166,14 +224,16 @@ export class PluginDataStore {
         } else {
           delete stored[key];
         }
-        const encoded = JSON.stringify(stored, null, 2) + "\n";
+        const encoded = yaml
+          ? stringify({ ...stored }, { aliasDuplicateObjects: false })
+          : JSON.stringify(stored, null, 2) + "\n";
         if (Buffer.byteLength(encoded) > MAX_BYTES) {
           throw new RpcError(ErrorCode.Overloaded, "Plugin data size limit");
         }
         const temporary = join(directory, ".stage-" + randomUUID());
         try {
           await writeFile(temporary, encoded, { flag: "wx", mode: 0o600 });
-          await rename(temporary, file);
+          await rename(temporary, yaml ? yamlFile : file);
         } finally {
           await rm(temporary, { force: true });
         }

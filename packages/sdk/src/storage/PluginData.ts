@@ -73,8 +73,32 @@ export class PluginData {
   }
 }
 
+export interface ConfigSchema<T> {
+  parse(value: unknown): T;
+}
+
 export class Config extends PluginData {
-  public constructor(invoke: Invoke) {
-    super(invoke, "config");
+  public constructor(private readonly invokeConfig: Invoke) {
+    super(invokeConfig, "config");
+  }
+
+  /** Opt in to YAML, copying existing JSON without deleting it. */
+  public async useYaml(): Promise<void> {
+    await this.invokeConfig("plugin.data.useYaml", { namespace: "config" });
+  }
+
+  /** Read a fresh snapshot; the optional parser runs inside the plugin. */
+  public async reload(): Promise<Record<string, Json>> {
+    return this.getAll();
+  }
+
+  public async validate<T>(schema: ConfigSchema<T>): Promise<T> {
+    return schema.parse(await this.reload());
+  }
+
+  public async setValidated<T>(schema: ConfigSchema<T>, values: Record<string, Json>): Promise<T> {
+    const result = schema.parse(structuredClone(values));
+    await this.setAll(values);
+    return result;
   }
 }

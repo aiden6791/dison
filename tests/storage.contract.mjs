@@ -39,6 +39,26 @@ for (const driver of ["sqlite", "postgresql"]) {
       assert.equal(await config.getNested("ui.theme"), null);
       await config.setAll({ preserved: true });
       assert.deepEqual(await config.getAll(), { preserved: true });
+      await config.useYaml();
+      assert.deepEqual(await config.reload(), { preserved: true });
+      await writeFile(join(root, name.toLowerCase(), "config.yml"), "preserved: false\n");
+      const schema = {
+        parse(value) {
+          if (typeof value.preserved !== "boolean") {
+            throw new Error("Invalid schema");
+          }
+          return value;
+        },
+      };
+      assert.deepEqual(await config.validate(schema), { preserved: false });
+      await assert.rejects(config.setValidated(schema, { preserved: "bad" }));
+      assert.deepEqual(await config.reload(), { preserved: false });
+      await config.setValidated(schema, { preserved: true });
+      assert.deepEqual(await config.reload(), { preserved: true });
+      assert.deepEqual(
+        JSON.parse(await readFile(join(root, name.toLowerCase(), "config.json"), "utf8")),
+        { preserved: true },
+      );
       await legacy.execute(name, "plugin.data.set", { namespace: "data", key: "count", value: 7 });
       const sdk = new SqlStorage((method, params) => store.execute(name, method, params));
       assert.equal(await sdk.importData(), 1);
@@ -97,6 +117,29 @@ for (const driver of ["sqlite", "postgresql"]) {
       } finally {
         await competing.close();
       }
+      assert.equal(await sdk.getVersion(), 0);
+      assert.equal(await sdk.migrate(1, [{ op: "set", key: "migrated", value: true }]), true);
+      assert.equal(await sdk.migrate(1, [{ op: "delete", key: "migrated" }]), false);
+      await assert.rejects(
+        sdk.migrate(2, [
+          { op: "delete", key: "migrated" },
+          { op: "expect", key: "count", value: 0 },
+        ]),
+        { code: ErrorCode.Conflict },
+      );
+      assert.equal(await sdk.getVersion(), 1);
+      assert.equal(await sdk.get("migrated"), true);
+      const backup = await sdk.exportSnapshot();
+      const target = new SqlStorage((method, params) =>
+        store.execute(name + "Restore", method, params),
+      );
+      await target.restoreSnapshot(backup);
+      assert.deepEqual(await target.exportSnapshot(), backup);
+      await assert.rejects(target.restoreSnapshot(backup), { code: ErrorCode.Conflict });
+      for (const key of Object.keys(backup.values)) {
+        await target.delete(key);
+      }
+      await sdk.delete("migrated");
       await sdk.delete("new");
       await sdk.delete("count");
       assert.equal(store.getHealth().pending, 0);

@@ -5,7 +5,7 @@ import { parentPort, workerData } from "node:worker_threads";
 import { ErrorCode, RpcError } from "@dison/protocol";
 import type { Json } from "@dison/protocol";
 
-import { checkStep, decode, encode, schema } from "./StorageContract.js";
+import { assertVersion, checkStep, decode, encode, schema, snapshot, storageVersion } from "./StorageContract.js";
 import type { Entry, Operation, Step } from "./StorageContract.js";
 
 async function executeSqlite(
@@ -58,11 +58,44 @@ async function executeSqlite(
     db.exec("BEGIN IMMEDIATE");
     try {
       let result: Json;
-      if (operation === "transaction") {
+      const meta = plugin + ":migration";
+      const currentVersion = (): number => {
+        const row = get.get(meta, "version");
+        return row ? storageVersion(decode(row.value)) : 0;
+      };
+      if (operation === "version") {
+        result = currentVersion();
+      } else if (operation === "snapshot" || operation === "restore") {
+        const rows = db
+          .prepare("SELECT key,value FROM dison_storage_v1 WHERE plugin=? ORDER BY key LIMIT 1025")
+          .all(plugin)
+          .map((row) => ({ key: String(row.key), value: row.value }));
+        const version = currentVersion();
+        if (operation === "snapshot") {
+          result = snapshot(version, rows);
+        } else {
+          if (version !== 0 || rows.length !== 0) {
+            throw new RpcError(ErrorCode.Conflict, "Restore requires empty storage");
+          }
+          for (const [entryKey, entryValue] of entries) {
+            insert.run(plugin, entryKey, entryValue);
+          }
+          insert.run(meta, "version", encoded);
+          result = null;
+        }
+      } else if (operation === "transaction" || operation === "migrate") {
         const upsert = db.prepare(
           "INSERT INTO dison_storage_v1(plugin,key,value) VALUES (?,?,?) ON CONFLICT(plugin,key) DO UPDATE SET value=excluded.value",
         );
         const remove = db.prepare("DELETE FROM dison_storage_v1 WHERE plugin = ? AND key = ?");
+        if (operation === "migrate") {
+          const current = currentVersion();
+          if (current === Number(encoded)) {
+            db.exec("COMMIT");
+            return false;
+          }
+          assertVersion(current, Number(encoded) - 1);
+        }
         for (const step of steps) {
           if (step.op === "set") {
             upsert.run(plugin, step.key, encode(step.value));
@@ -73,7 +106,12 @@ async function executeSqlite(
             checkStep(step, row !== undefined, row ? decode(row.value) : null);
           }
         }
-        result = null;
+        if (operation === "migrate") {
+          upsert.run(meta, "version", encoded);
+          result = true;
+        } else {
+          result = null;
+        }
       } else if (operation === "default") {
         insert.run(plugin, key, encoded);
         result = decode(get.get(plugin, key)?.value);
