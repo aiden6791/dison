@@ -44,9 +44,10 @@ export const configSchema = z
               "discord.interaction.reply",
               "discord.resource.read",
               "discord.channel.send",
+        "discord.message.read",
             ]),
           )
-          .max(4),
+          .max(5),
       )
       .default({}),
     commandGuildId: z

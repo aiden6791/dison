@@ -1,9 +1,8 @@
 import type { ActionSnapshot, OptionValue, ReplyPayload, ModalPayload } from "@dison/protocol";
 
-import { ModalBuilder } from "../component/Builders.js";
 import { parseModal } from "@dison/protocol";
 import { normalizeMessage } from "../message/MessageBuilder.js";
-import type { MessageInput } from "../message/MessageBuilder.js";
+import type { JsonBuilder, MessageInput } from "../message/MessageBuilder.js";
 
 export class ActionContext {
   public constructor(
@@ -49,7 +48,7 @@ export class ActionContext {
     return Object.hasOwn(this.snapshot.fields, id) ? (this.snapshot.fields[id] ?? null) : null;
   }
 
-  public async showModal(modal: ModalBuilder): Promise<void> {
+  public async showModal(modal: JsonBuilder): Promise<void> {
     if (!this.sendModal || this.snapshot.kind === "message" || this.snapshot.kind === "modal") {
       throw new Error("Modal response unavailable");
     }

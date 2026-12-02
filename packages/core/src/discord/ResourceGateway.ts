@@ -25,6 +25,22 @@ export class DiscordResourceGateway implements ResourceGateway {
       throw new RpcError(ErrorCode.Unavailable, "Discord gateway unavailable");
     }
     const guild = context.guildId ? this.client.guilds.cache.get(context.guildId) : undefined;
+    if (operation.method === "message.fetch") {
+      const channel = guild?.channels.cache.get(operation.channelId);
+      if (!channel || (channel.type !== ChannelType.GuildText &&
+          channel.type !== ChannelType.GuildAnnouncement) || !guild?.members.me ||
+          !channel.permissionsFor(guild.members.me)?.has([
+            PermissionFlagsBits.ViewChannel,
+            PermissionFlagsBits.ReadMessageHistory,
+          ])) {
+        throw new RpcError(ErrorCode.PermissionDenied, "Message history unavailable");
+      }
+      const message = await channel.messages.fetch({ message: operation.id, cache: false, force: true });
+      return {
+        id: message.id, channelId: message.channelId, guildId: guild.id,
+        authorId: message.author.id, authorBot: message.author.bot, content: message.content,
+      };
+    }
     if (operation.method === "channel.send") {
       const channel = guild?.channels.cache.get(operation.id);
       if (

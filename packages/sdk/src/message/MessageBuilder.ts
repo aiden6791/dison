@@ -1,16 +1,29 @@
 import { parseReply } from "@dison/protocol";
 import type { EmbedPayload, ReplyPayload, ActionRowPayload } from "@dison/protocol";
 
-import { ActionRowBuilder } from "../component/Builders.js";
-import { EmbedBuilder } from "./EmbedBuilder.js";
+/** Structural contract shared by DISON and discord.js builders. */
+export interface JsonBuilder {
+  toJSON(): unknown;
+}
+
+type EmbedInput = JsonBuilder | EmbedPayload;
+type RowInput = JsonBuilder | ActionRowPayload;
 
 export type MessageInput =
   | string
   | {
       content?: string;
-      embeds?: readonly (EmbedBuilder | EmbedPayload)[];
-      components?: readonly (ActionRowBuilder | ActionRowPayload)[];
+      embeds?: readonly EmbedInput[];
+      components?: readonly RowInput[];
     };
+
+export function serializeBuilder(input: unknown): unknown {
+  if (input && typeof input === "object" && "toJSON" in input &&
+      typeof input.toJSON === "function") {
+    return input.toJSON();
+  }
+  return input;
+}
 
 export function normalizeMessage(input: MessageInput): ReplyPayload {
   if (typeof input === "string") {
@@ -18,39 +31,27 @@ export function normalizeMessage(input: MessageInput): ReplyPayload {
   }
   return parseReply({
     ...input,
-    ...(input.components
-      ? {
-          components: input.components.map((row) =>
-            row instanceof ActionRowBuilder ? row.toJSON() : row,
-          ),
-        }
-      : {}),
-    ...(input.embeds
-      ? {
-          embeds: input.embeds.map((embed) =>
-            embed instanceof EmbedBuilder ? embed.toJSON() : embed,
-          ),
-        }
-      : {}),
+    ...(input.components ? { components: input.components.map(serializeBuilder) } : {}),
+    ...(input.embeds ? { embeds: input.embeds.map(serializeBuilder) } : {}),
   });
 }
 
 export class MessageBuilder {
   private content?: string;
-  private readonly rows: (ActionRowBuilder | ActionRowPayload)[] = [];
-  private readonly embeds: (EmbedBuilder | EmbedPayload)[] = [];
+  private readonly rows: RowInput[] = [];
+  private readonly embeds: EmbedInput[] = [];
 
   public setContent(content: string): this {
     this.content = content;
     return this;
   }
 
-  public addEmbed(embed: EmbedBuilder | EmbedPayload): this {
+  public addEmbed(embed: EmbedInput): this {
     this.embeds.push(embed);
     return this;
   }
 
-  public addRow(row: ActionRowBuilder | ActionRowPayload): this {
+  public addRow(row: RowInput): this {
     this.rows.push(row);
     return this;
   }

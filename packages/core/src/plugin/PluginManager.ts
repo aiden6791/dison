@@ -544,7 +544,7 @@ export class PluginManager {
     if (request.method === "plugin.log" || request.method.startsWith("plugin.data.")) {
       return this.handleLocalRequest(record, request);
     }
-    const resource = request.method === "resource.get" || request.method === "channel.send";
+    const resource = request.method === "resource.get" || request.method === "channel.send" || request.method === "message.fetch";
     const modalRequest = request.method === "interaction.modal";
     const serviceRequest = request.method === "service.call";
     if (
@@ -581,7 +581,9 @@ export class PluginManager {
         ? "discord.resource.read"
         : request.method === "channel.send"
           ? "discord.channel.send"
-          : "discord." + scope.method;
+          : request.method === "message.fetch"
+            ? "discord.message.read"
+            : "discord." + scope.method;
     try {
       this.capabilities.require(record.owner.generation, permission);
     } catch {

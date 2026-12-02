@@ -27,7 +27,10 @@ if (!entry || !generation || !process.send) {
 }
 
 register("./sdk-loader.js", import.meta.url, {
-  data: { sdkUrl: import.meta.resolve("@dison/sdk") },
+  data: {
+    sdkUrl: import.meta.resolve("@dison/sdk"),
+    discordUrl: import.meta.resolve("discord.js"),
+  },
 });
 
 function send(message: Envelope): void {

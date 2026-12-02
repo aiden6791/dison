@@ -1,0 +1,7 @@
+# ADR 0023 — Native discord.js interoperability
+
+DISON is a plugin framework on top of discord.js, not a replacement Discord library. The Core owns the canonical discord.js 14.19.3 dependency. Plugin builds externalize bare discord.js imports and the Worker resolves them against the Core installation, including extracted archives and scripts. Developers may install that same version as a development dependency for editor/type support. No second client login is performed by DISON. Trusted code can still instantiate its own client; that is not a supported DISON connection path.
+
+Existing SDK builders remain compatible. Native discord.js builders are accepted structurally through toJSON, then validated as bounded JSON at both IPC boundaries. Omitted native component defaults are normalized. Supported payloads remain the existing subset of embed fields, non-link buttons, string select and text-input modals; unsupported fields are rejected, not silently discarded. Native types/constants can be used directly in plugins.
+
+Dison.getDiscord() exposes the remote adapter, with channels.send, messages.fetch and getResource. Message fetch delegates to discord.js channel.messages.fetch, using the current guild, cached channel, bot view/history permissions and separate discord.message.read capability. Only bounded message metadata/content is returned. No arbitrary REST route or raw Client is exposed. Current invocation scopes and quotas still apply. Extend this operation allowlist instead of recreating Discord classes. Live verification remains pending.

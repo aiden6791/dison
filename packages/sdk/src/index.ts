@@ -44,3 +44,6 @@ export {
 } from "./event/GatewayEvents.js";
 export type { GatewayEvent, EventMap } from "./event/Event.js";
 export type { ServiceHandler } from "./service/ServiceManager.js";
+export { DiscordAdapter } from "./discord/DiscordAdapter.js";
+export type { JsonBuilder } from "./message/MessageBuilder.js";
+export type { FetchedMessage } from "@dison/protocol";

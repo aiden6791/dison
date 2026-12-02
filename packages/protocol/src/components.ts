@@ -54,7 +54,7 @@ function integer(value: unknown, min: number, max: number): value is number {
 }
 
 export function parseComponent(value: unknown): MessageComponent {
-  if (!object(value) || !id(value.custom_id) || typeof value.disabled !== "boolean") {
+  if (!object(value) || !id(value.custom_id) || (value.disabled !== undefined && typeof value.disabled !== "boolean")) {
     throw new Error("Invalid component");
   }
   if (
@@ -68,7 +68,7 @@ export function parseComponent(value: unknown): MessageComponent {
       custom_id: value.custom_id,
       label: value.label,
       style: value.style,
-      disabled: value.disabled,
+      disabled: value.disabled ?? false,
     };
   }
   if (
@@ -85,9 +85,9 @@ export function parseComponent(value: unknown): MessageComponent {
     Array.isArray(value.options) &&
     value.options.length >= 1 &&
     value.options.length <= 25 &&
-    integer(value.min_values, 0, value.options.length) &&
-    integer(value.max_values, 1, value.options.length) &&
-    value.min_values <= value.max_values &&
+    integer(value.min_values ?? 1, 0, value.options.length) &&
+    integer(value.max_values ?? 1, 1, value.options.length) &&
+    Number(value.min_values ?? 1) <= Number(value.max_values ?? 1) &&
     (value.placeholder === undefined || text(value.placeholder, 150))
   ) {
     const options = value.options.map((option: unknown) => {
@@ -113,9 +113,9 @@ export function parseComponent(value: unknown): MessageComponent {
       type: 3,
       custom_id: value.custom_id,
       options,
-      min_values: value.min_values,
-      max_values: value.max_values,
-      disabled: value.disabled,
+      min_values: Number(value.min_values ?? 1),
+      max_values: Number(value.max_values ?? 1),
+      disabled: value.disabled ?? false,
       ...(value.placeholder === undefined ? {} : { placeholder: value.placeholder }),
     };
   }
@@ -169,10 +169,10 @@ export function parseTextInput(value: unknown): TextInputPayload {
     !id(value.custom_id) ||
     !text(value.label, 45) ||
     (value.style !== 1 && value.style !== 2) ||
-    typeof value.required !== "boolean" ||
-    !integer(value.min_length, 0, 4000) ||
-    !integer(value.max_length, 1, 4000) ||
-    value.min_length > value.max_length ||
+    (value.required !== undefined && typeof value.required !== "boolean") ||
+    !integer(value.min_length ?? 0, 0, 4000) ||
+    !integer(value.max_length ?? 4000, 1, 4000) ||
+    Number(value.min_length ?? 0) > Number(value.max_length ?? 4000) ||
     (value.placeholder !== undefined && !text(value.placeholder, 100))
   ) {
     throw new Error("Invalid text input");
@@ -182,9 +182,9 @@ export function parseTextInput(value: unknown): TextInputPayload {
     custom_id: value.custom_id,
     label: value.label,
     style: value.style,
-    required: value.required,
-    min_length: value.min_length,
-    max_length: value.max_length,
+    required: value.required ?? true,
+    min_length: Number(value.min_length ?? 0),
+    max_length: Number(value.max_length ?? 4000),
     ...(value.placeholder === undefined ? {} : { placeholder: value.placeholder }),
   };
 }

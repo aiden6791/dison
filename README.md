@@ -143,6 +143,20 @@ Copy the archive to the operating directory's `plugins/` folder, then run `dison
 
 ## SDK
 
+DISON runs on top of [discord.js](https://discord.js.org/). Import its native builders, constants and types directly in plugins. The Core supplies the pinned runtime dependency. Existing DISON builders remain compatible; supported JSON payload fields are validated before delivery.
+
+```ts
+import { EmbedBuilder } from "discord.js";
+import { Dison } from "@dison/sdk";
+
+const discord = Dison.getDiscord();
+await discord.channels.send(channelId, {
+  embeds: [new EmbedBuilder().setTitle("Hello from DISON")],
+});
+```
+
+Use this inside an active invocation with the channel-send grant. See [ADR 0023](docs/adr/0023-discord-js-integration.md) for the compatibility boundary.
+
 ### Commands and rich responses
 
 ```ts

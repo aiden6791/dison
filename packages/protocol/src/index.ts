@@ -36,3 +36,5 @@ export type {
 } from "./components.js";
 export { gatewayEventNames, isGatewayEventName, parseGatewayEvent } from "./events.js";
 export type { GatewayEventName, GatewayEventSnapshot } from "./events.js";
+export { parseFetchedMessage } from "./resources.js";
+export type { FetchedMessage } from "./resources.js";

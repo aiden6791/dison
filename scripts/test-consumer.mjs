@@ -208,7 +208,8 @@ try {
       " * @api 1",
       " */",
       'import { PluginBase } from "@dison/sdk";',
-      "export default class Main extends PluginBase { protected onEnable(): void {} }",
+      'import { EmbedBuilder } from "discord.js";',
+      'export default class Main extends PluginBase { protected onEnable(): void { new EmbedBuilder().setTitle("Native").toJSON(); } }',
       "",
     ].join("\n"),
   );

@@ -2,6 +2,10 @@
 
 DISON exposes object-oriented snapshots and capability-checked proxies. It never exposes the Discord client or token. The public surface remains pre-alpha. The following APIs are implemented; additional Discord operations must not be inferred from class names.
 
+## Native discord.js interoperability
+
+Import builders, constants and types directly from discord.js. The Core supplies version 14.19.3 at runtime; use the same version as a development dependency in a separate plugin project. Legacy DISON builders still work. Both are serialized and checked against the supported message/component DTO subset. Dison.getDiscord().channels.send(id, input) and messages.fetch(channelId, messageId) delegate to the Core client. Fetch requires discord.message.read and bot view/history permissions in the invocation guild. getResource(kind, id) uses the existing cached snapshot contract. No raw Client or unrestricted REST access.
+
 ## Plugin lifecycle
 
 ```ts

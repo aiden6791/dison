@@ -47,7 +47,7 @@ export async function buildPlugin(root: string): Promise<string> {
       platform: "node",
       target: "node22",
       format: "esm",
-      external: ["@dison/sdk"],
+      external: ["@dison/sdk", "discord.js"],
       outfile: temporary,
       logLevel: "silent",
     });

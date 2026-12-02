@@ -1,30 +1,21 @@
-import { isSnowflake, parseResourceSnapshot } from "@dison/protocol";
 import type { ResourceKind, ResourceSnapshot } from "@dison/protocol";
 
 import { Channel, TextChannel } from "./channel/Channel.js";
 import { GuildMember } from "./guild/GuildMember.js";
 import { Role } from "./role/Role.js";
 import { Guild } from "./guild/Guild.js";
-import { requestResource } from "./runtime/context.js";
+import { DiscordAdapter } from "./discord/DiscordAdapter.js";
 import { User } from "./user/User.js";
 
 export class Dison {
-  private static async getResource(
-    kind: ResourceKind,
-    id: string,
-  ): Promise<ResourceSnapshot | null> {
-    if (!isSnowflake(id)) {
-      throw new Error("Invalid resource ID");
-    }
-    const response = await requestResource("resource.get", { kind, id });
-    if (response === null) {
-      return null;
-    }
-    const result = parseResourceSnapshot(response);
-    if (result.kind !== kind || result.id !== id) {
-      throw new Error("Resource response mismatch");
-    }
-    return result;
+  private static readonly discord = new DiscordAdapter();
+
+  public static getDiscord(): DiscordAdapter {
+    return this.discord;
+  }
+
+  private static async getResource(kind: ResourceKind, id: string): Promise<ResourceSnapshot | null> {
+    return this.discord.getResource(kind, id);
   }
 
   public static async getGuild(id: string): Promise<Guild | null> {

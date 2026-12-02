@@ -104,7 +104,7 @@ export async function compileScript(path: string): Promise<CompiledScript> {
     platform: "node",
     target: "node22",
     format: "esm",
-    external: ["@dison/sdk"],
+    external: ["@dison/sdk", "discord.js"],
     tsconfigRaw: { compilerOptions: { experimentalDecorators: false } },
     legalComments: "eof",
     logLevel: "silent",
