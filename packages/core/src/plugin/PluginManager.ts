@@ -485,7 +485,10 @@ export class PluginManager {
         await Promise.race([
           scope.send(content),
           new Promise<never>((_, reject) => {
-            timer = setTimeout(() => reject(new RpcError(ErrorCode.Timeout, "Reply timed out")), this.timeout);
+            timer = setTimeout(
+              () => reject(new RpcError(ErrorCode.Timeout, "Reply timed out")),
+              this.timeout,
+            );
           }),
         ]);
       } finally {

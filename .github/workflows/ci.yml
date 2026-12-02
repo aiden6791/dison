@@ -12,22 +12,7 @@ jobs:
         with:
           node-version: "22"
       - id: install
-        run: pnpm install --no-frozen-lockfile
-      - name: Capture resolved lockfile
-        run: |
-          node --input-type=module <<'NODE'
-          import { readFileSync } from "node:fs";
-          import { execFileSync } from "node:child_process";
-          const path = "pnpm-lock.yaml";
-          const bytes = readFileSync(path);
-          const sha = execFileSync("git", ["hash-object", path], { encoding: "utf8" }).trim();
-          const base64 = bytes.toString("base64");
-          const parts = base64.match(/.{1,12000}/g);
-          for (const [index, part] of parts.entries()) {
-            console.log("DISON_LOCK_PART " + JSON.stringify({ index, part }));
-          }
-          console.log("DISON_LOCK_META " + JSON.stringify({ sha, count: parts.length }));
-          NODE
+        run: pnpm install --frozen-lockfile
       - id: build
         run: pnpm build
       - name: Typecheck
@@ -40,20 +25,5 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: pnpm test
       - name: Format check
-        id: format
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm format:check
-      - name: Formatting repair output
-        if: ${{ !cancelled() && steps.format.outcome == 'failure' }}
-        run: |
-          pnpm exec prettier --write .
-          node --input-type=module <<'NODE'
-          import { execFileSync } from "node:child_process";
-          import { readFileSync } from "node:fs";
-          const paths = execFileSync("git", ["diff", "--name-only", "-z"], { encoding: "utf8" }).split("\0").filter(Boolean);
-          for (const path of paths) {
-            const sha = execFileSync("git", ["hash-object", path], { encoding: "utf8" }).trim();
-            console.log("DISON_FORMAT_BLOB " + JSON.stringify({ path, sha, base64: readFileSync(path).toString("base64") }));
-          }
-          console.log("DISON_FORMAT_COUNT " + paths.length);
-          NODE
