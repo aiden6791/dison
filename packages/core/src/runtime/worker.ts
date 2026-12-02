@@ -80,6 +80,7 @@ process.on("message", async (input: unknown) => {
           }
 
           plugin = instance;
+          plugin.bindRuntime((method, params) => requests.request(method, params));
           await plugin.invokeLifecycle("load");
           state = "loaded";
           break;

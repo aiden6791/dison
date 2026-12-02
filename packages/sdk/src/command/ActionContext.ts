@@ -1,4 +1,4 @@
-import type { ActionSnapshot, ReplyPayload } from "@dison/protocol";
+import type { ActionSnapshot, OptionValue, ReplyPayload } from "@dison/protocol";
 
 import { normalizeMessage } from "../message/MessageBuilder.js";
 import type { MessageInput } from "../message/MessageBuilder.js";
@@ -27,6 +27,11 @@ export class ActionContext {
 
   public getGuildId(): string | null {
     return this.snapshot.guildId;
+  }
+
+  public getOption(name: string): OptionValue | null {
+    const options = this.snapshot.options;
+    return options && Object.hasOwn(options, name) ? options[name] ?? null : null;
   }
 
   public getArgs(): readonly string[] {

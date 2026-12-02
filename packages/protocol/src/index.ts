@@ -22,3 +22,5 @@ export type {
   UserSnapshot,
   ChannelSnapshot,
 } from "./resources.js";
+export type { MemberSnapshot, RoleSnapshot } from "./resources.js";
+export type { CommandOption, OptionValue } from "./actions.js";

@@ -1,4 +1,4 @@
-import { Client, Events, GatewayIntentBits, MessageFlags } from "discord.js";
+import { ApplicationCommandOptionType, Client, Events, GatewayIntentBits, MessageFlags } from "discord.js";
 import type { Interaction, Message } from "discord.js";
 
 import type { ActionSnapshot } from "@dison/protocol";
@@ -103,7 +103,17 @@ export class Bot {
     for (const command of this.plugins.getActionDefinitions()) {
       if (command.kind === "command") {
         await this.client.application.commands.create(
-          { name: command.name, description: command.description },
+          {
+            name: command.name,
+            description: command.description,
+            options: command.options?.map((option) => ({
+              name: option.name,
+              description: option.description,
+              required: option.required,
+              type: option.type === "string" ? ApplicationCommandOptionType.String :
+                option.type === "integer" ? ApplicationCommandOptionType.Integer : ApplicationCommandOptionType.Boolean,
+            })),
+          },
           guildId,
         );
       }
@@ -124,7 +134,7 @@ export class Bot {
     };
     let action: ActionSnapshot;
     if (interaction.isChatInputCommand()) {
-      action = { ...base, kind: "slash", name: interaction.commandName };
+      action = { ...base, kind: "slash", name: interaction.commandName, options: Object.fromEntries(interaction.options.data.flatMap((option) => typeof option.value === "string" || typeof option.value === "number" || typeof option.value === "boolean" ? [[option.name, option.value]] : [])) };
     } else if (interaction.isButton()) {
       action = { ...base, kind: "button", name: interaction.customId };
     } else if (interaction.isStringSelectMenu()) {

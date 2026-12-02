@@ -1,9 +1,48 @@
+import type { Json, Params } from "@dison/protocol";
+
+import { TaskScheduler } from "./scheduler/TaskScheduler.js";
+import { ServiceManager } from "./service/ServiceManager.js";
+import { Config, PluginData } from "./storage/PluginData.js";
+import { PluginLogger } from "./logger/PluginLogger.js";
 import { ActionManager } from "./command/ActionManager.js";
 import { EventManager } from "./event/EventManager.js";
 
 export abstract class PluginBase {
   private readonly events = new EventManager();
   private readonly actions = new ActionManager();
+  private readonly scheduler = new TaskScheduler();
+  private readonly services = new ServiceManager();
+  private invoke: (method: string, params: Params) => Promise<Json> = async () => {
+    throw new Error("Plugin runtime unavailable");
+  };
+  private readonly config = new Config((method, params) => this.invoke(method, params));
+  private readonly data = new PluginData((method, params) => this.invoke(method, params), "data");
+  private readonly logger = new PluginLogger((method, params) => this.invoke(method, params));
+
+  /** @internal */
+  public bindRuntime(invoke: (method: string, params: Params) => Promise<Json>): void {
+    this.invoke = invoke;
+  }
+
+  public getScheduler(): TaskScheduler {
+    return this.scheduler;
+  }
+
+  public getServiceManager(): ServiceManager {
+    return this.services;
+  }
+
+  public getConfig(): Config {
+    return this.config;
+  }
+
+  public getData(): PluginData {
+    return this.data;
+  }
+
+  public getLogger(): PluginLogger {
+    return this.logger;
+  }
 
   public getCommandManager(): ActionManager {
     return this.actions;
@@ -29,6 +68,7 @@ export abstract class PluginBase {
         break;
 
       case "enable":
+        this.scheduler.enable();
         this.events.beginRegistration();
         this.actions.beginRegistration();
         try {
@@ -36,6 +76,8 @@ export abstract class PluginBase {
         } catch (error) {
           this.events.clear();
           this.actions.clear();
+          this.services.clear();
+          await this.scheduler.stop();
           throw error;
         } finally {
           this.events.endRegistration();
@@ -45,10 +87,12 @@ export abstract class PluginBase {
 
       case "disable":
         try {
+          await this.scheduler.stop();
           await this.onDisable();
         } finally {
           this.events.clear();
           this.actions.clear();
+          this.services.clear();
         }
         break;
     }

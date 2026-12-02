@@ -17,6 +17,7 @@ import type {
 } from "@dison/protocol";
 
 import type { ResourceContext, ResourceGateway } from "../discord/ResourceGateway.js";
+import { PluginDataStore } from "../storage/PluginDataStore.js";
 import type { Logger } from "../logger/Logger.js";
 import { CrashHistory } from "../recovery/CrashHistory.js";
 import type { ResourceOwner } from "../resource/ResourceRegistry.js";
@@ -30,6 +31,7 @@ type PluginState =
   | "loaded"
   | "enabled"
   | "failed"
+  | "disabling"
   | "disabled"
   | "blocked"
   | "quarantined";
@@ -80,6 +82,11 @@ export class PluginManager {
   private shutdownTask?: Promise<void>;
   private ready = false;
   private gateway?: ResourceGateway;
+  private dataStore?: PluginDataStore;
+
+  public setDataRoot(root: string): void {
+    this.dataStore = new PluginDataStore(root);
+  }
 
   public setResourceGateway(gateway: ResourceGateway): void {
     this.gateway = gateway;
@@ -134,6 +141,7 @@ export class PluginManager {
           if (
             record.runtime === runtime &&
             record.state !== "disabled" &&
+            record.state !== "disabling" &&
             record.state !== "blocked" &&
             record.state !== "failed" &&
             record.state !== "quarantined"
@@ -481,9 +489,10 @@ export class PluginManager {
       await this.activeDispatch;
       for (const record of [...this.plugins.values()].reverse()) {
         const graceful = !forced && record.state === "enabled";
-        record.state = "disabled";
+        record.state = graceful ? "disabling" : "disabled";
         this.revoke(record);
         await record.runtime?.stop(graceful).catch(() => {});
+        record.state = "disabled";
       }
     } finally {
       clearTimeout(deadline);
@@ -492,6 +501,9 @@ export class PluginManager {
   }
 
   private async handleRequest(record: PluginRecord, request: Request): Promise<Json> {
+    if (request.method === "plugin.log" || request.method.startsWith("plugin.data.")) {
+      return this.handleLocalRequest(record, request);
+    }
     const resource = request.method === "resource.get" || request.method === "channel.send";
     if (!resource && request.method !== "message.reply" && request.method !== "interaction.reply") {
       throw new RpcError(ErrorCode.MethodNotFound, "Unsupported method");
@@ -548,6 +560,26 @@ export class PluginManager {
     scope.count += 1;
     await this.queueScoped(record, scope, () => scope.send(content));
     return null;
+  }
+
+  private async handleLocalRequest(record: PluginRecord, request: Request): Promise<Json> {
+    if (!record.owner || !["loading", "loaded", "enabled", "disabling"].includes(record.state)) {
+      throw new RpcError(ErrorCode.Unavailable, "Plugin runtime unavailable");
+    }
+    if (request.method === "plugin.log") {
+      const { level, message } = request.params;
+      if (Object.keys(request.params).length !== 2 ||
+          (level !== "info" && level !== "warn" && level !== "error") ||
+          typeof message !== "string" || message.length > 2000) {
+        throw new RpcError(ErrorCode.InvalidParams, "Invalid plugin log");
+      }
+      await this.logger.write(level, "[" + record.manifest.name + "] " + message);
+      return null;
+    }
+    if (!this.dataStore) {
+      throw new RpcError(ErrorCode.Unavailable, "Plugin data unavailable");
+    }
+    return this.dataStore.execute(record.manifest.name, request.method, request.params);
   }
 
   private async queueScoped<T>(

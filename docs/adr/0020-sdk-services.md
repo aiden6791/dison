@@ -1,0 +1,7 @@
+# ADR 0020 — Members, command options and plugin services
+
+Read-only cached GuildMember and Role snapshots expose guild-level permission masks and role IDs. PermissionSet uses BigInt and does not infer channel overrides. No role mutation or moderation is provided. String, integer and boolean slash command options are registered with the existing guild command sync and delivered by name; prefix args remain positional.
+
+PluginBase exposes a generation-local TaskScheduler and ServiceManager. Tasks are non-overlapping per handle, bounded to 64 and canceled/drained before disable. A rejected task is canceled. Tasks may use local config, data and logs; Discord operations still require an active event/action scope. Service registration is local to a worker, not an inter-plugin RPC mechanism.
+
+Config and PluginData use Core-managed JSON key/value stores under plugin-data/<lowercase plugin name>/. Separate config/data files are limited to 256 KiB and changes are serialized and atomically renamed; no automatic deletion on reload. The Core logger prefixes plugin names and applies existing redaction. Local operations are allowed from lifecycle and active workers, including graceful disable, but not stale or revoked generations. This is a trusted-code API, not filesystem isolation. Existing in-flight writes can complete after a worker exits. Cross-process locking beyond the Core instance lock is not provided.
