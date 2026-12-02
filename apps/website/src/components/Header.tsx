@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 
+import { useLocale, languages } from "../content/i18n.js";
 import { navigation } from "../content/site.js";
 import { Brand } from "./Brand.js";
 
 export function Header() {
+  const { t, locale, setLocale } = useLocale();
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
 
@@ -42,7 +44,7 @@ export function Header() {
           aria-expanded={open}
           onClick={() => setOpen(!open)}
         >
-          {open ? "Close" : "Menu"}
+          {open ? t("Close") : t("Menu")}
           <span className="menu-icon" aria-hidden="true">
             <i />
             <i />
@@ -51,11 +53,18 @@ export function Header() {
         <nav id="primary-nav" className={open ? "nav open" : "nav"} aria-label="Primary">
           {navigation.map(({ label, href }) => (
             <a key={label} href={href} onClick={() => setOpen(false)}>
-              {label}
+              {t(label)}
               {label === "GitHub" ? " ↗" : ""}
             </a>
           ))}
         </nav>
+        <select className="language-select" aria-label={t("Language")} value={locale} onChange={(event) => { const next = languages.find((language) => language === event.target.value); if (next) { setLocale(next); } }}>
+          <option value="en">EN</option>
+          <option value="ja">日本語</option>
+          <option value="ko">한국어</option>
+          <option value="ru">Русский</option>
+          <option value="es">Español</option>
+        </select>
       </div>
     </header>
   );

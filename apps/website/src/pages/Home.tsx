@@ -1,3 +1,4 @@
+import { useLocale } from "../content/i18n.js";
 import { Architecture } from "../components/Architecture.js";
 import { CodeExample } from "../components/CodeExample.js";
 import { Installation } from "../components/Installation.js";
@@ -37,27 +38,21 @@ const modules = [
 ] as const;
 
 export function Home() {
+  const { t } = useLocale();
   return (
     <main className="wrap" id="main">
       <div className="start">
         <div className="hero-intro">
-          <h1>
-            One bot.
-            <br />
-            Independent
-            <br />
-            plugins.
-          </h1>
+          <h1>{t("One bot. Independent plugins.")}</h1>
           <p className="lead">
-            An object-oriented Discord plugin framework built on discord.js. Write TypeScript or
-            JavaScript plugins without managing another bot connection.
+            {t("An object-oriented Discord plugin framework built on discord.js. Write TypeScript or JavaScript plugins without managing another bot connection.")}
           </p>
           <div className="buttons">
             <a className="btn primary" href="#install">
-              Get started <span aria-hidden="true">→</span>
+              {t("Get started")} <span aria-hidden="true">→</span>
             </a>
             <a className="btn secondary" href="#docs">
-              Documentation <span aria-hidden="true">↗</span>
+              {t("Documentation")} <span aria-hidden="true">↗</span>
             </a>
           </div>
           <p className="micro">TypeScript · Node.js 22 · Apache-2.0</p>
@@ -68,18 +63,18 @@ export function Home() {
       <section className="sdk-section" id="sdk" aria-labelledby="sdk-title">
         <div className="section-heading">
           <div>
-            <h2 id="sdk-title">The plugin SDK</h2>
-            <p>Focus on plugin logic. DISON manages the runtime.</p>
+            <h2 id="sdk-title">{t("The plugin SDK")}</h2>
+            <p>{t("Focus on plugin logic. DISON manages the runtime.")}</p>
           </div>
-          <a className="text-link" href={`${source}/docs/specification/SDK.md`}>
-            SDK reference ↗
+          <a className="text-link" href="#api">
+            {t("API reference")} ↗
           </a>
         </div>
         <div className="features">
           {modules.map((item) => (
-            <article className="feature" key={item.title}>
+            <article className="feature" key={t(item.title)}>
               <h3>{item.title}</h3>
-              <p>{item.description}</p>
+              <p>{t(item.description)}</p>
               <code>{item.api}</code>
             </article>
           ))}
@@ -89,19 +84,20 @@ export function Home() {
       <section id="docs" aria-labelledby="docs-title">
         <div className="section-heading">
           <div>
-            <h2 id="docs-title">Documentation</h2>
-            <p>Build, run and distribute your plugins.</p>
+            <h2 id="docs-title">{t("Documentation")}</h2>
+            <p>{t("Build, run and distribute your plugins.")}</p>
           </div>
           <a className="text-link" href={`${repository}#readme`}>
-            Read README ↗
+            {t("Read README")} ↗
           </a>
         </div>
+        <p className="small-note">{t("External guides are currently in English.")}</p>
         <div className="docslinks">
           {documentation.map(({ label, detail, href }) => (
             <a key={label} href={href}>
               <div>
-                <strong>{label}</strong>
-                <p>{detail}</p>
+                <strong>{t(label)}</strong>
+                <p>{t(detail)}</p>
               </div>
               <span aria-hidden="true">↗</span>
             </a>
@@ -110,18 +106,17 @@ export function Home() {
       </section>
       <section className="release" id="releases">
         <div>
-          <h3>Releases</h3>
+          <h3>{t("Releases")}</h3>
           <p>
-            Source builds are available. Public npm packages and a stable release have not been
-            published. Live Discord QA remains pending.
+            {t("Source builds are available. Public npm packages and a stable release have not been published. Live Discord QA remains pending.")}
           </p>
         </div>
         <div className="release-links">
           <a className="text-link" href={`${repository}/releases`}>
-            GitHub releases ↗
+            {t("GitHub releases")} ↗
           </a>
           <a className="text-link" href={`${source}/docs/ROADMAP.md`}>
-            Roadmap ↗
+            {t("Roadmap")} ↗
           </a>
         </div>
       </section>

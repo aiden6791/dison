@@ -1,3 +1,4 @@
+import { useLocale } from "../content/i18n.js";
 import { useState } from "react";
 
 import { examples } from "../content/examples.js";
@@ -29,6 +30,7 @@ function HighlightedCode({ code }: { code: string }) {
 }
 
 export function CodeExample() {
+  const { t } = useLocale();
   const [selected, setSelected] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const example = examples[selected] ?? examples[0];
@@ -42,15 +44,15 @@ export function CodeExample() {
         aria-expanded={expanded}
         onClick={() => setExpanded(!expanded)}
       >
-        <strong>Plugin example</strong>
+        <strong>{t("Plugin example")}</strong>
         <span aria-hidden="true">{expanded ? "−" : "+"}</span>
       </button>
       <div className="codebox" id="example-panel">
         <div className="code-top">
-          <span>Plugin example</span>
-          <CopyButton key={example.id} value={example.code} label="Copy plugin example" />
+          <span>{t("Plugin example")}</span>
+          <CopyButton key={example.id} value={example.code} label={t("Copy plugin example")} />
         </div>
-        <div className="tabs" role="tablist" aria-label="Plugin example">
+        <div className="tabs" role="tablist" aria-label={t("Plugin example")}>
           {examples.map((item, index) => (
             <button
               key={item.id}
@@ -95,9 +97,9 @@ export function CodeExample() {
         ))}
       </div>
       <p className="example-note">
-        Native discord.js builders, with DISON handling the plugin lifecycle.{" "}
+        {t("Native discord.js builders, with DISON handling the plugin lifecycle.")}{" "}
         <a href="https://github.com/aiden6791/dison/blob/main/examples/NativeDiscord.ts">
-          View example ↗
+          {t("View example")} ↗
         </a>
       </p>
     </div>

@@ -6,6 +6,7 @@ export const source = `${repository}/blob/main`;
 export const navigation = [
   { label: "Install", href: "#install" },
   { label: "SDK", href: "#sdk" },
+  { label: "API reference", href: "#api" },
   { label: "Docs", href: "#docs" },
   { label: "GitHub", href: repository },
 ] as const;

@@ -925,3 +925,51 @@ h2 {
     gap: 16px;
   }
 }
+
+/* Locale selector and translated heading layouts. */
+.language-select {
+  min-height: 40px;
+  max-width: 112px;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 13px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: var(--bg);
+}
+.language-select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.hero-intro h1 {
+  overflow-wrap: anywhere;
+  max-width: 10em;
+  text-wrap: balance;
+}
+.header-inner {
+  gap: 16px;
+}
+.nav {
+  margin-left: auto;
+  gap: 18px;
+}
+@media (max-width: 880px) {
+  .nav {
+    gap: 12px;
+  }
+}
+@media (max-width: 700px) {
+  .header-inner {
+    gap: 9px;
+  }
+  .header-inner .brand img {
+    width: 112px;
+  }
+  .language-select {
+    max-width: 88px;
+    font-size: 12px;
+  }
+  .menu-toggle {
+    margin-left: auto;
+  }
+}
