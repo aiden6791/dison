@@ -1,10 +1,41 @@
 name: PostgreSQL storage
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/core/**"
+      - "packages/protocol/**"
+      - "packages/sdk/**"
+      - "packages/cli/**"
+      - "tests/storage.contract.mjs"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "tsconfig.base.json"
+      - ".github/workflows/storage.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "packages/core/**"
+      - "packages/protocol/**"
+      - "packages/sdk/**"
+      - "packages/cli/**"
+      - "tests/storage.contract.mjs"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "tsconfig.base.json"
+      - ".github/workflows/storage.yml"
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   postgres:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:16

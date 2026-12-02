@@ -1,7 +1,33 @@
 name: Consumer installation
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+    paths:
+      - "packages/**"
+      - "scripts/test-consumer.mjs"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "tsconfig.base.json"
+      - ".npmrc"
+      - ".github/workflows/consumer-install.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "packages/**"
+      - "scripts/test-consumer.mjs"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "tsconfig.base.json"
+      - ".npmrc"
+      - ".github/workflows/consumer-install.yml"
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   consumer:
     runs-on: ubuntu-latest

@@ -1,7 +1,49 @@
 name: Installer
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+    paths:
+      - "installer.sh"
+      - "installer.cmd"
+      - "dison.sh"
+      - "dison.cmd"
+      - "scripts/install.mjs"
+      - "tests/installer-smoke.mjs"
+      - "packages/**/package.json"
+      - "packages/cli/src/**"
+      - "packages/core/src/bootstrap/**"
+      - "packages/core/src/config/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "tsconfig.base.json"
+      - ".npmrc"
+      - ".github/workflows/installer.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "installer.sh"
+      - "installer.cmd"
+      - "dison.sh"
+      - "dison.cmd"
+      - "scripts/install.mjs"
+      - "tests/installer-smoke.mjs"
+      - "packages/**/package.json"
+      - "packages/cli/src/**"
+      - "packages/core/src/bootstrap/**"
+      - "packages/core/src/config/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "tsconfig.base.json"
+      - ".npmrc"
+      - ".github/workflows/installer.yml"
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   smoke:
     name: Installer (${{ matrix.os }})
