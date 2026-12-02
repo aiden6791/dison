@@ -21,3 +21,5 @@ With disposable targets in the same test guild and a non-administrator test acto
 ## Soak evidence requirements
 
 Run the current main commit in a disposable environment for at least 24 hours. Record process and worker counts, RSS, pending requests, DB failures, reconnects, dropped dispatches and restart counts at fixed intervals. Exercise reload and graceful stop with no production credentials. A short automated lifecycle or lock-contention test does not satisfy this gate.
+
+The resource lifecycle contract test performs twelve consecutive full plugin reloads in a disposable mock runtime and checks worker exit and persisted SQLite counters. It is a short regression test, not the 24-hour soak or live Discord evidence.
