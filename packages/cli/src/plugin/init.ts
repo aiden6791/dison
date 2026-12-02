@@ -1,9 +1,16 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-export async function initPlugin(root: string, name: string): Promise<string> {
+export async function initPlugin(root: string, name: string, author?: string): Promise<string> {
   if (!/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(name)) {
     throw new Error("Invalid plugin name");
+  }
+
+  if (
+    author !== undefined &&
+    (!author.trim() || author.length > 256 || /[\u0000-\u001f]/.test(author))
+  ) {
+    throw new Error("Invalid author");
   }
 
   const directory = join(root, name);
@@ -14,8 +21,9 @@ export async function initPlugin(root: string, name: string): Promise<string> {
     await readFile(new URL("../../package.json", import.meta.url), "utf8"),
   ) as { version: string };
 
+  const authorLine = author === undefined ? "" : `author: ${JSON.stringify(author)}\n`;
   const files = {
-    "plugin.yml": `name: ${name}\nversion: 1.0.0\napi: "1"\nmain: dist/Main.mjs\npermissions:\n  - discord.message.reply\n`,
+    "plugin.yml": `name: ${name}\nversion: 1.0.0\napi: "1"\nmain: dist/Main.mjs\n${authorLine}permissions:\n  - discord.message.reply\n`,
     "package.json":
       JSON.stringify(
         {

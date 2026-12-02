@@ -23,3 +23,7 @@ Required active dependents block disable/reload. Enable requires enabled depende
 ## Development
 
 init [name], build [directory], validate [path], pack [directory]. Build bundles the plugin with @dison/sdk and discord.js externalized. No automatic runtime npm install. Public publication requires approval.
+
+## DevTools
+
+Use `dison devtools --help` for the local developer toolkit. Commands cover scaffolding, build-and-pack from a source directory or DocBlock script, verified archive extraction and inspection, active capability grants, and event subscriptions. The existing built-in directory and script loaders are reused. See [DevTools](../DEVTOOLS.md) for examples and limits.

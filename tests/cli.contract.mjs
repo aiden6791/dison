@@ -51,9 +51,17 @@ test(
     });
 
     await run(root, "init");
-    await run(root, "init", "Example");
+    await run(root, "devtools", "genplugin", "Example", "Dev Author");
     await assert.rejects(run(root, "init", "Example"));
-    await run(root, "build", "Example");
+    await run(root, "devtools", "makeplugin", "Example", "-o", "Example.dison");
+    const inspected = JSON.parse(
+      (await run(root, "devtools", "inspect", "Example.dison")).stdout,
+    );
+    assert.equal(inspected.manifest.author, "Dev Author");
+    assert.match(inspected.sha256, /^[a-f0-9]{64}$/);
+    await run(root, "devtools", "extractplugin", "Example.dison", "Extracted");
+    await assert.rejects(run(root, "devtools", "extractplugin", "Example.dison", "Extracted"));
+    assert.match((await run(root, "validate", "Extracted")).stdout, /Example 1.0.0/);
     assert.match((await run(root, "validate", "Example")).stdout, /Example 1.0.0/);
     await rename(join(root, "Example"), join(root, "plugins", "Example"));
 
@@ -74,8 +82,23 @@ test(
     assert.equal(JSON.parse((await run(root, "plugin", "list")).stdout).Example, "enabled");
     const info = JSON.parse((await run(root, "plugin", "info", "Example")).stdout);
     assert.equal(info.version, "1.0.0");
+    const permissions = JSON.parse(
+      (await run(root, "devtools", "listperms", "Example")).stdout,
+    );
+    assert.deepEqual(permissions.declared, ["discord.message.reply"]);
+    assert.deepEqual(permissions.granted, []);
+    const check = JSON.parse(
+      (await run(root, "devtools", "checkperm", "Example", "discord.message.reply")).stdout,
+    );
+    assert.equal(check.granted, false);
+    const handlers = JSON.parse(
+      (await run(root, "devtools", "handlersbyplugin", "Example")).stdout,
+    );
+    assert.deepEqual(handlers, [{ plugin: "Example", event: "messageCreate" }]);
     await run(root, "plugin", "disable", "Example");
     assert.equal(JSON.parse((await run(root, "plugin", "list")).stdout).Example, "disabled");
+    const disabledHandlers = (await run(root, "devtools", "handlersbyplugin", "Example")).stdout;
+    assert.deepEqual(JSON.parse(disabledHandlers), []);
     await run(root, "plugin", "enable", "Example");
     await run(root, "plugin", "reload", "Example");
     assert.match((await run(root, "logs", "10")).stdout, /Plugin reload: example/);

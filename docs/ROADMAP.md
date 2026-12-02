@@ -19,3 +19,5 @@ Feature freeze: stabilize the TypeScript SDK, run security regression tests and 
 Mock soak smoke is included in CI. A completed 24-hour evidence run and dedicated Discord Live QA remain explicit release gates; a smoke result cannot close them.
 
 Remote validation uses batched integration and path-filtered specialist workflows. Full release verification remains mandatory and can be dispatched independently of path filters. See RELEASE-CHECKLIST.md for evidence requirements.
+
+Owner-approved exception to the feature freeze: local DevTools development utilities, without expanding Discord mutation capabilities or changing the plugin SDK contract. The 24-hour mock soak is prepared as a manual dedicated-runner workflow; actual execution is a separate evidence gate.

@@ -13,6 +13,7 @@ import { buildPlugin } from "./plugin/build.js";
 import { initPlugin } from "./plugin/init.js";
 import { validatePlugin } from "./plugin/manifest.js";
 import { compileScript, isScriptFile } from "./plugin/script.js";
+import { registerDevTools } from "./devtools/commands.js";
 
 export function createProgram(): Command {
   const program = new Command();
@@ -204,5 +205,6 @@ export function createProgram(): Command {
       console.log((await recentLogs(root(), Number(count))).join("\n"));
     });
 
+  registerDevTools(program, root);
   return program;
 }

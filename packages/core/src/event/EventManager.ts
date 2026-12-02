@@ -31,6 +31,14 @@ export class EventManager {
     );
   }
 
+  public eventsFor(owner: ResourceOwner): string[] {
+    return this.subscriptions
+      .values()
+      .filter((entry) => entry.owner.generation === owner.generation)
+      .map((entry) => entry.value.event)
+      .sort();
+  }
+
   public revoke(owner: ResourceOwner): void {
     this.subscriptions.revoke(owner);
   }

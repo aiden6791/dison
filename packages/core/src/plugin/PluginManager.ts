@@ -115,6 +115,14 @@ export class PluginManager {
       depend: record.manifest.depend ?? [],
       softdepend: record.manifest.softdepend ?? [],
       permissions: record.manifest.permissions,
+      grantedPermissions:
+        record.state === "enabled" && record.owner
+          ? this.capabilities.list(record.owner.generation)
+          : [],
+      events:
+        record.state === "enabled" && record.owner
+          ? this.services.events.eventsFor(record.owner)
+          : [],
     }));
   }
 
