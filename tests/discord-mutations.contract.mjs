@@ -155,7 +155,7 @@ test("new adapter operations deny without a scoped guild and actor permissions",
   }
 });
 
-test("permission masks reject administrator grants and require actor/bot permissions", async () => {
+test("role masks enforce actor and bot permissions", async () => {
   const role = {
     id: target,
     managed: false,
@@ -182,7 +182,11 @@ test("permission masks reject administrator grants and require actor/bot permiss
     channels: { cache: new Map() },
     roles: { cache: new Map([[target, role]]) },
   };
-  await executeMutation(guild, userId, { method: "permission.role", id: target, permissions: "2048" });
+  await executeMutation(guild, userId, {
+    method: "permission.role",
+    id: target,
+    permissions: "2048",
+  });
   await assert.rejects(
     executeMutation(guild, userId, { method: "permission.role", id: target, permissions: "8" }),
   );

@@ -80,7 +80,12 @@ export function checkStep(step: Step, exists: boolean, actual: Json): void {
 }
 
 export function storageVersion(value: unknown): number {
-  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0 || value > 2147483647) {
+  if (
+    typeof value !== "number" ||
+    !Number.isSafeInteger(value) ||
+    value < 0 ||
+    value > 2147483647
+  ) {
     throw new RpcError(ErrorCode.InvalidParams, "Invalid storage version");
   }
   return value;
@@ -118,10 +123,7 @@ export function parseSnapshot(value: Json | undefined): { version: number; entri
   ) {
     throw new RpcError(ErrorCode.InvalidParams, "Invalid storage snapshot");
   }
-  if (
-    Object.keys(value.values).length > 1024 ||
-    Buffer.byteLength(JSON.stringify(value)) > 131072
-  ) {
+  if (Object.keys(value.values).length > 1024 || Buffer.byteLength(JSON.stringify(value)) > 131072) {
     throw new RpcError(ErrorCode.Overloaded, "Storage snapshot limit");
   }
   const entries = Object.entries(value.values).map(([key, item]): Entry => {

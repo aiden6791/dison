@@ -33,7 +33,12 @@ export type MutationMethod = keyof typeof mutationCapabilities;
 export type MutationOperation =
   | { method: "message.edit"; id: string; channelId: string; content: ReplyPayload }
   | { method: "message.delete"; id: string; channelId: string }
-  | { method: "channel.create"; id: string; name: string; channelType: "text" | "voice" | "category" }
+  | {
+      method: "channel.create";
+      id: string;
+      name: string;
+      channelType: "text" | "voice" | "category";
+    }
   | {
       method: "channel.rename" | "role.create" | "role.rename" | "webhook.create";
       id: string;
@@ -73,7 +78,9 @@ export function parseMutationOperation(
     typeof name === "string" &&
     name.trim().length > 0 &&
     name.length <= 100 &&
-    (params.channelType === "text" || params.channelType === "voice" || params.channelType === "category")
+    (params.channelType === "text" ||
+      params.channelType === "voice" ||
+      params.channelType === "category")
   ) {
     return { method, id, name, channelType: params.channelType };
   }
@@ -138,7 +145,8 @@ export function parseMutationOperation(
     isSnowflake(params.channelId) &&
     typeof params.emoji === "string" &&
     params.emoji.length <= 64 &&
-    (isSnowflake(params.emoji) || /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3/u.test(params.emoji)) &&
+    (isSnowflake(params.emoji) ||
+      /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3/u.test(params.emoji)) &&
     !/[\s\p{Cc}]/u.test(params.emoji)
   ) {
     return { method, id, channelId: params.channelId, emoji: params.emoji };

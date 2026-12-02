@@ -41,7 +41,16 @@ for (const driver of ["sqlite", "postgresql"]) {
       assert.deepEqual(await config.getAll(), { preserved: true });
       await config.useYaml();
       assert.deepEqual(await config.reload(), { preserved: true });
-      await writeFile(join(root, name.toLowerCase(), "config.yml"), "preserved: false\n");
+      const yamlPath = join(root, name.toLowerCase(), "config.yml");
+      for (const invalid of [
+        "preserved: true\npreserved: false\n",
+        "a: &anchor true\nb: *anchor\n",
+        "number: .inf\n",
+      ]) {
+        await writeFile(yamlPath, invalid);
+        await assert.rejects(config.reload());
+      }
+      await writeFile(yamlPath, "preserved: false\n");
       const schema = {
         parse(value) {
           if (typeof value.preserved !== "boolean") {
@@ -200,3 +209,33 @@ for (const driver of ["sqlite", "postgresql"]) {
     },
   );
 }
+
+test(
+  "logical snapshot round-trips across SQLite and PostgreSQL",
+  { skip: !process.env.DISON_POSTGRES_URL },
+  async (t) => {
+    const root = await mkdtemp(join(tmpdir(), "dison-storage-portable-"));
+    const name = "Portable" + Date.now() + Math.floor(Math.random() * 10000);
+    const legacy = new PluginDataStore(root);
+    const sqlite = new SqlDataStore(root, "sqlite", legacy);
+    const postgres = new SqlDataStore(root, "postgresql", legacy);
+    t.after(async () => {
+      await Promise.all([sqlite.close(), postgres.close()]);
+      await rm(root, { recursive: true, force: true });
+    });
+    const from = new SqlStorage((method, params) => sqlite.execute(name, method, params));
+    const to = new SqlStorage((method, params) => postgres.execute(name, method, params));
+    const restored = new SqlStorage((method, params) =>
+      sqlite.execute(name + "Restored", method, params),
+    );
+    await from.migrate(1, [{ op: "set", key: "profile", value: { roles: ["user"], active: null } }]);
+    await to.restoreSnapshot(await from.exportSnapshot());
+    assert.equal(await to.getVersion(), 1);
+    await to.migrate(2, [{ op: "set", key: "counter", value: 5 }]);
+    const backup = await to.exportSnapshot();
+    await restored.restoreSnapshot(backup);
+    assert.deepEqual(await restored.exportSnapshot(), backup);
+    await to.delete("profile");
+    await to.delete("counter");
+  },
+);
