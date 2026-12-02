@@ -9,8 +9,9 @@ import {
   RequestTracker,
   RpcError,
   parseEnvelope,
+  parseWorkerRegistration,
 } from "@dison/protocol";
-import type { Envelope, Json, Params, Request } from "@dison/protocol";
+import type { Envelope, Json, Params, Request, WorkerRegistration } from "@dison/protocol";
 
 import type { PluginManifest } from "../plugin/PluginManifest.js";
 
@@ -145,12 +146,8 @@ export class WorkerRuntime {
     await this.requests.request("plugin.load", {});
   }
 
-  public async enable(): Promise<boolean> {
-    const result = await this.requests.request("plugin.enable", {});
-    if (typeof result !== "boolean") {
-      throw new Error("Invalid registration result");
-    }
-    return result;
+  public async enable(): Promise<WorkerRegistration> {
+    return parseWorkerRegistration(await this.requests.request("plugin.enable", {}));
   }
 
   public stop(graceful: boolean): Promise<void> {

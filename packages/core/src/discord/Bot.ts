@@ -1,5 +1,7 @@
-import { Client, Events, GatewayIntentBits } from "discord.js";
-import type { Message } from "discord.js";
+import { Client, Events, GatewayIntentBits, MessageFlags } from "discord.js";
+import type { Interaction, Message } from "discord.js";
+
+import type { ActionSnapshot } from "@dison/protocol";
 
 import type { Logger } from "../logger/Logger.js";
 import type { PluginManager } from "../plugin/PluginManager.js";
@@ -13,7 +15,7 @@ export class Bot {
   public constructor(
     private readonly token: string,
     intents: readonly string[],
-    private readonly plugins: PluginManager,
+    private plugins: PluginManager,
     private readonly logger: Logger,
   ) {
     this.client = new Client({
@@ -39,6 +41,12 @@ export class Bot {
 
       this.queue.push(message);
       void this.drain();
+    });
+
+    this.client.on(Events.InteractionCreate, (interaction) => {
+      void this.handleInteraction(interaction).catch(() =>
+        this.logger.write("error", "Discord interaction failed").catch(() => {}),
+      );
     });
 
     this.client.on(Events.Error, () => {
@@ -69,6 +77,86 @@ export class Bot {
 
   public activate(): void {
     this.active = true;
+  }
+
+  public suspend(): void {
+    this.active = false;
+    this.queue.length = 0;
+  }
+
+  public replacePlugins(plugins: PluginManager): void {
+    this.plugins = plugins;
+  }
+
+  public async syncCommands(guildId?: string): Promise<void> {
+    if (!guildId) {
+      return;
+    }
+    if (!this.client.application) {
+      throw new Error("Discord application not ready");
+    }
+    for (const command of this.plugins.getActionDefinitions()) {
+      if (command.kind === "command") {
+        await this.client.application.commands.create(
+          { name: command.name, description: command.description },
+          guildId,
+        );
+      }
+    }
+  }
+
+  private async handleInteraction(interaction: Interaction): Promise<void> {
+    if (!this.active || interaction.user.bot) {
+      return;
+    }
+    const base = {
+      userId: interaction.user.id,
+      channelId: interaction.channelId ?? "",
+      guildId: interaction.guildId,
+      args: [],
+      values: [],
+      fields: {},
+    };
+    let action: ActionSnapshot;
+    if (interaction.isChatInputCommand()) {
+      action = { ...base, kind: "slash", name: interaction.commandName };
+    } else if (interaction.isButton()) {
+      action = { ...base, kind: "button", name: interaction.customId };
+    } else if (interaction.isStringSelectMenu()) {
+      action = { ...base, kind: "select", name: interaction.customId, values: interaction.values };
+    } else if (interaction.isModalSubmit()) {
+      action = {
+        ...base,
+        kind: "modal",
+        name: interaction.customId,
+        fields: Object.fromEntries(interaction.fields.fields.map((field) => [field.customId, field.value])),
+      };
+    } else {
+      return;
+    }
+    if (!this.plugins.hasAction(action.kind === "slash" ? "command" : action.kind, action.name)) {
+      return;
+    }
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    let replied = false;
+    try {
+      await this.plugins.dispatchInteraction(action, async (content) => {
+        const allowedMentions = { parse: [] as never[] };
+        if (replied) {
+          await interaction.followUp({ content, allowedMentions, flags: MessageFlags.Ephemeral });
+        } else {
+          await interaction.editReply({ content, allowedMentions });
+          replied = true;
+        }
+      });
+      if (!replied) {
+        await interaction.editReply("No response from plugin.");
+      }
+    } catch {
+      if (!replied) {
+        await interaction.editReply("DISON is busy or this interaction is unavailable. Try again.");
+      }
+    }
   }
 
   public close(): void {

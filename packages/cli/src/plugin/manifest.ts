@@ -18,7 +18,7 @@ const schema = z.object({
   description: z.string().max(2048).optional(),
   depend: dependencies,
   softdepend: dependencies,
-  permissions: z.array(z.literal("discord.message.reply")).max(1).optional(),
+  permissions: z.array(z.enum(["discord.message.reply", "discord.interaction.reply"])).max(2).optional(),
 });
 
 export type Manifest = z.infer<typeof schema>;

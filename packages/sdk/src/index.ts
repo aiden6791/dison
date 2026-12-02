@@ -7,3 +7,6 @@ export { EventManager } from "./event/EventManager.js";
 export { Listener } from "./event/Listener.js";
 export { MessageCreateEvent } from "./event/MessageCreateEvent.js";
 export { Message, User } from "./message/Message.js";
+export { ActionContext } from "./command/ActionContext.js";
+export { Command, InteractionHandler } from "./command/Command.js";
+export { ActionManager } from "./command/ActionManager.js";

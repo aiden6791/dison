@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
-import { ErrorCode, RpcError } from "@dison/protocol";
-import type { Json, Request } from "@dison/protocol";
+import { ErrorCode, RpcError, parseActionSnapshot } from "@dison/protocol";
+import type { ActionDefinition, ActionKind, ActionSnapshot, Json, Request } from "@dison/protocol";
 
 import type { Logger } from "../logger/Logger.js";
 import { CrashHistory } from "../recovery/CrashHistory.js";
@@ -23,6 +23,7 @@ type PluginState =
 interface ReplyScope {
   readonly id: string;
   readonly send: (content: string) => Promise<void>;
+  readonly method: "message.reply" | "interaction.reply";
   count: number;
 }
 
@@ -164,11 +165,12 @@ export class PluginManager {
       return;
     }
     try {
-      const listener = await record.runtime.enable();
+      const registration = await record.runtime.enable();
       if (record.state !== "loaded") {
         throw new Error("Worker exited while enabling");
       }
-      if (listener) {
+      this.services.commands.registerAll(record.owner, registration.actions);
+      if (registration.listeners) {
         this.services.events.register(record.owner, {
           event: "messageCreate",
           handler: "messageCreate",
@@ -260,48 +262,52 @@ export class PluginManager {
     }
   }
 
-  public async dispatchMessage(
-    message: IncomingMessage,
+  public getActionDefinitions(): ActionDefinition[] {
+    return this.services.commands.definitions();
+  }
+
+  public hasAction(kind: ActionKind, name: string): boolean {
+    return this.services.commands.find(kind, name) !== undefined;
+  }
+
+  private async invokeScoped(
+    owner: ResourceOwner,
+    method: "plugin.message" | "plugin.action",
+    payload: Json,
+    replyMethod: ReplyScope["method"],
+    deliver: (content: string) => Promise<void>,
+  ): Promise<void> {
+    const record = this.plugins.get(owner.name.toLowerCase());
+    if (!record || record.state !== "enabled" || record.owner?.generation !== owner.generation ||
+        !record.runtime || !this.dependenciesReady(record)) {
+      return;
+    }
+    const scope = { id: randomUUID(), count: 0, method: replyMethod, send: deliver };
+    record.reply = scope;
+    try {
+      const params = method === "plugin.message" ? { message: payload } : { action: payload };
+      await record.runtime.invoke(method, { ...params, scope: scope.id });
+    } catch {
+      if (record.state === "enabled") {
+        await this.fail(record, method);
+      }
+    } finally {
+      record.reply = undefined;
+    }
+  }
+
+  private async dispatch(
+    execute: (deliver: (content: string) => Promise<void>) => Promise<void>,
     deliver?: (content: string) => Promise<void>,
   ): Promise<string[]> {
     if (this.stopping || this.activeDispatch || this.maintenance) {
-      throw new RpcError(ErrorCode.Overloaded, "Message dispatcher busy");
+      throw new RpcError(ErrorCode.Overloaded, "Dispatcher busy");
     }
-
     const replies: string[] = [];
-    const payload = { ...message, authorBot: message.authorBot ?? false };
-    const dispatch = this.services.events
-      .dispatch("messageCreate", payload, async (owner) => {
-        const record = this.plugins.get(owner.name.toLowerCase());
-        if (
-          !record ||
-          record.state !== "enabled" ||
-          record.owner?.generation !== owner.generation ||
-          !record.runtime ||
-          !this.dependenciesReady(record)
-        ) {
-          return;
-        }
-        const scope = {
-          id: randomUUID(),
-          count: 0,
-          send: async (content: string) => {
-            await deliver?.(content);
-            replies.push(content);
-          },
-        };
-        record.reply = scope;
-        try {
-          await record.runtime.invoke("plugin.message", { message: payload, scope: scope.id });
-        } catch {
-          if (record.state === "enabled") {
-            await this.fail(record, "message handler");
-          }
-        } finally {
-          record.reply = undefined;
-        }
-      })
-      .then(() => undefined);
+    const dispatch = execute(async (content) => {
+      await deliver?.(content);
+      replies.push(content);
+    });
     this.activeDispatch = dispatch;
     try {
       await dispatch;
@@ -309,6 +315,53 @@ export class PluginManager {
     } finally {
       this.activeDispatch = undefined;
     }
+  }
+
+  public async dispatchMessage(
+    message: IncomingMessage,
+    deliver?: (content: string) => Promise<void>,
+  ): Promise<string[]> {
+    const payload = { ...message, authorBot: message.authorBot ?? false };
+    return this.dispatch(async (send) => {
+      await this.services.events.dispatch("messageCreate", payload, (owner) =>
+        this.invokeScoped(owner, "plugin.message", payload, "message.reply", send),
+      );
+      if (!payload.authorBot && payload.content.startsWith("!")) {
+        const [name, ...args] = payload.content.slice(1).trim().split(/\s+/);
+        const command = name ? this.services.commands.find("command", name) : undefined;
+        if (command) {
+          const action = parseActionSnapshot({
+            kind: "message",
+            name,
+            userId: payload.authorId,
+            channelId: payload.channelId,
+            guildId: null,
+            args,
+            values: [],
+            fields: {},
+          });
+          await this.invokeScoped(command.owner, "plugin.action", action, "message.reply", send);
+        }
+      }
+    }, deliver);
+  }
+
+  public async dispatchInteraction(
+    input: ActionSnapshot,
+    deliver?: (content: string) => Promise<void>,
+  ): Promise<string[]> {
+    const action = parseActionSnapshot(input);
+    if (action.kind === "message") {
+      throw new Error("Expected interaction");
+    }
+    const entry = this.services.commands.find(action.kind === "slash" ? "command" : action.kind, action.name);
+    if (!entry) {
+      throw new Error("Unknown interaction");
+    }
+    return this.dispatch(
+      (send) => this.invokeScoped(entry.owner, "plugin.action", action, "interaction.reply", send),
+      deliver,
+    );
   }
 
   public async stop(): Promise<void> {
@@ -331,7 +384,7 @@ export class PluginManager {
   }
 
   private async handleRequest(record: PluginRecord, request: Request): Promise<Json> {
-    if (request.method !== "message.reply") {
+    if (request.method !== "message.reply" && request.method !== "interaction.reply") {
       throw new RpcError(ErrorCode.MethodNotFound, "Unsupported method");
     }
     const scope = record.reply;
@@ -341,12 +394,13 @@ export class PluginManager {
       !record.owner ||
       !scope ||
       request.params.scope !== scope.id ||
+      request.method !== scope.method ||
       !this.dependenciesReady(record)
     ) {
       throw new RpcError(ErrorCode.Unavailable, "Message scope expired");
     }
     try {
-      this.capabilities.require(record.owner.generation, "discord.message.reply");
+      this.capabilities.require(record.owner.generation, "discord." + scope.method);
     } catch {
       throw new RpcError(ErrorCode.PermissionDenied, "Reply capability not granted");
     }

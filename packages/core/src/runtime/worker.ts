@@ -1,8 +1,8 @@
 import { register } from "node:module";
 import { pathToFileURL } from "node:url";
 
-import { Message, MessageCreateEvent, PluginBase } from "@dison/sdk";
-import { ErrorCode, RequestTracker, parseEnvelope, validateHandshake } from "@dison/protocol";
+import { ActionContext, Message, MessageCreateEvent, PluginBase } from "@dison/sdk";
+import { ErrorCode, RequestTracker, parseEnvelope, parseActionSnapshot, validateHandshake } from "@dison/protocol";
 import type { Envelope, Json } from "@dison/protocol";
 
 const entry = process.argv[2];
@@ -84,7 +84,10 @@ process.on("message", async (input: unknown) => {
             throw new Error("Invalid state");
           }
           await plugin.invokeLifecycle("enable");
-          result = plugin.getEventManager().hasListeners();
+          result = {
+            listeners: plugin.getEventManager().hasListeners(),
+            actions: plugin.getCommandManager().definitions(),
+          };
           state = "enabled";
           break;
 
@@ -132,6 +135,22 @@ process.on("message", async (input: unknown) => {
           );
 
           await plugin.getEventManager().dispatch(new MessageCreateEvent(message));
+          break;
+        }
+
+        case "plugin.action": {
+          if (state !== "enabled" || !plugin || typeof request.params.scope !== "string") {
+            throw new Error("Invalid action state");
+          }
+          const scope = request.params.scope;
+          const snapshot = parseActionSnapshot(request.params.action);
+          const context = new ActionContext(snapshot, async (content) => {
+            await requests.request(
+              snapshot.kind === "message" ? "message.reply" : "interaction.reply",
+              { scope, content },
+            );
+          });
+          await plugin.getCommandManager().dispatch(context);
           break;
         }
 

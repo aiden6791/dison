@@ -1,34 +1,39 @@
-import type { Json } from "@dison/protocol";
+import { parseActionDefinition } from "@dison/protocol";
+import type { ActionDefinition, ActionKind } from "@dison/protocol";
 
 import { ResourceRegistry } from "../resource/ResourceRegistry.js";
 import type { ResourceOwner } from "../resource/ResourceRegistry.js";
 
 export class CommandManager {
-  private readonly commands = new ResourceRegistry<string>();
+  private readonly actions = new ResourceRegistry<ActionDefinition>();
 
-  public register(owner: ResourceOwner, name: string, handler: string): void {
-    if (!/^[a-z0-9_-]{1,32}$/.test(name)) {
-      throw new Error("Invalid command name");
+  public registerAll(owner: ResourceOwner, definitions: readonly ActionDefinition[]): void {
+    const pending = new Map<string, ActionDefinition>();
+    for (const input of definitions) {
+      const definition = parseActionDefinition(input);
+      const key = definition.kind + ":" + definition.name;
+      if (pending.has(key) || this.actions.get(key)) {
+        throw new Error("Action already registered");
+      }
+      pending.set(key, definition);
     }
-
-    this.commands.register(owner, name, handler);
+    if (this.actions.values().length + pending.size > 256) {
+      throw new Error("Core action limit exceeded");
+    }
+    for (const [key, definition] of pending) {
+      this.actions.register(owner, key, definition);
+    }
   }
 
-  public async dispatch(
-    name: string,
-    payload: Json,
-    invoke: (owner: ResourceOwner, handler: string, payload: Json) => Promise<Json>,
-  ): Promise<Json> {
-    const command = this.commands.get(name);
+  public find(kind: ActionKind, name: string) {
+    return this.actions.get(kind + ":" + name);
+  }
 
-    if (!command) {
-      throw new Error("Unknown command");
-    }
-
-    return invoke(command.owner, command.value, payload);
+  public definitions(): ActionDefinition[] {
+    return this.actions.values().map(({ value }) => ({ ...value }));
   }
 
   public revoke(owner: ResourceOwner): void {
-    this.commands.revoke(owner);
+    this.actions.revoke(owner);
   }
 }

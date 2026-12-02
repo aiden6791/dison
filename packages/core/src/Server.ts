@@ -85,6 +85,7 @@ export class Server {
       }
 
       await this.plugins.enable();
+      await this.bot?.syncCommands(this.config.commandGuildId);
       this.bot?.activate();
 
       await this.logger.write("info", "DISON runtime initialized");

@@ -35,7 +35,8 @@ export const configSchema = z
     maxRestarts: z.number().int().nonnegative().max(100),
     restartWindowMs: z.number().int().positive(),
     logRetentionDays: z.number().int().positive(),
-    pluginGrants: z.record(z.array(z.literal("discord.message.reply")).max(1)).default({}),
+    pluginGrants: z.record(z.array(z.enum(["discord.message.reply", "discord.interaction.reply"])).max(2)).default({}),
+    commandGuildId: z.string().regex(/^\d{17,20}$/).optional(),
     pluginFormats: z
       .object({
         directory: z.boolean().default(true),

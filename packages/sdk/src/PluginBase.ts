@@ -1,7 +1,17 @@
+import { ActionManager } from "./command/ActionManager.js";
 import { EventManager } from "./event/EventManager.js";
 
 export abstract class PluginBase {
   private readonly events = new EventManager();
+  private readonly actions = new ActionManager();
+
+  public getCommandManager(): ActionManager {
+    return this.actions;
+  }
+
+  public getInteractionManager(): ActionManager {
+    return this.actions;
+  }
 
   public getEventManager(): EventManager {
     return this.events;
@@ -20,13 +30,16 @@ export abstract class PluginBase {
 
       case "enable":
         this.events.beginRegistration();
+        this.actions.beginRegistration();
         try {
           await this.onEnable();
         } catch (error) {
           this.events.clear();
+          this.actions.clear();
           throw error;
         } finally {
           this.events.endRegistration();
+          this.actions.endRegistration();
         }
         break;
 
@@ -35,6 +48,7 @@ export abstract class PluginBase {
           await this.onDisable();
         } finally {
           this.events.clear();
+          this.actions.clear();
         }
         break;
     }
