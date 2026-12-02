@@ -1,6 +1,6 @@
 # Running the development runtime
 
-This branch is not a release. Use Node 22 and pnpm 10.11.0.
+The main branch is under initial development and is not a release. Use Node 22 and pnpm 10.11.0.
 
 1. Run pnpm install and pnpm build at the repository root.
 2. Run node packages/core/dist/main.js --mock to initialize the working directory. Stop with Ctrl+C.

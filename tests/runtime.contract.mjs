@@ -59,3 +59,34 @@ test("worker lifecycle and crash isolation", async (t) => {
   assert.equal(await readFile(trace, "utf8"), "load\nenable\ndisable\n");
   assert.equal(server.getState(), "stopped");
 });
+
+test("message crosses worker IPC and returns a reply", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "dison-message-"));
+  const { PluginManager } = await import("../packages/core/dist/plugin/PluginManager.js");
+  const { PluginLoader } = await import("../packages/core/dist/plugin/PluginLoader.js");
+  const { Logger } = await import("../packages/core/dist/logger/Logger.js");
+
+  await bootstrap(root);
+  const manager = new PluginManager(new Logger(root), 2000);
+
+  t.after(async () => {
+    await manager.stop();
+    await rm(root, { recursive: true, force: true });
+  });
+
+  await createPlugin(root, "Ping", `
+    export default class Main extends PluginBase {
+      onMessage(message) {
+        return message.content === "!ping" ? "Pong!" : null;
+      }
+    }
+  `);
+
+  const loader = new PluginLoader(join(root, "plugins"));
+  await manager.load(await loader.discover(async (_, error) => { throw error; }));
+  await manager.enable();
+
+  const message = { id: "1", channelId: "2", authorId: "3", content: "!ping" };
+  assert.deepEqual(await manager.dispatchMessage(message), ["Pong!"]);
+  assert.deepEqual(await manager.dispatchMessage({ ...message, content: "other" }), []);
+});

@@ -2,6 +2,7 @@ import type { MessageSnapshot } from "./MessageSnapshot.js";
 
 export abstract class PluginBase {
   protected onMessage(_message: MessageSnapshot): string | null | Promise<string | null> {
+    void _message;
     return null;
   }
 
