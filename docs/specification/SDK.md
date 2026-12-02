@@ -54,3 +54,7 @@ Message.reply and ActionContext.reply accept strings or validated MessageInput. 
 ## Error and security model
 
 RpcError and ErrorCode distinguish permission, transport, timeout and validation failures. Requests use the canonical SDK instance. Limits and known failure modes are detailed in ADRs 0019–0022. Process separation is not a security sandbox. Live Discord verification remains pending.
+
+## SQL storage and management operations
+
+See [Storage](STORAGE.md) for SqlStorage and nested JSON configuration. See [Discord management adapter](DISCORD-ADAPTER.md) for scoped messages, channels, roles, members and webhooks.

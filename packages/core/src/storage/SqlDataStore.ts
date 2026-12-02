@@ -151,7 +151,10 @@ export class SqlDataStore {
     const select = "SELECT value FROM dison_storage_v1 WHERE plugin = $1 AND key = $2";
     const insert = "INSERT INTO dison_storage_v1(plugin,key,value) VALUES ($1,$2,$3) ON CONFLICT(plugin,key) DO NOTHING";
     try {
-      await sql.unsafe(schema);
+      await sql.begin(async (tx) => {
+        await tx.unsafe("SELECT pg_advisory_xact_lock(43810512)");
+        await tx.unsafe(schema);
+      });
       if (operation === "get" || operation === "has") {
         const rows = await sql.unsafe<{ value: string }[]>(select, [plugin, key]);
         return operation === "has" ? rows.length !== 0 : rows[0] ? decode(rows[0].value) : null;

@@ -21,7 +21,7 @@ export class PluginData {
     if (!value || typeof value !== "object" || Array.isArray(value)) {
       throw new Error("Invalid data response");
     }
-    return value;
+    return { ...value };
   }
 
   public async getNested(path: string, fallback: Json = null): Promise<Json> {
