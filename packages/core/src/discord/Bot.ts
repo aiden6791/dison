@@ -224,7 +224,7 @@ export class Bot {
         kind: "modal",
         name: interaction.customId,
         fields: Object.fromEntries(
-          interaction.fields.fields.flatMap((field) =>
+          Array.from(interaction.fields.fields.values()).flatMap((field) =>
             "value" in field && typeof field.value === "string"
               ? [[field.customId, field.value]]
               : [],
