@@ -19,24 +19,35 @@ function object(value: unknown): value is Record<string, unknown> {
 }
 
 function strings(value: unknown, limit: number, length: number): value is string[] {
-  return Array.isArray(value) && value.length <= limit &&
-    value.every((item) => typeof item === "string" && item.length <= length);
+  return (
+    Array.isArray(value) &&
+    value.length <= limit &&
+    value.every((item) => typeof item === "string" && item.length <= length)
+  );
 }
 
 export function parseActionDefinition(value: unknown): ActionDefinition {
-  if (!object(value) || Object.keys(value).length !== 3 ||
-      typeof value.name !== "string" || typeof value.description !== "string") {
+  if (
+    !object(value) ||
+    Object.keys(value).length !== 3 ||
+    typeof value.name !== "string" ||
+    typeof value.description !== "string"
+  ) {
     throw new Error("Invalid action definition");
   }
   const kind = value.kind;
   if (kind === "command") {
-    if (!/^[a-z0-9_-]{1,32}$/.test(value.name) ||
-        !value.description.trim() || value.description.length > 100) {
+    if (
+      !/^[a-z0-9_-]{1,32}$/.test(value.name) ||
+      !value.description.trim() ||
+      value.description.length > 100
+    ) {
       throw new Error("Invalid command");
     }
   } else if (
     (kind !== "button" && kind !== "select" && kind !== "modal") ||
-    !/^[A-Za-z0-9_.:-]{1,100}$/.test(value.name) || value.description !== ""
+    !/^[A-Za-z0-9_.:-]{1,100}$/.test(value.name) ||
+    value.description !== ""
   ) {
     throw new Error("Invalid interaction handler");
   }
@@ -44,8 +55,13 @@ export function parseActionDefinition(value: unknown): ActionDefinition {
 }
 
 export function parseWorkerRegistration(value: Json): WorkerRegistration {
-  if (!object(value) || Object.keys(value).length !== 2 || typeof value.listeners !== "boolean" ||
-      !Array.isArray(value.actions) || value.actions.length > 64) {
+  if (
+    !object(value) ||
+    Object.keys(value).length !== 2 ||
+    typeof value.listeners !== "boolean" ||
+    !Array.isArray(value.actions) ||
+    value.actions.length > 64
+  ) {
     throw new Error("Invalid worker registration");
   }
   const actions = value.actions.map(parseActionDefinition);
@@ -56,18 +72,31 @@ export function parseWorkerRegistration(value: Json): WorkerRegistration {
 }
 
 export function parseActionSnapshot(value: unknown): ActionSnapshot {
-  if (!object(value) || Object.keys(value).length !== 8 ||
-      typeof value.name !== "string" || typeof value.userId !== "string" ||
-      typeof value.channelId !== "string" || !(value.guildId === null || typeof value.guildId === "string") ||
-      !strings(value.args, 64, 2000) || !strings(value.values, 25, 100) ||
-      !object(value.fields) || Object.keys(value.fields).length > 25 ||
-      !Object.entries(value.fields).every(([key, item]) =>
-        key.length <= 100 && typeof item === "string" && item.length <= 4000,
-      )) {
+  if (
+    !object(value) ||
+    Object.keys(value).length !== 8 ||
+    typeof value.name !== "string" ||
+    typeof value.userId !== "string" ||
+    typeof value.channelId !== "string" ||
+    !(value.guildId === null || typeof value.guildId === "string") ||
+    !strings(value.args, 64, 2000) ||
+    !strings(value.values, 25, 100) ||
+    !object(value.fields) ||
+    Object.keys(value.fields).length > 25 ||
+    !Object.entries(value.fields).every(
+      ([key, item]) => key.length <= 100 && typeof item === "string" && item.length <= 4000,
+    )
+  ) {
     throw new Error("Invalid action snapshot");
   }
   const kind = value.kind;
-  if (kind !== "message" && kind !== "slash" && kind !== "button" && kind !== "select" && kind !== "modal") {
+  if (
+    kind !== "message" &&
+    kind !== "slash" &&
+    kind !== "button" &&
+    kind !== "select" &&
+    kind !== "modal"
+  ) {
     throw new Error("Invalid action kind");
   }
   parseActionDefinition({

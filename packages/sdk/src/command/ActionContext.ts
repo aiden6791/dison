@@ -35,7 +35,7 @@ export class ActionContext {
   }
 
   public getField(id: string): string | null {
-    return Object.hasOwn(this.snapshot.fields, id) ? this.snapshot.fields[id] ?? null : null;
+    return Object.hasOwn(this.snapshot.fields, id) ? (this.snapshot.fields[id] ?? null) : null;
   }
 
   public async reply(content: string): Promise<void> {

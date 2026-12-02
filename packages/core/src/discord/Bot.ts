@@ -129,9 +129,14 @@ export class Bot {
         ...base,
         kind: "modal",
         name: interaction.customId,
-        fields: Object.fromEntries(interaction.fields.fields.map((field) => [field.customId, field.value])),
+        fields: Object.fromEntries(
+          interaction.fields.fields.map((field) => [field.customId, field.value]),
+        ),
       };
     } else {
+      return;
+    }
+    if (action.kind === "message") {
       return;
     }
     if (!this.plugins.hasAction(action.kind === "slash" ? "command" : action.kind, action.name)) {

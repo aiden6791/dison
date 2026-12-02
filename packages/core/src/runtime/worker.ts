@@ -2,7 +2,13 @@ import { register } from "node:module";
 import { pathToFileURL } from "node:url";
 
 import { ActionContext, Message, MessageCreateEvent, PluginBase } from "@dison/sdk";
-import { ErrorCode, RequestTracker, parseEnvelope, parseActionSnapshot, validateHandshake } from "@dison/protocol";
+import {
+  ErrorCode,
+  RequestTracker,
+  parseEnvelope,
+  parseActionSnapshot,
+  validateHandshake,
+} from "@dison/protocol";
 import type { Envelope, Json } from "@dison/protocol";
 
 const entry = process.argv[2];

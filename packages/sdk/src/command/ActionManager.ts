@@ -53,7 +53,8 @@ export class ActionManager {
   /** @internal */
   public async dispatch(context: ActionContext): Promise<void> {
     const kind = context.getKind();
-    const key = (kind === "message" || kind === "slash" ? "command" : kind) + ":" + context.getName();
+    const key =
+      (kind === "message" || kind === "slash" ? "command" : kind) + ":" + context.getName();
     const handler = this.handlers.get(key);
     if (!handler) {
       throw new Error("Unknown action");

@@ -278,15 +278,22 @@ export class PluginManager {
     deliver: (content: string) => Promise<void>,
   ): Promise<void> {
     const record = this.plugins.get(owner.name.toLowerCase());
-    if (!record || record.state !== "enabled" || record.owner?.generation !== owner.generation ||
-        !record.runtime || !this.dependenciesReady(record)) {
+    if (
+      !record ||
+      record.state !== "enabled" ||
+      record.owner?.generation !== owner.generation ||
+      !record.runtime ||
+      !this.dependenciesReady(record)
+    ) {
       return;
     }
     const scope = { id: randomUUID(), count: 0, method: replyMethod, send: deliver };
     record.reply = scope;
     try {
-      const params = method === "plugin.message" ? { message: payload } : { action: payload };
-      await record.runtime.invoke(method, { ...params, scope: scope.id });
+      await record.runtime.invoke(method, {
+        [method === "plugin.message" ? "message" : "action"]: payload,
+        scope: scope.id,
+      });
     } catch {
       if (record.state === "enabled") {
         await this.fail(record, method);
@@ -354,7 +361,10 @@ export class PluginManager {
     if (action.kind === "message") {
       throw new Error("Expected interaction");
     }
-    const entry = this.services.commands.find(action.kind === "slash" ? "command" : action.kind, action.name);
+    const entry = this.services.commands.find(
+      action.kind === "slash" ? "command" : action.kind,
+      action.name,
+    );
     if (!entry) {
       throw new Error("Unknown interaction");
     }
