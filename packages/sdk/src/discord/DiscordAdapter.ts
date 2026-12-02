@@ -1,13 +1,30 @@
 import { isSnowflake, parseFetchedMessage, parseResourceSnapshot } from "@dison/protocol";
-import type { ResourceKind, ResourceSnapshot, FetchedMessage } from "@dison/protocol";
+import type { ResourceKind, ResourceSnapshot, FetchedMessage, Params, MutationMethod } from "@dison/protocol";
 
 import { normalizeMessage } from "../message/MessageBuilder.js";
 import type { MessageInput } from "../message/MessageBuilder.js";
 import { requestResource } from "../runtime/context.js";
 
+async function mutate(method: MutationMethod, params: Params): Promise<void> {
+  if ((await requestResource(method, params)) !== null) {
+    throw new Error("Invalid mutation response");
+  }
+}
+
+async function create(method: MutationMethod, params: Params): Promise<string> {
+  const id = await requestResource(method, params);
+  if (!isSnowflake(id)) {
+    throw new Error("Invalid created resource ID");
+  }
+  return id;
+}
+
 /** Remote operations use the Core's discord.js client, not a second connection. */
 export class DiscordAdapter {
   public readonly channels = {
+    create: async (guildId: string, name: string, channelType: "text" | "voice" = "text"): Promise<string> => create("channel.create", { id: guildId, name, channelType }),
+    rename: async (channelId: string, name: string): Promise<void> => mutate("channel.rename", { id: channelId, name }),
+    delete: async (channelId: string): Promise<void> => mutate("channel.delete", { id: channelId }),
     send: async (channelId: string, content: MessageInput): Promise<string> => {
       if (!isSnowflake(channelId)) {
         throw new Error("Invalid channel ID");
@@ -24,6 +41,8 @@ export class DiscordAdapter {
   };
 
   public readonly messages = {
+    edit: async (channelId: string, messageId: string, content: MessageInput): Promise<void> => mutate("message.edit", { id: messageId, channelId, content: normalizeMessage(content) }),
+    delete: async (channelId: string, messageId: string): Promise<void> => mutate("message.delete", { id: messageId, channelId }),
     fetch: async (channelId: string, messageId: string): Promise<FetchedMessage | null> => {
       if (!isSnowflake(channelId) || !isSnowflake(messageId)) {
         throw new Error("Invalid message or channel ID");
@@ -38,6 +57,24 @@ export class DiscordAdapter {
       }
       return message;
     },
+  };
+
+  public readonly roles = {
+    create: async (guildId: string, name: string): Promise<string> => create("role.create", { id: guildId, name }),
+    rename: async (roleId: string, name: string): Promise<void> => mutate("role.rename", { id: roleId, name }),
+    delete: async (roleId: string): Promise<void> => mutate("role.delete", { id: roleId }),
+  };
+
+  public readonly members = {
+    addRole: async (userId: string, roleId: string): Promise<void> => mutate("member.addRole", { id: userId, roleId }),
+    removeRole: async (userId: string, roleId: string): Promise<void> => mutate("member.removeRole", { id: userId, roleId }),
+    kick: async (userId: string): Promise<void> => mutate("member.kick", { id: userId }),
+    ban: async (userId: string): Promise<void> => mutate("member.ban", { id: userId }),
+  };
+
+  public readonly webhooks = {
+    create: async (channelId: string, name: string): Promise<string> => create("webhook.create", { id: channelId, name }),
+    delete: async (channelId: string, webhookId: string): Promise<void> => mutate("webhook.delete", { id: webhookId, channelId }),
   };
 
   public async getResource(kind: ResourceKind, id: string): Promise<ResourceSnapshot | null> {

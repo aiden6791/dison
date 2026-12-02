@@ -8,6 +8,8 @@ import {
   parseModal,
   parseGatewayEvent,
   parseResourceOperation,
+  isMutationMethod,
+  mutationCapabilities,
 } from "@dison/protocol";
 import type {
   ActionDefinition,
@@ -694,7 +696,7 @@ export class PluginManager {
     const resource =
       request.method === "resource.get" ||
       request.method === "channel.send" ||
-      request.method === "message.fetch";
+      request.method === "message.fetch" || isMutationMethod(request.method);
     const modalRequest = request.method === "interaction.modal";
     const serviceRequest = request.method === "service.call";
     if (
@@ -727,7 +729,7 @@ export class PluginManager {
       return this.queueScoped(record, scope, () => this.callService(record, request));
     }
     const permission =
-      request.method === "resource.get"
+      isMutationMethod(request.method) ? mutationCapabilities[request.method] : request.method === "resource.get"
         ? "discord.resource.read"
         : request.method === "channel.send"
           ? "discord.channel.send"
@@ -774,7 +776,7 @@ export class PluginManager {
       } catch {
         throw new RpcError(ErrorCode.InvalidParams, "Invalid resource operation");
       }
-      if (operation.method === "channel.send") {
+      if (operation.method === "channel.send" || operation.method === "message.edit") {
         this.validateComponentOwners(record, operation.content);
       }
       scope.resourceCount += 1;

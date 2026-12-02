@@ -1,3 +1,5 @@
+import { isMutationMethod, parseMutationOperation } from "./mutations.js";
+import type { MutationOperation } from "./mutations.js";
 import type { ReplyPayload } from "./messages.js";
 import { parseReply } from "./messages.js";
 
@@ -38,7 +40,8 @@ export type ResourceSnapshot =
 export type ResourceOperation =
   | { method: "resource.get"; kind: ResourceKind; id: string }
   | { method: "channel.send"; id: string; content: ReplyPayload }
-  | { method: "message.fetch"; id: string; channelId: string };
+  | { method: "message.fetch"; id: string; channelId: string }
+  | MutationOperation;
 
 export function isSnowflake(value: unknown): value is string {
   return typeof value === "string" && /^[1-9]\d{16,19}$/.test(value);
@@ -48,6 +51,9 @@ export function parseResourceOperation(
   method: string,
   params: Record<string, unknown>,
 ): ResourceOperation {
+  if (isMutationMethod(method)) {
+    return parseMutationOperation(method, params);
+  }
   if (!isSnowflake(params.id)) {
     throw new Error("Invalid resource ID");
   }

@@ -38,3 +38,5 @@ export { gatewayEventNames, isGatewayEventName, parseGatewayEvent } from "./even
 export type { GatewayEventName, GatewayEventSnapshot } from "./events.js";
 export { parseFetchedMessage } from "./resources.js";
 export type { FetchedMessage } from "./resources.js";
+export { mutationCapabilities, isMutationMethod, parseMutationOperation } from "./mutations.js";
+export type { MutationMethod, MutationOperation } from "./mutations.js";

@@ -1,0 +1,62 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { mkdtemp, writeFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { parseResourceOperation } from "../packages/protocol/dist/index.js";
+import { executeMutation } from "../packages/core/dist/discord/MutationGateway.js";
+import { bootstrap } from "../packages/core/dist/index.js";
+import { PluginManager } from "../packages/core/dist/plugin/PluginManager.js";
+import { PluginLoader } from "../packages/core/dist/plugin/PluginLoader.js";
+import { Logger } from "../packages/core/dist/logger/Logger.js";
+
+const guildId = "11111111111111111";
+const channelId = "22222222222222222";
+const userId = "33333333333333333";
+const target = "44444444444444444";
+
+test("mutation payloads reject unknown fields and malformed IDs", async () => {
+  assert.deepEqual(parseResourceOperation("channel.create", { id: guildId, scope: "x", name: "test", channelType: "text" }), {
+    method: "channel.create", id: guildId, name: "test", channelType: "text",
+  });
+  assert.throws(() => parseResourceOperation("role.create", { id: guildId, scope: "x", name: "admin", permissions: "8" }));
+  assert.throws(() => parseResourceOperation("member.ban", { id: "bad", scope: "x" }));
+  assert.throws(() => parseResourceOperation("webhook.delete", { id: target, scope: "x", channelId, token: "bad" }));
+  await assert.rejects(executeMutation(undefined, userId, { method: "member.ban", id: target }));
+  const guild = {
+    members: { cache: new Map([[userId, { user: { bot: false }, permissions: { has: () => false } }]]), me: { permissions: { has: () => true } } },
+    channels: { cache: new Map() },
+  };
+  await assert.rejects(executeMutation(guild, userId, { method: "channel.create", id: guildId, name: "test", channelType: "text" }));
+});
+
+test("management operations are scoped and granted across real worker IPC", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "dison-mutations-"));
+  await bootstrap(root);
+  const manager = new PluginManager(new Logger(root), 5000, { Manage: ["discord.channel.manage", "discord.interaction.reply"] });
+  t.after(async () => {
+    await manager.stop();
+    await rm(root, { recursive: true, force: true });
+  });
+  const calls = [];
+  manager.setResourceGateway({
+    async execute(operation, context) {
+      calls.push(operation);
+      assert.deepEqual(context, { guildId, userId });
+      return operation.method === "channel.create" ? channelId : null;
+    },
+  });
+  await writeFile(join(root, "plugins", "Manage.ts"), [
+    "/**", " * @name Manage", " * @version 1.0.0", " * @api 1",
+    " * @permission discord.channel.manage", " * @permission discord.member.manage",
+    " * @permission discord.interaction.reply", " */",
+    'import { Dison, PluginBase, Command } from "@dison/sdk";',
+    'class Manage extends Command { async execute(ctx) { const api = Dison.getDiscord(); const channel = await api.channels.create(ctx.getGuildId(), "test"); await api.channels.rename(channel, "new"); let denied = false; try { await api.members.ban(ctx.getUserId()); } catch { denied = true; } await ctx.reply(denied ? "denied" : "bad"); } }',
+    'export default class Main extends PluginBase { onEnable() { this.getCommandManager().register(new Manage("manage", "Manage")); } }',
+  ].join("\n"));
+  await manager.load(await new PluginLoader(join(root, "plugins")).discover(async (_, error) => { throw error; }));
+  await manager.enable();
+  assert.deepEqual(await manager.dispatchInteraction({ kind: "slash", name: "manage", guildId, channelId, userId, args: [], values: [], fields: {} }), ["denied"]);
+  assert.deepEqual(calls.map((call) => call.method), ["channel.create", "channel.rename"]);
+});

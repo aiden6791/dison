@@ -26,9 +26,14 @@ const schema = z.object({
         "discord.resource.read",
         "discord.channel.send",
         "discord.message.read",
+        "discord.message.manage",
+        "discord.channel.manage",
+        "discord.role.manage",
+        "discord.member.manage",
+        "discord.webhook.manage",
       ]),
     )
-    .max(5)
+    .max(10)
     .optional(),
 });
 

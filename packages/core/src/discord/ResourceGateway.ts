@@ -1,8 +1,10 @@
 import { ChannelType, PermissionFlagsBits } from "discord.js";
 import type { Client } from "discord.js";
 
-import { ErrorCode, RpcError } from "@dison/protocol";
-import type { Json, ReplyPayload, ResourceOperation } from "@dison/protocol";
+import { ErrorCode, RpcError, isMutationMethod } from "@dison/protocol";
+import type { Json, ReplyPayload, ResourceOperation, MutationOperation } from "@dison/protocol";
+
+import { executeMutation } from "./MutationGateway.js";
 
 export type ResourceContext = { guildId: string | null; userId: string };
 
@@ -25,6 +27,9 @@ export class DiscordResourceGateway implements ResourceGateway {
       throw new RpcError(ErrorCode.Unavailable, "Discord gateway unavailable");
     }
     const guild = context.guildId ? this.client.guilds.cache.get(context.guildId) : undefined;
+    if (isMutationMethod(operation.method)) {
+      return executeMutation(guild, context.userId, operation as MutationOperation);
+    }
     if (operation.method === "message.fetch") {
       const channel = guild?.channels.cache.get(operation.channelId);
       if (
@@ -67,6 +72,9 @@ export class DiscordResourceGateway implements ResourceGateway {
       }
       const message = await channel.send(replyOptions(operation.content));
       return message.id;
+    }
+    if (operation.method !== "resource.get") {
+      throw new RpcError(ErrorCode.MethodNotFound, "Unknown resource operation");
     }
     if (operation.kind === "guild") {
       return guild && guild.id === operation.id
