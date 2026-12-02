@@ -6,7 +6,9 @@ type MemberData = Extract<GatewayEventSnapshot, { type: "guildMemberAdd" | "guil
 type GuildData = Extract<GatewayEventSnapshot, { type: "guildCreate" | "guildDelete" }>;
 
 export class MessageDeleteEvent {
-  public constructor(private readonly snapshot: Extract<GatewayEventSnapshot, { type: "messageDelete" }>) {}
+  public constructor(
+    private readonly snapshot: Extract<GatewayEventSnapshot, { type: "messageDelete" }>,
+  ) {}
 
   public getType(): EventType.MessageDelete {
     return EventType.MessageDelete;
@@ -78,7 +80,9 @@ export class GuildDeleteEvent extends GuildEvent {
 }
 
 export class VoiceStateUpdateEvent {
-  public constructor(private readonly snapshot: Extract<GatewayEventSnapshot, { type: "voiceStateUpdate" }>) {}
+  public constructor(
+    private readonly snapshot: Extract<GatewayEventSnapshot, { type: "voiceStateUpdate" }>,
+  ) {}
 
   public getType(): EventType.VoiceStateUpdate {
     return EventType.VoiceStateUpdate;
@@ -101,9 +105,15 @@ export class VoiceStateUpdateEvent {
   }
 }
 
-export function createGatewayEvent(snapshot: GatewayEventSnapshot):
-  MessageDeleteEvent | GuildMemberAddEvent | GuildMemberRemoveEvent |
-  GuildCreateEvent | GuildDeleteEvent | VoiceStateUpdateEvent {
+export function createGatewayEvent(
+  snapshot: GatewayEventSnapshot,
+):
+  | MessageDeleteEvent
+  | GuildMemberAddEvent
+  | GuildMemberRemoveEvent
+  | GuildCreateEvent
+  | GuildDeleteEvent
+  | VoiceStateUpdateEvent {
   switch (snapshot.type) {
     case "messageDelete":
       return new MessageDeleteEvent(snapshot);

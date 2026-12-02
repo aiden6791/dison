@@ -25,6 +25,14 @@ export type {
 export type { MemberSnapshot, RoleSnapshot } from "./resources.js";
 export type { CommandOption, OptionValue } from "./actions.js";
 export { parseComponent, parseActionRows, parseTextInput, parseModal } from "./components.js";
-export type { ButtonPayload, SelectPayload, SelectOption, MessageComponent, ActionRowPayload, TextInputPayload, ModalPayload } from "./components.js";
+export type {
+  ButtonPayload,
+  SelectPayload,
+  SelectOption,
+  MessageComponent,
+  ActionRowPayload,
+  TextInputPayload,
+  ModalPayload,
+} from "./components.js";
 export { gatewayEventNames, isGatewayEventName, parseGatewayEvent } from "./events.js";
 export type { GatewayEventName, GatewayEventSnapshot } from "./events.js";

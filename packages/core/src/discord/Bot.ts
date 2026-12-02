@@ -54,13 +54,28 @@ export class Bot {
     });
 
     this.client.on(Events.MessageDelete, (message) => {
-      this.emitEvent({ type: "messageDelete", id: message.id, channelId: message.channelId, guildId: message.guildId });
+      this.emitEvent({
+        type: "messageDelete",
+        id: message.id,
+        channelId: message.channelId,
+        guildId: message.guildId,
+      });
     });
     this.client.on(Events.GuildMemberAdd, (member) => {
-      this.emitEvent({ type: "guildMemberAdd", guildId: member.guild.id, userId: member.id, username: member.user.username });
+      this.emitEvent({
+        type: "guildMemberAdd",
+        guildId: member.guild.id,
+        userId: member.id,
+        username: member.user.username,
+      });
     });
     this.client.on(Events.GuildMemberRemove, (member) => {
-      this.emitEvent({ type: "guildMemberRemove", guildId: member.guild.id, userId: member.id, username: member.user?.username ?? null });
+      this.emitEvent({
+        type: "guildMemberRemove",
+        guildId: member.guild.id,
+        userId: member.id,
+        username: member.user?.username ?? null,
+      });
     });
     this.client.on(Events.GuildCreate, (guild) => {
       this.emitEvent({ type: "guildCreate", guildId: guild.id, name: guild.name });
@@ -70,8 +85,13 @@ export class Bot {
     });
     this.client.on(Events.VoiceStateUpdate, (oldState, state) => {
       if (oldState.channelId !== state.channelId) {
-        this.emitEvent({ type: "voiceStateUpdate", guildId: state.guild.id, userId: state.id,
-          oldChannelId: oldState.channelId, channelId: state.channelId });
+        this.emitEvent({
+          type: "voiceStateUpdate",
+          guildId: state.guild.id,
+          userId: state.id,
+          oldChannelId: oldState.channelId,
+          channelId: state.channelId,
+        });
       }
     });
 
@@ -88,9 +108,11 @@ export class Bot {
 
   private emitEvent(event: GatewayEventSnapshot): void {
     if (this.active) {
-      void this.plugins.dispatchEvent(event).catch(() =>
-        this.logger.write("warn", "Discord event dispatch unavailable").catch(() => {}),
-      );
+      void this.plugins
+        .dispatchEvent(event)
+        .catch(() =>
+          this.logger.write("warn", "Discord event dispatch unavailable").catch(() => {}),
+        );
     }
   }
 
@@ -215,7 +237,10 @@ export class Bot {
     if (!plugins.hasAction(action.kind === "slash" ? "command" : action.kind, action.name)) {
       return;
     }
-    const modalMode = plugins.opensModal(action.kind === "slash" ? "command" : action.kind, action.name);
+    const modalMode = plugins.opensModal(
+      action.kind === "slash" ? "command" : action.kind,
+      action.name,
+    );
     if (!modalMode) {
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     }
@@ -231,26 +256,39 @@ export class Bot {
       if (!this.active || plugins !== this.plugins) {
         throw new Error("Gateway suspended");
       }
-      await plugins.dispatchInteraction(action, async (content) => {
-        const options = replyOptions(content);
-        if (replied) {
-          await interaction.followUp({ ...options, flags: MessageFlags.Ephemeral });
-        } else if (interaction.deferred) {
-          await interaction.editReply(options);
-          replied = true;
-        } else {
-          await interaction.reply({ ...options, flags: MessageFlags.Ephemeral });
-          replied = true;
-        }
-      }, async (modal) => {
-        if (!modalMode || replied || interaction.deferred || interaction.replied ||
+      await plugins.dispatchInteraction(
+        action,
+        async (content) => {
+          const options = replyOptions(content);
+          if (replied) {
+            await interaction.followUp({ ...options, flags: MessageFlags.Ephemeral });
+          } else if (interaction.deferred) {
+            await interaction.editReply(options);
+            replied = true;
+          } else {
+            await interaction.reply({ ...options, flags: MessageFlags.Ephemeral });
+            replied = true;
+          }
+        },
+        async (modal) => {
+          if (
+            !modalMode ||
+            replied ||
+            interaction.deferred ||
+            interaction.replied ||
             Date.now() - interaction.createdTimestamp >= 2800 ||
-            !(interaction.isChatInputCommand() || interaction.isButton() || interaction.isStringSelectMenu())) {
-          throw new Error("Modal acknowledgement unavailable");
-        }
-        await interaction.showModal(modal);
-        replied = true;
-      });
+            !(
+              interaction.isChatInputCommand() ||
+              interaction.isButton() ||
+              interaction.isStringSelectMenu()
+            )
+          ) {
+            throw new Error("Modal acknowledgement unavailable");
+          }
+          await interaction.showModal(modal);
+          replied = true;
+        },
+      );
       if (!replied) {
         await respond("No response from plugin.");
       }

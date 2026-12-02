@@ -1,7 +1,14 @@
 import { register } from "node:module";
 import { pathToFileURL } from "node:url";
 
-import { ActionContext, Message, MessageCreateEvent, PluginBase, runWithContext, createGatewayEvent } from "@dison/sdk";
+import {
+  ActionContext,
+  Message,
+  MessageCreateEvent,
+  PluginBase,
+  runWithContext,
+  createGatewayEvent,
+} from "@dison/sdk";
 import {
   ErrorCode,
   RequestTracker,
@@ -162,14 +169,23 @@ process.on("message", async (input: unknown) => {
           const scope = request.params.scope;
           const event = createGatewayEvent(parseGatewayEvent(request.params.event));
           const events = plugin.getEventManager();
-          await runWithContext((method, params) => requests.request(method, { ...params, scope }), () => events.dispatch(event));
+          await runWithContext(
+            (method, params) => requests.request(method, { ...params, scope }),
+            () => events.dispatch(event),
+          );
           break;
         }
 
         case "plugin.service": {
           const { name, method, input } = request.params;
-          if (state !== "enabled" || !plugin || typeof name !== "string" ||
-              typeof method !== "string" || input === undefined || Object.keys(request.params).length !== 3) {
+          if (
+            state !== "enabled" ||
+            !plugin ||
+            typeof name !== "string" ||
+            typeof method !== "string" ||
+            input === undefined ||
+            Object.keys(request.params).length !== 3
+          ) {
             throw new Error("Invalid service invocation");
           }
           result = await plugin.getServiceManager().invoke(name, method, input);
@@ -182,14 +198,18 @@ process.on("message", async (input: unknown) => {
           }
           const scope = request.params.scope;
           const snapshot = parseActionSnapshot(request.params.action);
-          const context = new ActionContext(snapshot, async (content) => {
-            await requests.request(
-              snapshot.kind === "message" ? "message.reply" : "interaction.reply",
-              { scope, content },
-            );
-          }, async (modal) => {
-            await requests.request("interaction.modal", { scope, modal });
-          });
+          const context = new ActionContext(
+            snapshot,
+            async (content) => {
+              await requests.request(
+                snapshot.kind === "message" ? "message.reply" : "interaction.reply",
+                { scope, content },
+              );
+            },
+            async (modal) => {
+              await requests.request("interaction.modal", { scope, modal });
+            },
+          );
           const actions = plugin.getCommandManager();
           await runWithContext(
             (method, params) => requests.request(method, { ...params, scope }),

@@ -18,7 +18,13 @@ export function normalizeMessage(input: MessageInput): ReplyPayload {
   }
   return parseReply({
     ...input,
-    ...(input.components ? { components: input.components.map((row) => row instanceof ActionRowBuilder ? row.toJSON() : row) } : {}),
+    ...(input.components
+      ? {
+          components: input.components.map((row) =>
+            row instanceof ActionRowBuilder ? row.toJSON() : row,
+          ),
+        }
+      : {}),
     ...(input.embeds
       ? {
           embeds: input.embeds.map((embed) =>

@@ -1,7 +1,14 @@
 import { EventType } from "./EventType.js";
 import type { Listener } from "./Listener.js";
 import type { MessageCreateEvent } from "./MessageCreateEvent.js";
-import type { MessageDeleteEvent, GuildMemberAddEvent, GuildMemberRemoveEvent, GuildCreateEvent, GuildDeleteEvent, VoiceStateUpdateEvent } from "./GatewayEvents.js";
+import type {
+  MessageDeleteEvent,
+  GuildMemberAddEvent,
+  GuildMemberRemoveEvent,
+  GuildCreateEvent,
+  GuildDeleteEvent,
+  VoiceStateUpdateEvent,
+} from "./GatewayEvents.js";
 
 export interface EventMap {
   [EventType.MessageCreate]: MessageCreateEvent;
@@ -23,7 +30,10 @@ export type EventHandler = (event: GatewayEvent) => void | Promise<void>;
 const metadata = new WeakMap<object, EventOptions>();
 
 export function Event<T extends EventType>(options: EventOptions<T>) {
-  if (!Object.values(EventType).includes(options.type) || !Number.isSafeInteger(options.priority ?? 0)) {
+  if (
+    !Object.values(EventType).includes(options.type) ||
+    !Number.isSafeInteger(options.priority ?? 0)
+  ) {
     throw new Error("Invalid event options");
   }
 

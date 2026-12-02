@@ -26,15 +26,29 @@ export class ServiceManager {
   }
 
   public provide(name: string, handler: ServiceHandler): void {
-    if (!this.accepting || !serviceName.test(name) || typeof handler !== "function" ||
-        this.remote.has(name) || this.remote.size >= 32) {
+    if (
+      !this.accepting ||
+      !serviceName.test(name) ||
+      typeof handler !== "function" ||
+      this.remote.has(name) ||
+      this.remote.size >= 32
+    ) {
       throw new Error("Invalid or duplicate remote service");
     }
     this.remote.set(name, handler);
   }
 
-  public async call(plugin: string, name: string, method: string, input: Json = null): Promise<Json> {
-    if (!/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(plugin) || !serviceName.test(name) || !serviceName.test(method)) {
+  public async call(
+    plugin: string,
+    name: string,
+    method: string,
+    input: Json = null,
+  ): Promise<Json> {
+    if (
+      !/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(plugin) ||
+      !serviceName.test(name) ||
+      !serviceName.test(method)
+    ) {
       throw new Error("Invalid service request");
     }
     return requestResource("service.call", { plugin, name, method, input });

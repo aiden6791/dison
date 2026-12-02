@@ -1,11 +1,21 @@
 import { parseActionRows, parseComponent, parseModal, parseTextInput } from "@dison/protocol";
-import type { ActionRowPayload, ButtonPayload, SelectPayload, SelectOption, ModalPayload, TextInputPayload } from "@dison/protocol";
+import type {
+  ActionRowPayload,
+  ButtonPayload,
+  SelectPayload,
+  SelectOption,
+  ModalPayload,
+  TextInputPayload,
+} from "@dison/protocol";
 
 export class ButtonBuilder {
   private style: ButtonPayload["style"] = 1;
   private disabled = false;
 
-  public constructor(private readonly id: string, private readonly label: string) {}
+  public constructor(
+    private readonly id: string,
+    private readonly label: string,
+  ) {}
 
   public setStyle(style: ButtonPayload["style"]): this {
     this.style = style;
@@ -18,7 +28,13 @@ export class ButtonBuilder {
   }
 
   public toJSON(): ButtonPayload {
-    const value = parseComponent({ type: 2, custom_id: this.id, label: this.label, style: this.style, disabled: this.disabled });
+    const value = parseComponent({
+      type: 2,
+      custom_id: this.id,
+      label: this.label,
+      style: this.style,
+      disabled: this.disabled,
+    });
     if (value.type !== 2) {
       throw new Error("Invalid button");
     }
@@ -51,8 +67,15 @@ export class StringSelectMenuBuilder {
   }
 
   public toJSON(): SelectPayload {
-    const value = parseComponent({ type: 3, custom_id: this.id, options: this.options, min_values: this.min, max_values: this.max, disabled: false,
-      ...(this.placeholder === undefined ? {} : { placeholder: this.placeholder }) });
+    const value = parseComponent({
+      type: 3,
+      custom_id: this.id,
+      options: this.options,
+      min_values: this.min,
+      max_values: this.max,
+      disabled: false,
+      ...(this.placeholder === undefined ? {} : { placeholder: this.placeholder }),
+    });
     if (value.type !== 3) {
       throw new Error("Invalid select menu");
     }
@@ -69,7 +92,9 @@ export class ActionRowBuilder {
   }
 
   public toJSON(): ActionRowPayload {
-    return parseActionRows([{ type: 1, components: this.components.map((item) => item.toJSON()) }])[0]!;
+    return parseActionRows([
+      { type: 1, components: this.components.map((item) => item.toJSON()) },
+    ])[0]!;
   }
 }
 
@@ -79,7 +104,10 @@ export class TextInputBuilder {
   private min = 0;
   private max = 4000;
 
-  public constructor(private readonly id: string, private readonly label: string) {}
+  public constructor(
+    private readonly id: string,
+    private readonly label: string,
+  ) {}
 
   public setStyle(style: TextInputPayload["style"]): this {
     this.style = style;
@@ -98,14 +126,25 @@ export class TextInputBuilder {
   }
 
   public toJSON(): TextInputPayload {
-    return parseTextInput({ type: 4, custom_id: this.id, label: this.label, style: this.style, required: this.required, min_length: this.min, max_length: this.max });
+    return parseTextInput({
+      type: 4,
+      custom_id: this.id,
+      label: this.label,
+      style: this.style,
+      required: this.required,
+      min_length: this.min,
+      max_length: this.max,
+    });
   }
 }
 
 export class ModalBuilder {
   private readonly inputs: TextInputBuilder[] = [];
 
-  public constructor(private readonly id: string, private readonly title: string) {}
+  public constructor(
+    private readonly id: string,
+    private readonly title: string,
+  ) {}
 
   public addInput(input: TextInputBuilder): this {
     this.inputs.push(input);
@@ -113,6 +152,10 @@ export class ModalBuilder {
   }
 
   public toJSON(): ModalPayload {
-    return parseModal({ custom_id: this.id, title: this.title, components: this.inputs.map((input) => ({ type: 1, components: [input.toJSON()] })) });
+    return parseModal({
+      custom_id: this.id,
+      title: this.title,
+      components: this.inputs.map((input) => ({ type: 1, components: [input.toJSON()] })),
+    });
   }
 }

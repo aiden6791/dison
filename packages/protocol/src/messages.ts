@@ -9,7 +9,9 @@ export type EmbedPayload = {
   footer?: { text: string };
   timestamp?: string;
 };
-export type ReplyPayload = string | { content?: string; embeds?: EmbedPayload[]; components?: ActionRowPayload[] };
+export type ReplyPayload =
+  | string
+  | { content?: string; embeds?: EmbedPayload[]; components?: ActionRowPayload[] };
 
 function record(value: unknown): value is Record<string, unknown> {
   return (

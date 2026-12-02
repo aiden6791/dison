@@ -2,14 +2,14 @@
 
 Current scope: pre-alpha, Node.js 22, npm/pnpm consumer packages. Public release is not approved.
 
-| Area | Status |
-| --- | --- |
-| Foundation / Protocol | Validated worker IPC, lifecycle and resource ownership |
-| Plugin System | Archive, Directory and DocBlock loaders; dependency ordering |
-| Discord SDK | Typed events, resource snapshots, permission masks, command options, embeds and interactive builders |
-| Plugin utilities | Scheduler, JSON config/data, logger and dependency-scoped services |
-| CLI | Pack, validate, full-set reload; individual update and rollback pending |
-| Reliability | Bounded recovery, quarantine, shutdown, regression tests; long soak pending |
-| Release | Dedicated live Discord QA, wider OS coverage, package scope ownership and approval pending |
+| Area                  | Status                                                                                               |
+| --------------------- | ---------------------------------------------------------------------------------------------------- |
+| Foundation / Protocol | Validated worker IPC, lifecycle and resource ownership                                               |
+| Plugin System         | Archive, Directory and DocBlock loaders; dependency ordering                                         |
+| Discord SDK           | Typed events, resource snapshots, permission masks, command options, embeds and interactive builders |
+| Plugin utilities      | Scheduler, JSON config/data, logger and dependency-scoped services                                   |
+| CLI                   | Pack, validate, full-set reload; individual update and rollback pending                              |
+| Reliability           | Bounded recovery, quarantine, shutdown, regression tests; long soak pending                          |
+| Release               | Dedicated live Discord QA, wider OS coverage, package scope ownership and approval pending           |
 
 SDK coverage is intentionally narrower than discord.js. Live verification and unimplemented operations remain separate gates; passing mock CI does not prove production readiness.

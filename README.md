@@ -30,14 +30,14 @@ DISON is an object-oriented Discord plugin framework and runtime. Run a single b
 
 ## Why DISON?
 
-| | |
-| --- | --- |
-| **One runtime** | One Core owns the Discord Gateway and bot token. |
-| **A plugin-first SDK** | Classes, decorators, commands, components, and lifecycle-managed utilities. |
-| **Three plugin formats** | Compiled directories, DocBlock scripts, and portable `.dison` archives. |
-| **Independent workers** | Generation-scoped IPC, resource cleanup, restart limits, and dependency ordering. |
-| **Operational tooling** | Build, pack, validate, status, and reload with one CLI. |
-| **Explicit permissions** | Declare capabilities and grant them separately in the operating configuration. |
+|                          |                                                                                   |
+| ------------------------ | --------------------------------------------------------------------------------- |
+| **One runtime**          | One Core owns the Discord Gateway and bot token.                                  |
+| **A plugin-first SDK**   | Classes, decorators, commands, components, and lifecycle-managed utilities.       |
+| **Three plugin formats** | Compiled directories, DocBlock scripts, and portable `.dison` archives.           |
+| **Independent workers**  | Generation-scoped IPC, resource cleanup, restart limits, and dependency ordering. |
+| **Operational tooling**  | Build, pack, validate, status, and reload with one CLI.                           |
+| **Explicit permissions** | Declare capabilities and grant them separately in the operating configuration.    |
 
 ## Quick start
 
@@ -101,12 +101,7 @@ Save as `plugins/Hello.ts` inside the operating directory.
  * @api 1
  * @permission discord.message.reply
  */
-import {
-  Event,
-  EventType,
-  Listener,
-  PluginBase,
-} from "@dison/sdk";
+import { Event, EventType, Listener, PluginBase } from "@dison/sdk";
 import type { MessageCreateEvent } from "@dison/sdk";
 
 class HelloListener extends Listener {
@@ -181,16 +176,16 @@ Use `!info` or configure `commandGuildId` for guild-scoped `/info`. Grant the re
 
 ### API overview
 
-| Module | Public API |
-| --- | --- |
-| Lifecycle | `PluginBase`, `onLoad`, `onEnable`, `onDisable` |
-| Events | `Listener`, `Event`, `EventType`, typed event classes |
-| Commands | `Command`, `CommandOption`, `ActionContext` |
-| Interactions | `InteractionHandler`, button/select/modal submission |
-| Builders | `EmbedBuilder`, `MessageBuilder`, `ActionRowBuilder`, `ButtonBuilder`, `StringSelectMenuBuilder`, `ModalBuilder`, `TextInputBuilder` |
-| Resources | `Dison`, `Guild`, `GuildMember`, `Role`, `User`, `Channel`, `TextChannel` |
-| Permissions | `Permission`, `PermissionSet` |
-| Utilities | `TaskScheduler`, `Task`, `Config`, `PluginData`, `ServiceManager`, `PluginLogger` |
+| Module       | Public API                                                                                                                           |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Lifecycle    | `PluginBase`, `onLoad`, `onEnable`, `onDisable`                                                                                      |
+| Events       | `Listener`, `Event`, `EventType`, typed event classes                                                                                |
+| Commands     | `Command`, `CommandOption`, `ActionContext`                                                                                          |
+| Interactions | `InteractionHandler`, button/select/modal submission                                                                                 |
+| Builders     | `EmbedBuilder`, `MessageBuilder`, `ActionRowBuilder`, `ButtonBuilder`, `StringSelectMenuBuilder`, `ModalBuilder`, `TextInputBuilder` |
+| Resources    | `Dison`, `Guild`, `GuildMember`, `Role`, `User`, `Channel`, `TextChannel`                                                            |
+| Permissions  | `Permission`, `PermissionSet`                                                                                                        |
+| Utilities    | `TaskScheduler`, `Task`, `Config`, `PluginData`, `ServiceManager`, `PluginLogger`                                                    |
 
 See the [SDK specification](docs/specification/SDK.md) for signatures and limitations.
 
@@ -210,25 +205,25 @@ flowchart TD
 
 The Core owns the connection and validates operations. Plugins receive SDK objects rather than raw Discord clients. Worker processes provide fault isolation, **not a security sandbox**; install only trusted code.
 
-| Package | Responsibility |
-| --- | --- |
-| `@dison/core` | Gateway, plugin loading, supervision, permissions, resources |
-| `@dison/sdk` | Object-oriented plugin API |
-| `@dison/cli` | Runtime control and plugin development |
-| `@dison/protocol` | Validated IPC contracts and DTOs |
+| Package           | Responsibility                                               |
+| ----------------- | ------------------------------------------------------------ |
+| `@dison/core`     | Gateway, plugin loading, supervision, permissions, resources |
+| `@dison/sdk`      | Object-oriented plugin API                                   |
+| `@dison/cli`      | Runtime control and plugin development                       |
+| `@dison/protocol` | Validated IPC contracts and DTOs                             |
 
 ## Documentation
 
-| Guide | Description |
-| --- | --- |
-| [Running DISON](docs/RUNNING.md) | Local setup and configuration |
-| [SDK](docs/specification/SDK.md) | Public API and development model |
-| [Plugin format](docs/specification/PLUGIN.md) | Metadata, loaders and archives |
-| [CLI](docs/specification/CLI.md) | Commands and operational workflow |
-| [Architecture](docs/ARCHITECTURE.md) | Runtime and package boundaries |
-| [Security](docs/specification/SECURITY.md) | Capability and trusted-code model |
-| [Live QA](docs/LIVE-QA.md) | Dedicated Discord test procedure |
-| [Roadmap](docs/ROADMAP.md) | Release scope and remaining work |
+| Guide                                         | Description                       |
+| --------------------------------------------- | --------------------------------- |
+| [Running DISON](docs/RUNNING.md)              | Local setup and configuration     |
+| [SDK](docs/specification/SDK.md)              | Public API and development model  |
+| [Plugin format](docs/specification/PLUGIN.md) | Metadata, loaders and archives    |
+| [CLI](docs/specification/CLI.md)              | Commands and operational workflow |
+| [Architecture](docs/ARCHITECTURE.md)          | Runtime and package boundaries    |
+| [Security](docs/specification/SECURITY.md)    | Capability and trusted-code model |
+| [Live QA](docs/LIVE-QA.md)                    | Dedicated Discord test procedure  |
+| [Roadmap](docs/ROADMAP.md)                    | Release scope and remaining work  |
 
 ## Development
 

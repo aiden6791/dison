@@ -212,11 +212,16 @@ export class PluginManager {
         throw new Error("Worker exited while enabling");
       }
       this.services.commands.registerAll(record.owner, registration.actions);
-      for (const event of registration.events ?? (registration.listeners ? ["messageCreate"] : [])) {
+      for (const event of registration.events ??
+        (registration.listeners ? ["messageCreate"] : [])) {
         this.services.events.register(record.owner, { event, handler: event, priority: 0 });
       }
       for (const service of registration.services ?? []) {
-        this.services.services.register(record.owner, record.manifest.name.toLowerCase() + "/" + service, service);
+        this.services.services.register(
+          record.owner,
+          record.manifest.name.toLowerCase() + "/" + service,
+          service,
+        );
       }
       record.state = "enabled";
     } catch {
@@ -360,7 +365,8 @@ export class PluginManager {
     record.reply = scope;
     try {
       await record.runtime.invoke(method, {
-        [method === "plugin.message" ? "message" : method === "plugin.event" ? "event" : "action"]: payload,
+        [method === "plugin.message" ? "message" : method === "plugin.event" ? "event" : "action"]:
+          payload,
         scope: scope.id,
       });
     } catch (error) {
@@ -447,11 +453,18 @@ export class PluginManager {
   public async dispatchEvent(input: GatewayEventSnapshot): Promise<void> {
     const event = parseGatewayEvent(input);
     await this.dispatch(async () => {
-      await this.services.events.dispatch(event.type, event, (owner) => this.invokeScoped(
-        owner, "plugin.event", event, "event",
-        { guildId: event.guildId, userId: "userId" in event ? event.userId : "" },
-        async () => { throw new Error("This event cannot be replied to"); },
-      ));
+      await this.services.events.dispatch(event.type, event, (owner) =>
+        this.invokeScoped(
+          owner,
+          "plugin.event",
+          event,
+          "event",
+          { guildId: event.guildId, userId: "userId" in event ? event.userId : "" },
+          async () => {
+            throw new Error("This event cannot be replied to");
+          },
+        ),
+      );
     });
   }
 
@@ -534,7 +547,13 @@ export class PluginManager {
     const resource = request.method === "resource.get" || request.method === "channel.send";
     const modalRequest = request.method === "interaction.modal";
     const serviceRequest = request.method === "service.call";
-    if (!resource && !modalRequest && !serviceRequest && request.method !== "message.reply" && request.method !== "interaction.reply") {
+    if (
+      !resource &&
+      !modalRequest &&
+      !serviceRequest &&
+      request.method !== "message.reply" &&
+      request.method !== "interaction.reply"
+    ) {
       throw new RpcError(ErrorCode.MethodNotFound, "Unsupported method");
     }
     const scope = record.reply;
@@ -569,7 +588,12 @@ export class PluginManager {
       throw new RpcError(ErrorCode.PermissionDenied, "Capability not granted");
     }
     if (modalRequest) {
-      if (!scope.showModal || scope.count !== 0 || scope.modalSent || Object.keys(request.params).length !== 2) {
+      if (
+        !scope.showModal ||
+        scope.count !== 0 ||
+        scope.modalSent ||
+        Object.keys(request.params).length !== 2
+      ) {
         throw new RpcError(ErrorCode.InvalidParams, "Modal response unavailable");
       }
       let modal: ModalPayload;
@@ -621,10 +645,16 @@ export class PluginManager {
 
   private async callService(caller: PluginRecord, request: Request): Promise<Json> {
     const { plugin, name, method, input } = request.params;
-    if (Object.keys(request.params).length !== 5 || typeof plugin !== "string" ||
-        !/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(plugin) || typeof name !== "string" ||
-        !/^[A-Za-z][A-Za-z0-9_.-]{0,63}$/.test(name) || typeof method !== "string" ||
-        !/^[A-Za-z][A-Za-z0-9_.-]{0,63}$/.test(method) || input === undefined) {
+    if (
+      Object.keys(request.params).length !== 5 ||
+      typeof plugin !== "string" ||
+      !/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(plugin) ||
+      typeof name !== "string" ||
+      !/^[A-Za-z][A-Za-z0-9_.-]{0,63}$/.test(name) ||
+      typeof method !== "string" ||
+      !/^[A-Za-z][A-Za-z0-9_.-]{0,63}$/.test(method) ||
+      input === undefined
+    ) {
       throw new RpcError(ErrorCode.InvalidParams, "Invalid service call");
     }
     const key = plugin.toLowerCase();
@@ -634,8 +664,14 @@ export class PluginManager {
     }
     const registration = this.services.services.resolve(key + "/" + name);
     const target = this.plugins.get(key);
-    if (!registration || !target || target.state !== "enabled" || !target.runtime ||
-        target.owner?.generation !== registration.owner.generation || !this.dependenciesReady(target)) {
+    if (
+      !registration ||
+      !target ||
+      target.state !== "enabled" ||
+      !target.runtime ||
+      target.owner?.generation !== registration.owner.generation ||
+      !this.dependenciesReady(target)
+    ) {
       throw new RpcError(ErrorCode.Unavailable, "Service unavailable");
     }
     if (target.reply || target.serviceBusy) {
@@ -645,8 +681,11 @@ export class PluginManager {
     try {
       return await target.runtime.invoke("plugin.service", { name, method, input });
     } catch (error) {
-      if (target.state === "enabled" && error instanceof RpcError &&
-          (error.code === ErrorCode.Timeout || error.code === ErrorCode.Unavailable)) {
+      if (
+        target.state === "enabled" &&
+        error instanceof RpcError &&
+        (error.code === ErrorCode.Timeout || error.code === ErrorCode.Unavailable)
+      ) {
         await this.fail(target, "service transport");
       }
       throw error;
@@ -666,7 +705,11 @@ export class PluginManager {
     if (typeof content !== "string") {
       for (const row of content.components ?? []) {
         for (const component of row.components) {
-          this.requireComponentOwner(record, component.type === 2 ? "button" : "select", component.custom_id);
+          this.requireComponentOwner(
+            record,
+            component.type === 2 ? "button" : "select",
+            component.custom_id,
+          );
         }
       }
     }

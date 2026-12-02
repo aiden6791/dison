@@ -28,7 +28,12 @@ export type ActionSnapshot = {
   fields: Record<string, string>;
   options?: Record<string, OptionValue>;
 };
-export type WorkerRegistration = { listeners: boolean; actions: ActionDefinition[]; events?: GatewayEventName[]; services?: string[] };
+export type WorkerRegistration = {
+  listeners: boolean;
+  actions: ActionDefinition[];
+  events?: GatewayEventName[];
+  services?: string[];
+};
 
 function object(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -45,7 +50,9 @@ function strings(value: unknown, limit: number, length: number): value is string
 export function parseActionDefinition(value: unknown): ActionDefinition {
   if (
     !object(value) ||
-    !Object.keys(value).every((key) => ["kind", "name", "description", "options", "opensModal"].includes(key)) ||
+    !Object.keys(value).every((key) =>
+      ["kind", "name", "description", "options", "opensModal"].includes(key),
+    ) ||
     typeof value.name !== "string" ||
     typeof value.description !== "string"
   ) {
@@ -114,7 +121,9 @@ export function parseActionDefinition(value: unknown): ActionDefinition {
 export function parseWorkerRegistration(value: Json): WorkerRegistration {
   if (
     !object(value) ||
-    !Object.keys(value).every((key) => ["listeners", "actions", "events", "services"].includes(key)) ||
+    !Object.keys(value).every((key) =>
+      ["listeners", "actions", "events", "services"].includes(key),
+    ) ||
     typeof value.listeners !== "boolean" ||
     !Array.isArray(value.actions) ||
     value.actions.length > 64
@@ -127,20 +136,29 @@ export function parseWorkerRegistration(value: Json): WorkerRegistration {
   }
   const registration: WorkerRegistration = { listeners: value.listeners, actions };
   if (value.events !== undefined) {
-    if (!Array.isArray(value.events) || value.events.length > 16 ||
-        !value.events.every(isGatewayEventName) || new Set(value.events).size !== value.events.length ||
-        value.events.includes("messageCreate") !== value.listeners) {
+    if (
+      !Array.isArray(value.events) ||
+      value.events.length > 16 ||
+      !value.events.every(isGatewayEventName) ||
+      new Set(value.events).size !== value.events.length ||
+      value.events.includes("messageCreate") !== value.listeners
+    ) {
       throw new Error("Invalid event subscriptions");
     }
     registration.events = value.events;
   }
   if (value.services !== undefined) {
-    if (!Array.isArray(value.services) || value.services.length > 32 ||
-        !value.services.every((name: unknown) => typeof name === "string" && /^[A-Za-z][A-Za-z0-9_.-]{0,63}$/.test(name)) ||
-        new Set(value.services).size !== value.services.length) {
+    if (
+      !Array.isArray(value.services) ||
+      value.services.length > 32 ||
+      !value.services.every(
+        (name: unknown) => typeof name === "string" && /^[A-Za-z][A-Za-z0-9_.-]{0,63}$/.test(name),
+      ) ||
+      new Set(value.services).size !== value.services.length
+    ) {
       throw new Error("Invalid services");
     }
-    registration.services = value.services;
+    registration.services = value.services.map((name) => String(name));
   }
   return registration;
 }
