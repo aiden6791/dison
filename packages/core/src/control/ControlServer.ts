@@ -77,7 +77,7 @@ export class ControlServer {
   }
 
   private handle(request: IncomingMessage, response: ServerResponse): void {
-    const expected = Buffer.from(`***;
+    const expected = Buffer.from(`Bearer ${this.token}`);
     const supplied = Buffer.from(request.headers.authorization ?? "");
 
     response.setHeader("Content-Type", "application/json");

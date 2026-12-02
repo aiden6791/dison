@@ -23,7 +23,7 @@ export async function control(root: string, command: "status" | "stop"): Promise
 
   const response = await fetch(`http://127.0.0.1:${endpoint.port}/${command}`, {
     method: command === "stop" ? "POST" : "GET",
-    headers: { Authorization: `*** },
+    headers: { Authorization: `Bearer ${endpoint.token}` },
     redirect: "error",
     signal: AbortSignal.timeout(3000),
   });
