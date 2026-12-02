@@ -123,6 +123,10 @@ export class PluginManager {
     this.sqlStore = new SqlDataStore(root, driver, this.dataStore);
   }
 
+  public getStorageHealth() {
+    return this.sqlStore?.getHealth();
+  }
+
   public setResourceGateway(gateway: ResourceGateway): void {
     this.gateway = gateway;
   }
@@ -686,6 +690,7 @@ export class PluginManager {
     } finally {
       clearTimeout(deadline);
       this.plugins.clear();
+      await this.sqlStore?.close();
     }
   }
 

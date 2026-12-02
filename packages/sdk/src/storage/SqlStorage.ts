@@ -2,6 +2,10 @@ import type { Json, Params } from "@dison/protocol";
 
 type Invoke = (method: string, params: Params) => Promise<Json>;
 
+export type StorageTransactionOperation =
+  | { op: "set" | "expect"; key: string; value: Json }
+  | { op: "delete" | "expectMissing"; key: string };
+
 export class SqlStorage {
   public constructor(private readonly invoke: Invoke) {}
 
@@ -23,6 +27,16 @@ export class SqlStorage {
 
   public async has(key: string): Promise<boolean> {
     return (await this.invoke("plugin.storage.has", { key })) === true;
+  }
+
+  /** Apply ordered operations atomically; a failed expectation rolls back every write. */
+  public async transaction(operations: readonly StorageTransactionOperation[]): Promise<void> {
+    const result = await this.invoke("plugin.storage.transaction", {
+      operations: operations.map((operation) => ({ ...operation })),
+    });
+    if (result !== null) {
+      throw new Error("Invalid transaction result");
+    }
   }
 
   /** Copy existing JSON data without removing it or overwriting SQL keys. */

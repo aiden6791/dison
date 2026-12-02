@@ -3,3 +3,8 @@ await storage.importData();
 await storage.setDefault("starts", 0);
 await storage.set("profile", { theme: "dark" });
 const profile = await storage.get("profile");
+await storage.transaction([
+  { op: "expectMissing", key: "initialized" },
+  { op: "set", key: "initialized", value: true },
+  { op: "set", key: "starts", value: 1 },
+]);

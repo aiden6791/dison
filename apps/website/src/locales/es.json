@@ -246,7 +246,8 @@
       "methods": {
         "SqlStorage.get": "Lee un valor JSON o comprueba la clave.",
         "SqlStorage.set": "Escribe, elimina o establece un valor inicial atómicamente si falta.",
-        "SqlStorage.importData": "Copia claves ausentes desde JSON en una transacción y conserva el original."
+        "SqlStorage.importData": "Copia claves ausentes desde JSON en una transacción y conserva el original.",
+        "SqlStorage.transaction": "Ejecuta de 1 a 16 operaciones atómicamente. Si falla una condición, se revierten todas las escrituras."
       }
     }
   }

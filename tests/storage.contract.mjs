@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { PluginDataStore } from "../packages/core/dist/storage/PluginDataStore.js";
 import { SqlDataStore } from "../packages/core/dist/storage/SqlDataStore.js";
 import { Server, bootstrap } from "../packages/core/dist/index.js";
-import { Config, SqlStorage } from "../packages/sdk/dist/index.js";
+import { Config, ErrorCode, SqlStorage } from "../packages/sdk/dist/index.js";
 
 for (const driver of ["sqlite", "postgresql"]) {
   test(
@@ -18,7 +18,10 @@ for (const driver of ["sqlite", "postgresql"]) {
       const name = "Store" + Date.now() + Math.floor(Math.random() * 10000);
       const legacy = new PluginDataStore(root);
       const store = new SqlDataStore(root, driver, legacy);
-      t.after(async () => rm(root, { recursive: true, force: true }));
+      t.after(async () => {
+        await store.close();
+        await rm(root, { recursive: true, force: true });
+      });
       const config = new Config((method, params) => legacy.execute(name, method, params));
       await config.setNested("ui.theme", "dark");
       assert.equal(await config.getNested("ui.theme"), "dark");
@@ -53,8 +56,53 @@ for (const driver of ["sqlite", "postgresql"]) {
         null,
       );
       const reopened = new SqlDataStore(root, driver, legacy);
-      assert.equal(await reopened.execute(name, "plugin.storage.get", { key: "count" }), 8);
+      try {
+        assert.equal(await reopened.execute(name, "plugin.storage.get", { key: "count" }), 8);
+      } finally {
+        await reopened.close();
+      }
+      await sdk.transaction([
+        { op: "expect", key: "count", value: 8 },
+        { op: "set", key: "count", value: 9 },
+        { op: "expectMissing", key: "new" },
+        { op: "set", key: "new", value: null },
+      ]);
+      assert.equal(await sdk.get("count"), 9);
+      assert.equal(await sdk.has("new"), true);
+      await assert.rejects(
+        sdk.transaction([
+          { op: "set", key: "count", value: 10 },
+          { op: "delete", key: "new" },
+          { op: "expect", key: "count", value: 9 },
+        ]),
+        { code: ErrorCode.Conflict },
+      );
+      assert.equal(await sdk.get("count"), 9);
+      assert.equal(await sdk.has("new"), true);
+      await assert.rejects(sdk.transaction([]), { code: ErrorCode.InvalidParams });
+      const competing = new SqlDataStore(root, driver, legacy);
+      try {
+        const other = new SqlStorage((method, params) => competing.execute(name, method, params));
+        const results = await Promise.allSettled(
+          [sdk, other].map((client) =>
+            client.transaction([
+              { op: "expect", key: "count", value: 9 },
+              { op: "set", key: "count", value: 11 },
+            ]),
+          ),
+        );
+        assert.equal(results.filter((result) => result.status === "fulfilled").length, 1);
+        assert.equal(results.filter((result) => result.status === "rejected").length, 1);
+        assert.equal(await sdk.get("count"), 11);
+      } finally {
+        await competing.close();
+      }
+      await sdk.delete("new");
       await sdk.delete("count");
+      assert.equal(store.getHealth().pending, 0);
+      assert.equal(store.getHealth().lastOutcome, "ok");
+      await store.close();
+      await assert.rejects(sdk.get("count"), { code: ErrorCode.Unavailable });
     },
   );
 }
@@ -87,7 +135,7 @@ for (const driver of ["sqlite", "postgresql"]) {
           " */",
           'import { PluginBase } from "@dison/sdk";',
           "export default class Main extends PluginBase {",
-          'async onEnable() { const config = this.getConfig(); await config.setDefaults({ ui: { theme: "dark" } }); if (await config.getNested("ui.theme") !== "dark") throw new Error("config"); const store = this.getStorage(); await this.getData().set("legacy", 7); await store.importData(); const value = await store.setDefault("count", 0); await store.set("count", value + 1); }',
+          'async onEnable() { const config = this.getConfig(); await config.setDefaults({ ui: { theme: "dark" } }); if (await config.getNested("ui.theme") !== "dark") throw new Error("config"); const store = this.getStorage(); await this.getData().set("legacy", 7); await store.importData(); const value = await store.setDefault("count", 0); await store.transaction([{ op: "expect", key: "count", value }, { op: "set", key: "count", value: value + 1 }]); }',
           "}",
         ].join("\n"),
       );
@@ -98,10 +146,14 @@ for (const driver of ["sqlite", "postgresql"]) {
       await server.stop();
       const legacy = new PluginDataStore(join(root, "plugin-data"));
       const store = new SqlDataStore(join(root, "plugin-data"), driver, legacy);
-      assert.equal(await store.execute(name, "plugin.storage.get", { key: "count" }), 2);
-      assert.equal(await store.execute(name, "plugin.storage.get", { key: "legacy" }), 7);
-      await store.execute(name, "plugin.storage.delete", { key: "count" });
-      await store.execute(name, "plugin.storage.delete", { key: "legacy" });
+      try {
+        assert.equal(await store.execute(name, "plugin.storage.get", { key: "count" }), 2);
+        assert.equal(await store.execute(name, "plugin.storage.get", { key: "legacy" }), 7);
+        await store.execute(name, "plugin.storage.delete", { key: "count" });
+        await store.execute(name, "plugin.storage.delete", { key: "legacy" });
+      } finally {
+        await store.close();
+      }
     },
   );
 }

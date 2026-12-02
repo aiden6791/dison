@@ -246,7 +246,8 @@
       "methods": {
         "SqlStorage.get": "Read a JSON value or check whether its key exists.",
         "SqlStorage.set": "Write, delete or set an initial value atomically if absent.",
-        "SqlStorage.importData": "Copy absent keys from legacy JSON data in a transaction; the original is retained."
+        "SqlStorage.importData": "Copy absent keys from legacy JSON data in a transaction; the original is retained.",
+        "SqlStorage.transaction": "Execute 1–16 ordered operations atomically. A failed expectation rolls back all writes."
       }
     }
   }

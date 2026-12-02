@@ -118,7 +118,7 @@ Run these with `./dison.sh` on macOS/Linux or `dison.cmd` on Windows.
 
 - **Native discord.js integration** — use its builders, constants and types with the DISON SDK and scoped Discord adapter.
 - **Plugin API** — lifecycle hooks, typed events, commands, slash options and interaction handlers.
-- **Plugin utilities** — scheduler, nested JSON configuration, SQLite/PostgreSQL key-value storage, services and logging.
+- **Plugin utilities** — scheduler, nested JSON configuration, SQLite/PostgreSQL key-value storage with atomic conditional transactions, services and logging.
 - **Plugin distribution** — single-file scripts, compiled directories and portable `.dison` archives.
 - **Runtime management** — independent workers, dependency ordering, reload, bounded recovery and explicit permissions.
 

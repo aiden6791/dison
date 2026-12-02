@@ -54,6 +54,7 @@ export class Server {
     return {
       ...this.health.snapshot(this.state, this.getPluginStates()),
       reloading: this.reloadTask !== undefined,
+      storage: this.plugins?.getStorageHealth(),
       details: this.plugins?.getDetails() ?? [],
     };
   }

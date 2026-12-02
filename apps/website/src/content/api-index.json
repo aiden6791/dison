@@ -449,6 +449,10 @@
       {
         "id": "SqlStorage.importData",
         "symbols": ["SqlStorage.importData"]
+      },
+      {
+        "id": "SqlStorage.transaction",
+        "symbols": ["SqlStorage.transaction", "StorageTransactionOperation"]
       }
     ]
   },

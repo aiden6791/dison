@@ -11,4 +11,5 @@ export const ErrorCode = {
   Unavailable: -32003,
   IncompatibleVersion: -32004,
   Overloaded: -32005,
+  Conflict: -32006,
 } as const;

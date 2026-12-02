@@ -246,7 +246,8 @@
       "methods": {
         "SqlStorage.get": "JSON 値を取得し、キーの有無を確認します。",
         "SqlStorage.set": "値の保存・削除、または未設定時のみ初期値を原子的に設定。",
-        "SqlStorage.importData": "既存 JSON データの未登録キーをトランザクションでコピー。元ファイルは保持します。"
+        "SqlStorage.importData": "既存 JSON データの未登録キーをトランザクションでコピー。元ファイルは保持します。",
+        "SqlStorage.transaction": "1〜16件の操作を原子的に実行します。条件が一致しなければ全書き込みをロールバックします。"
       }
     }
   }
