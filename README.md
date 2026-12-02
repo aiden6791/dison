@@ -1,98 +1,71 @@
 <div align="center">
-  <img src="apps/website/public/wordmark.png" alt="DISON by NEWLINES" width="340" />
+  <img src="apps/website/public/wordmark.png" alt="DISON" width="360" />
 
-  <h3>Build Discord bots as plugins.</h3>
-
+  <h2>One bot. Independent plugins.</h2>
   <p>Discord Integration and Service Orchestration Network</p>
+  <p>An object-oriented plugin framework built on discord.js.</p>
 
-  <p>
-    <a href="https://github.com/aiden6791/dison/actions/workflows/ci.yml"><img src="https://github.com/aiden6791/dison/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" /></a>
-    <a href="https://github.com/aiden6791/dison/actions/workflows/consumer-install.yml"><img src="https://github.com/aiden6791/dison/actions/workflows/consumer-install.yml/badge.svg?branch=main" alt="Consumer installation" /></a>
-    <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-3c685d" alt="Apache 2.0" /></a>
-    <img src="https://img.shields.io/badge/Node.js-22-3c685d" alt="Node.js 22" />
-    <img src="https://img.shields.io/badge/status-pre--alpha-747474" alt="Pre-alpha" />
-  </p>
+  <a href="https://github.com/aiden6791/dison/actions/workflows/ci.yml"><img src="https://github.com/aiden6791/dison/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" /></a>
+  <a href="https://github.com/aiden6791/dison/actions/workflows/installer.yml"><img src="https://github.com/aiden6791/dison/actions/workflows/installer.yml/badge.svg?branch=main" alt="Installer" /></a>
+  <a href="https://github.com/aiden6791/dison/actions/workflows/consumer-install.yml"><img src="https://github.com/aiden6791/dison/actions/workflows/consumer-install.yml/badge.svg?branch=main" alt="Consumer packages" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-3c685d?style=flat" alt="Apache 2.0" /></a>
+  <img src="https://img.shields.io/badge/Node.js-22-3c685d?style=flat" alt="Node.js 22" />
 
-  <p>
-    <a href="#quick-start">Quick start</a> ·
-    <a href="#plugin-development">Plugin development</a> ·
-    <a href="#sdk">SDK</a> ·
-    <a href="#documentation">Documentation</a> ·
-    <a href="docs/ROADMAP.md">Roadmap</a>
-  </p>
+  <p><a href="#installation">Installation</a> · <a href="#your-first-plugin">Quick start</a> · <a href="#sdk">SDK</a> · <a href="#documentation">Docs</a></p>
 </div>
 
 ---
 
-DISON is an object-oriented Discord plugin framework and runtime. Run a single bot, build independent plugins in TypeScript or JavaScript, and manage their lifecycle without duplicating the Discord connection.
+DISON runs independent TypeScript and JavaScript plugins on a single Discord connection. It handles plugin loading, lifecycle, dependencies, IPC, configuration, storage and recovery so that plugins can focus on their own features.
 
-> **Pre-alpha.** Source builds and automated tests are available now. The npm packages are not published, and live Discord QA is still pending. APIs may change before 1.0.
+> **Pre-alpha:** Install from source today. Registry packages are not published; live Discord QA is pending.
 
-## Why DISON?
+## Installation
 
-|                          |                                                                                   |
-| ------------------------ | --------------------------------------------------------------------------------- |
-| **One runtime**          | One Core owns the Discord Gateway and bot token.                                  |
-| **A plugin-first SDK**   | Classes, decorators, commands, components, and lifecycle-managed utilities.       |
-| **Three plugin formats** | Compiled directories, DocBlock scripts, and portable `.dison` archives.           |
-| **Independent workers**  | Generation-scoped IPC, resource cleanup, restart limits, and dependency ordering. |
-| **Operational tooling**  | Build, pack, validate, status, and reload with one CLI.                           |
-| **Explicit permissions** | Declare capabilities and grant them separately in the operating configuration.    |
-
-## Quick start
-
-### Build from source
-
-Requires **Node.js 22** and **pnpm 10.11.0**.
+Requires [Node.js 22.12+ (22.x)](https://nodejs.org/) and Git. The installer uses the workspace's pinned pnpm version through npm, builds the runtime, and initializes a local operating directory. No global package installation or bot login is performed.
 
 ```sh
 git clone https://github.com/aiden6791/dison.git
 cd dison
-pnpm install --frozen-lockfile
-pnpm build
-pnpm dison --root .runtime init
-cp examples/Commands.ts .runtime/plugins/
-pnpm dison --root .runtime start --mock
 ```
 
-In another terminal:
+**macOS / Linux**
 
-```sh
-pnpm dison --root .runtime status
-pnpm dison --root .runtime plugin list
-pnpm dison --root .runtime stop
+```bash
+./installer.sh
+./dison.sh start --mock
 ```
 
-To connect a dedicated Discord test application, set `DISCORD_TOKEN` in `.runtime/.env`, configure the required intents and grants, and remove `--mock`. See the [live QA guide](docs/LIVE-QA.md).
+**Windows (Command Prompt)**
+
+```bat
+installer.cmd
+dison.cmd start --mock
+```
+
+In another terminal, run `./dison.sh status` or `dison.cmd status`. Use the corresponding `stop` command to shut down.
 
 <details>
-<summary>Package installation after publication</summary>
+<summary>Runtime layout and live Discord setup</summary>
 
-These package names describe the intended distribution contract; they are not yet publicly available.
-
-**npm**
-
-```sh
-npm install @dison/core @dison/cli
-npm exec -- dison init
+```text
+.runtime/
+├── dison.yml
+├── .env
+├── plugins/
+├── plugin-data/
+├── logs/
+├── cache/
+└── runtime/
 ```
 
-**pnpm**
-
-```sh
-pnpm add @dison/core @dison/cli
-pnpm exec dison init
-```
-
-Both package managers are tested against packed artifacts in CI. Node.js remains the execution runtime.
+For live mode, set `DISCORD_TOKEN` in `.runtime/.env`, configure intents and plugin grants in `dison.yml`, and start without `--mock`. Never commit your token. The installer preserves existing configuration and plugin data; stop the runtime before reinstalling. See [installation and operating guide](docs/INSTALLATION.md) and [live QA](docs/LIVE-QA.md).
 
 </details>
 
-## Plugin development
+## Your first plugin
 
-### A single-file plugin
-
-Save as `plugins/Hello.ts` inside the operating directory.
+Save as `.runtime/plugins/Hello.ts`.
 
 ```ts
 /**
@@ -101,6 +74,7 @@ Save as `plugins/Hello.ts` inside the operating directory.
  * @api 1
  * @permission discord.message.reply
  */
+import { EmbedBuilder } from "discord.js";
 import { Event, EventType, Listener, PluginBase } from "@dison/sdk";
 import type { MessageCreateEvent } from "@dison/sdk";
 
@@ -110,7 +84,9 @@ class HelloListener extends Listener {
     const message = event.getMessage();
 
     if (message.getContent() === "!hello") {
-      await message.reply("Hello from DISON!");
+      await message.reply({
+        embeds: [new EmbedBuilder().setTitle("Hello from DISON").setColor(0x3c685d)],
+      });
     }
   }
 }
@@ -122,7 +98,7 @@ export default class Main extends PluginBase {
 }
 ```
 
-The operator grants the requested capability in `dison.yml`:
+Grant the plugin's requested capability in `.runtime/dison.yml`:
 
 ```yaml
 pluginGrants:
@@ -130,136 +106,89 @@ pluginGrants:
     - discord.message.reply
 ```
 
-### Build and distribute
-
-```sh
-pnpm dison init Example
-pnpm dison build Example
-pnpm dison pack Example
-pnpm dison validate Example/Example-1.0.0.dison
-```
-
-Copy the archive to the operating directory's `plugins/` folder, then run `dison plugin reload` against that runtime. Do not install duplicate copies of the same plugin.
+Enable the required message intents for live Discord usage. Restart after configuration changes; use `plugin reload` to replace plugin workers without restarting the Gateway.
 
 ## SDK
 
-DISON runs on top of [discord.js](https://discord.js.org/). Import its native builders, constants and types directly in plugins. The Core supplies the pinned runtime dependency. Existing DISON builders remain compatible; supported JSON payload fields are validated before delivery.
+| Module          | Features                                                |
+| --------------- | ------------------------------------------------------- |
+| Plugin          | Lifecycle, dependencies, three plugin formats           |
+| Events          | Typed listeners and decorators                          |
+| Commands        | Prefix commands, slash options, interaction handlers    |
+| Discord         | Native discord.js builders and scoped adapter operations |
+| Utilities       | Scheduler, configuration, data, services, logging       |
+| Runtime         | Worker isolation, bounded recovery, reload, permissions  |
+
+Use native discord.js builders directly. The Core provides the pinned runtime dependency and performs actual Discord operations.
 
 ```ts
-import { EmbedBuilder } from "discord.js";
 import { Dison } from "@dison/sdk";
+import { EmbedBuilder } from "discord.js";
 
 const discord = Dison.getDiscord();
+
 await discord.channels.send(channelId, {
-  embeds: [new EmbedBuilder().setTitle("Hello from DISON")],
+  embeds: [new EmbedBuilder().setTitle("Hello")],
 });
 ```
 
-Use this inside an active invocation with the channel-send grant. See [ADR 0023](docs/adr/0023-discord-js-integration.md) for the compatibility boundary.
+Use the adapter inside an active invocation with the required grant. The current API supports a bounded subset of discord.js operations, not unrestricted Client access.
 
-### Commands and rich responses
+[SDK reference](docs/specification/SDK.md) · [Native example](examples/NativeDiscord.ts) · [Interactive panel](examples/ControlPanel.ts)
 
-```ts
-import { EmbedBuilder } from "discord.js";
-import { Command, PluginBase } from "@dison/sdk";
-import type { ActionContext } from "@dison/sdk";
+## Plugin formats
 
-class InfoCommand extends Command {
-  public constructor() {
-    super("info", "Show runtime information");
-  }
+| Format    | Usage                                  |
+| --------- | -------------------------------------- |
+| Script    | Single `.ts`, `.js` or `.mjs` file       |
+| Directory | Compiled plugin with `plugin.yml`       |
+| Archive   | Portable `.dison` package               |
 
-  public async execute(context: ActionContext): Promise<void> {
-    const embed = new EmbedBuilder()
-      .setTitle("DISON")
-      .setDescription("Plugin runtime")
-      .setColor(0x3c685d)
-      .setTimestamp();
-
-    await context.reply({ embeds: [embed] });
-  }
-}
-
-export default class Main extends PluginBase {
-  protected onEnable(): void {
-    this.getCommandManager().register(new InfoCommand());
-  }
-}
-```
-
-Use `!info` or configure `commandGuildId` for guild-scoped `/info`. Grant the relevant message or interaction reply capability.
-
-### API overview
-
-| Module       | Public API                                                                                                                           |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Lifecycle    | `PluginBase`, `onLoad`, `onEnable`, `onDisable`                                                                                      |
-| Events       | `Listener`, `Event`, `EventType`, typed event classes                                                                                |
-| Commands     | `Command`, `CommandOption`, `ActionContext`                                                                                          |
-| Interactions | `InteractionHandler`, button/select/modal submission                                                                                 |
-| Builders     | `EmbedBuilder`, `MessageBuilder`, `ActionRowBuilder`, `ButtonBuilder`, `StringSelectMenuBuilder`, `ModalBuilder`, `TextInputBuilder` |
-| Resources    | `Dison`, `Guild`, `GuildMember`, `Role`, `User`, `Channel`, `TextChannel`                                                            |
-| Permissions  | `Permission`, `PermissionSet`                                                                                                        |
-| Utilities    | `TaskScheduler`, `Task`, `Config`, `PluginData`, `ServiceManager`, `PluginLogger`                                                    |
-
-See the [SDK specification](docs/specification/SDK.md) for signatures and limitations, and [ControlPanel.ts](examples/ControlPanel.ts) for a complete button, select menu, modal and persistent-data example.
+Build directory plugins with the CLI and package them with `dison pack`. Copy the archive to `plugins/` and reload. [Plugin format reference](docs/specification/PLUGIN.md).
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-    D["Discord Gateway"] <--> C["DISON Core"]
+    D["Discord"] <--> C["DISON Core / discord.js"]
     CLI["CLI"] --> C
-    C <-->|"Validated IPC"| W1["Plugin Worker A"]
-    C <-->|"Validated IPC"| W2["Plugin Worker B"]
-    C <-->|"Validated IPC"| W3["Plugin Worker C"]
-    W1 --- S1["@dison/sdk"]
-    W2 --- S2["@dison/sdk"]
-    W3 --- S3["@dison/sdk"]
+    C <-->|IPC| A["Plugin A · SDK"]
+    C <-->|IPC| B["Plugin B · SDK"]
+    C <-->|IPC| E["Plugin C · SDK"]
 ```
 
-The Core owns the connection and validates operations. Plugins receive SDK objects rather than raw Discord clients. Worker processes provide fault isolation, **not a security sandbox**; install only trusted code.
-
-| Package           | Responsibility                                               |
-| ----------------- | ------------------------------------------------------------ |
-| `@dison/core`     | Gateway, plugin loading, supervision, permissions, resources |
-| `@dison/sdk`      | Object-oriented plugin API                                   |
-| `@dison/cli`      | Runtime control and plugin development                       |
-| `@dison/protocol` | Validated IPC contracts and DTOs                             |
+One Core owns the bot token. Plugins run in separate workers with scoped IPC, permissions and generation-owned resources. Process separation provides fault isolation, not a security sandbox. Install only trusted plugins.
 
 ## Documentation
 
-| Guide                                         | Description                       |
-| --------------------------------------------- | --------------------------------- |
-| [Running DISON](docs/RUNNING.md)              | Local setup and configuration     |
-| [SDK](docs/specification/SDK.md)              | Public API and development model  |
-| [Plugin format](docs/specification/PLUGIN.md) | Metadata, loaders and archives    |
-| [CLI](docs/specification/CLI.md)              | Commands and operational workflow |
-| [Architecture](docs/ARCHITECTURE.md)          | Runtime and package boundaries    |
-| [Security](docs/specification/SECURITY.md)    | Capability and trusted-code model |
-| [Live QA](docs/LIVE-QA.md)                    | Dedicated Discord test procedure  |
-| [Roadmap](docs/ROADMAP.md)                    | Release scope and remaining work  |
+| Guide                                          | Description                          |
+| ---------------------------------------------- | ------------------------------------ |
+| [Installation](docs/INSTALLATION.md)           | Source installer and troubleshooting |
+| [Running DISON](docs/RUNNING.md)                | Runtime and plugin workflow           |
+| [SDK](docs/specification/SDK.md)                | Public API                           |
+| [CLI](docs/specification/CLI.md)                | Command reference                    |
+| [Architecture](docs/ARCHITECTURE.md)            | Runtime design                       |
+| [Security](docs/specification/SECURITY.md)      | Capability model                     |
+| [Roadmap](docs/ROADMAP.md)                      | Development and release scope       |
 
-## Development
+<details>
+<summary>Development and future registry packages</summary>
 
 ```sh
+pnpm install --frozen-lockfile
 pnpm build
 pnpm typecheck
 pnpm lint
 pnpm test
 pnpm format:check
-pnpm test:consumer npm
-pnpm test:consumer pnpm
 ```
 
-CI validates Linux / Node.js 22. Live gateway tests, wider OS coverage, long-running stability and release approval remain separate requirements.
+The workspace uses pnpm; npm and pnpm consumer installation is tested with packed artifacts. Planned packages are `@dison/core`, `@dison/sdk`, `@dison/cli` and `@dison/protocol`. Public npm installation is unavailable until publication.
 
-## License
-
-DISON is licensed under [Apache License 2.0](LICENSE).
+</details>
 
 ---
 
 <div align="center">
-  <sub>Developed by NEWLINES · Discord Integration and Service Orchestration Network</sub>
+  <sub>Developed by NEWLINES · <a href="LICENSE">Apache License 2.0</a></sub>
 </div>

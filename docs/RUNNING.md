@@ -2,7 +2,9 @@
 
 Use Node 22 and pnpm 10.11.0. Packages remain private and unpublished.
 
-From the repository root:
+For the cross-platform source installer and local launchers, see [INSTALLATION.md](INSTALLATION.md). Stop Core before reinstalling.
+
+For manual builds from the repository root:
 
 ```sh
 pnpm install --frozen-lockfile
@@ -33,7 +35,7 @@ pluginGrants:
 
 The example replies Pong! to !ping. The old onMessage return hook is replaced by Listener/Event registration. Use only trusted plugins. Live Discord testing remains pending.
 
-The CLI currently supports init, build, pack, validate, start, stop, status, version, doctor and plugin list/reload. The directory build bundles JavaScript dependencies and externalizes @dison/sdk. Plugin reload is implemented for the full installed set; other hot operations remain pending. No npm publication or automatic dependency installation.
+The CLI currently supports init, build, pack, validate, start, stop, status, version, doctor and plugin list/reload. The directory build bundles JavaScript dependencies and externalizes @dison/sdk and discord.js. Plugin reload is implemented for the full installed set; other hot operations remain pending. No npm publication or automatic dependency installation.
 
 ## Consumer installation (after publication)
 
