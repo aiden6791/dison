@@ -54,7 +54,7 @@ interface ReplyScope {
 }
 
 interface PluginRecord {
-  readonly manifest: PluginManifest;
+  manifest: PluginManifest;
   runtime?: WorkerRuntime;
   owner?: ResourceOwner;
   state: PluginState;
@@ -90,6 +90,29 @@ export class PluginManager {
   private ready = false;
   private gateway?: ResourceGateway;
   private dataStore?: PluginDataStore;
+  private readonly disabled = new Set<string>();
+
+  public setDisabled(names: ReadonlySet<string>): void {
+    if (this.plugins.size) {
+      throw new Error("Policy must be set before loading");
+    }
+    for (const name of names) {
+      this.disabled.add(name);
+    }
+  }
+
+  public getDetails(): object[] {
+    return [...this.plugins.values()].map((record) => ({
+      name: record.manifest.name,
+      version: record.manifest.version,
+      state: record.state,
+      generation: record.state === "enabled" ? record.owner?.generation : undefined,
+      disabledByOperator: this.disabled.has(record.manifest.name.toLowerCase()),
+      depend: record.manifest.depend ?? [],
+      softdepend: record.manifest.softdepend ?? [],
+      permissions: record.manifest.permissions,
+    }));
+  }
 
   public setDataRoot(root: string): void {
     this.dataStore = new PluginDataStore(root);
@@ -135,6 +158,10 @@ export class PluginManager {
   }
 
   private async loadRecord(record: PluginRecord): Promise<void> {
+    if (this.disabled.has(record.manifest.name.toLowerCase())) {
+      record.state = "disabled";
+      return;
+    }
     if (this.stopping || !this.dependenciesReady(record, true)) {
       record.state = "blocked";
       return;
@@ -246,7 +273,7 @@ export class PluginManager {
   }
 
   private scheduleRecovery(record: PluginRecord): void {
-    if (this.stopping || this.recovery.maxRestarts === 0) {
+    if (this.stopping || this.disabled.has(record.manifest.name.toLowerCase()) || this.recovery.maxRestarts === 0) {
       return;
     }
     const key = record.manifest.name.toLowerCase();
@@ -292,7 +319,7 @@ export class PluginManager {
         return;
       }
       const record = this.plugins.get(key);
-      if (!record || record.state !== "failed") {
+      if (!record || record.state !== "failed" || this.disabled.has(key)) {
         continue;
       }
       if (!this.dependenciesReady(record)) {
@@ -315,6 +342,111 @@ export class PluginManager {
         await this.loadRecord(record);
         await this.enableRecord(record);
       }
+    }
+  }
+
+  public async manage(
+    operation: "enable" | "disable" | "reload",
+    name: string,
+    replacement: PluginManifest | undefined,
+    persist: (names: ReadonlySet<string>) => Promise<void>,
+    timeout: number,
+  ): Promise<void> {
+    if (!this.ready || this.stopping || this.maintenance) {
+      throw new Error("Plugin manager busy");
+    }
+    const key = name.toLowerCase();
+    const record = this.plugins.get(key);
+    if (!record) {
+      throw new Error("Unknown plugin");
+    }
+    if (operation !== "enable" && [...this.plugins.values()].some((other) =>
+      ["enabled", "loaded", "loading"].includes(other.state) &&
+      (other.manifest.depend ?? []).some((dependency) => dependency.toLowerCase() === key),
+    )) {
+      throw new Error("Active required dependents; disable them first");
+    }
+    if (operation !== "disable" && !this.dependenciesReady(record)) {
+      throw new Error("Required dependencies are not enabled");
+    }
+    if (operation === "reload") {
+      if (!replacement || replacement.name !== record.manifest.name ||
+          JSON.stringify(replacement.depend ?? []) !== JSON.stringify(record.manifest.depend ?? []) ||
+          JSON.stringify(replacement.softdepend ?? []) !== JSON.stringify(record.manifest.softdepend ?? [])) {
+        throw new Error("Plugin identity or dependencies changed; use full reload");
+      }
+      if (this.disabled.has(key)) {
+        throw new Error("Enable the plugin before reloading");
+      }
+    }
+
+    const task = this.performManagement(operation, key, record, replacement, persist, timeout);
+    this.maintenance = task;
+    try {
+      await task;
+    } finally {
+      this.maintenance = undefined;
+      this.startRecovery();
+    }
+  }
+
+  private async performManagement(
+    operation: "enable" | "disable" | "reload",
+    key: string,
+    record: PluginRecord,
+    replacement: PluginManifest | undefined,
+    persist: (names: ReadonlySet<string>) => Promise<void>,
+    timeout: number,
+  ): Promise<void> {
+    await this.activeDispatch;
+    if (this.stopping) {
+      throw new Error("Core stopping");
+    }
+    if (operation === "enable" && record.state === "enabled") {
+      return;
+    }
+    const next = new Set(this.disabled);
+    if (operation === "disable") {
+      next.add(key);
+    } else {
+      next.delete(key);
+    }
+    if (operation !== "reload") {
+      await persist(next);
+      this.disabled.clear();
+      for (const name of next) {
+        this.disabled.add(name);
+      }
+    }
+    clearTimeout(this.timers.get(key));
+    this.timers.delete(key);
+    this.pendingRecovery.delete(key);
+    this.history.reset(key);
+    const graceful = record.state === "enabled";
+    record.state = graceful ? "disabling" : "disabled";
+    this.revoke(record);
+    const runtime = record.runtime;
+    const deadline = setTimeout(() => {
+      void runtime?.stop(false).catch(() => {});
+    }, timeout);
+    try {
+      await runtime?.stop(graceful).catch(() => {});
+    } finally {
+      clearTimeout(deadline);
+      record.state = "disabled";
+      record.runtime = undefined;
+      record.owner = undefined;
+    }
+    if (operation === "disable" || this.stopping) {
+      return;
+    }
+    if (replacement) {
+      record.manifest = replacement;
+    }
+    await this.loadRecord(record);
+    await this.enableRecord(record);
+    if (record.state !== ("enabled" as PluginState)) {
+      throw new Error("Plugin activation failed; inspect status and logs");
     }
   }
 

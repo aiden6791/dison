@@ -6,6 +6,7 @@ import type { CoreConfig } from "./config/ConfigManager.js";
 import { HealthMonitor } from "./diagnostics/HealthMonitor.js";
 import { Bot } from "./discord/Bot.js";
 import { Logger } from "./logger/Logger.js";
+import { DisabledPlugins, pluginKey } from "./plugin/DisabledPlugins.js";
 import { PluginLoader } from "./plugin/PluginLoader.js";
 import { PluginManager } from "./plugin/PluginManager.js";
 import { InstanceLock } from "./runtime/InstanceLock.js";
@@ -19,6 +20,7 @@ export class Server {
   private plugins?: PluginManager;
   private bot?: Bot;
   private reloadTask?: Promise<Record<string, string>>;
+  private readonly disabledPolicy: DisabledPlugins;
   private shutdownTask?: Promise<void>;
 
   private readonly lock: InstanceLock;
@@ -31,6 +33,7 @@ export class Server {
     private readonly token?: string,
   ) {
     this.lock = new InstanceLock(root);
+    this.disabledPolicy = new DisabledPlugins(root);
     this.logger = new Logger(root, secrets);
     this.configManager = new ConfigManager(root);
   }
@@ -51,10 +54,11 @@ export class Server {
     return {
       ...this.health.snapshot(this.state, this.getPluginStates()),
       reloading: this.reloadTask !== undefined,
+      details: this.plugins?.getDetails() ?? [],
     };
   }
 
-  private createManager(config: CoreConfig): PluginManager {
+  private async createManager(config: CoreConfig): Promise<PluginManager> {
     const manager = new PluginManager(
       this.logger,
       config.requestTimeoutMs,
@@ -66,6 +70,7 @@ export class Server {
       },
     );
     manager.setDataRoot(resolve(this.root, "plugin-data"));
+    manager.setDisabled(await this.disabledPolicy.read());
     return manager;
   }
 
@@ -91,7 +96,7 @@ export class Server {
       await this.lock.acquire();
 
       this.config = await this.configManager.load();
-      this.plugins = this.createManager(this.config);
+      this.plugins = await this.createManager(this.config);
 
       const manifests = await this.createLoader(this.config).discover(async (name) => {
         await this.logger.write("error", "Plugin rejected: " + name);
@@ -136,6 +141,50 @@ export class Server {
     }
   }
 
+  public async managePlugin(
+    operation: "enable" | "disable" | "reload",
+    name: string,
+  ): Promise<Record<string, string>> {
+    if (this.state !== "initialized" || this.reloadTask || !this.config || !this.plugins) {
+      throw new Error("Core is not available for management");
+    }
+    const key = pluginKey(name);
+    const config = this.config;
+    const manager = this.plugins;
+    const task = (async () => {
+      let replacement;
+      if (operation === "reload") {
+        const manifests = await this.createLoader(config).discover(async () => {
+          throw new Error("Reload preflight failed");
+        });
+        replacement = manifests.find((manifest) => manifest.name.toLowerCase() === key);
+        if (!replacement) {
+          throw new Error("Reload source missing");
+        }
+      }
+      if (this.state !== "initialized") {
+        throw new Error("Core stopping");
+      }
+      this.bot?.suspend();
+      try {
+        await manager.manage(operation, key, replacement, (names) => this.disabledPolicy.write(names), config.shutdownTimeoutMs);
+        await this.bot?.syncCommands(config.commandGuildId);
+        await this.logger.write("info", "Plugin " + operation + ": " + key);
+        return Object.fromEntries(manager.getStates());
+      } finally {
+        if (this.state === "initialized") {
+          this.bot?.activate();
+        }
+      }
+    })();
+    this.reloadTask = task;
+    try {
+      return await task;
+    } finally {
+      this.reloadTask = undefined;
+    }
+  }
+
   private async performReload(
     config: CoreConfig,
     old: PluginManager,
@@ -149,13 +198,13 @@ export class Server {
       throw new Error("Reload preflight failed; old generation retained");
     }
 
+    const next = await this.createManager(config);
     this.bot?.suspend();
     await old.stop(config.shutdownTimeoutMs);
     if (this.state !== "initialized") {
       throw new Error("Core is stopping");
     }
 
-    const next = this.createManager(config);
     this.plugins = next;
     this.bot?.replacePlugins(next);
 
@@ -166,7 +215,7 @@ export class Server {
         throw new Error("Core is stopping");
       }
       await this.bot?.syncCommands(config.commandGuildId);
-      if ([...next.getStates().values()].some((state) => state !== "enabled")) {
+      if ([...next.getStates().values()].some((state) => state === "failed" || state === "quarantined")) {
         throw new Error("Reload completed with failed plugins");
       }
       await this.logger.write("info", "DISON plugins reloaded");

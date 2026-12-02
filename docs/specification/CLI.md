@@ -1,7 +1,25 @@
 # CLI
 
-Single bin owner @dison/cli; SDK and Core depend on CLI. CLI resolves installed Core at runtime without a static dependency.
+The single bin owner is @dison/cli. CLI resolves Core dynamically. Use --root to select an operating directory.
 
-Implemented development commands: start (--mock optional), stop, status, version, doctor, init [name], build [directory], validate [path], pack [directory], plugin list, plugin reload. Use --root to select an operating directory. Start runs in the foreground; status/stop use authenticated loopback control, not arbitrary process IDs. Build emits a bundled .mjs entry with @dison/sdk externalized. Validate checks directory manifests and entry points, or compiles a single-file script, without executing plugin code.
+## Runtime
 
-Planned commands: dev, plugin install/enable/disable/update/rollback. These require the archive loader and lifecycle management contracts before exposure. No global install or automatic runtime npm install. Verify npm and pnpm installed tarballs before publishing.
+- start [--mock], stop, status, version, doctor
+- console: interactive local console; help, status, plugin list/info/enable/disable/reload, logs [count], stop, exit
+- logs [count]: last 1–200 lines from core.log
+
+## Plugin management
+
+- plugin list / plugin info <name>: live state and metadata
+- plugin enable <name> / plugin disable <name>: persist operator policy
+- plugin reload [name]: reload a single worker, or the full set if omitted
+- plugin install <archive> / plugin update <archive>: validated managed .dison files, Core stopped
+- plugin backups <name>: available backup versions and SHA-256 digests, Core stopped
+- plugin rollback <name> <digest>: restore a backed-up archive, Core stopped
+- plugin uninstall <name>: remove managed active archive after backup, Core stopped
+
+Required active dependents block disable/reload. Enable requires enabled dependencies. Single reload cannot change dependency metadata. The package manager never removes loose scripts/directories or plugin data. Updates are not live transactions and do not imply successful activation; start Core and inspect status. See ADR 0025.
+
+## Development
+
+init [name], build [directory], validate [path], pack [directory]. Build bundles the plugin with @dison/sdk and discord.js externalized. No automatic runtime npm install. Public publication requires approval.
