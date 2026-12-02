@@ -47,8 +47,8 @@ export function CodeExample() {
       </button>
       <div className="codebox" id="example-panel">
         <div className="code-top">
-          <span>HelloWorld</span>
-          <CopyButton value={example.code} />
+          <span>Plugin example</span>
+          <CopyButton key={example.id} value={example.code} label="Copy plugin example" />
         </div>
         <div className="tabs" role="tablist" aria-label="Plugin example">
           {examples.map((item, index) => (
@@ -94,6 +94,7 @@ export function CodeExample() {
           </pre>
         ))}
       </div>
+      <p className="example-note">Native discord.js builders, with DISON handling the plugin lifecycle. <a href="https://github.com/aiden6791/dison/blob/main/examples/NativeDiscord.ts">View example ↗</a></p>
     </div>
   );
 }

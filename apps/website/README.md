@@ -1,16 +1,16 @@
 # DISON website
 
-React + TypeScript + Vite. This private workspace is the public product homepage, not the runtime or the administration console. Its initial layout and PNG brand assets come from the approved V3 mockup. Desktop and mobile content order are separate; installation precedes the expandable code example on mobile. No promotional status badges.
+React + TypeScript + Vite. Public product homepage with the existing NEWLINES wordmark and restrained charcoal, ivory and muted green palette. The site reuses the actual NativeDiscord.ts and ControlPanel.ts source examples through Vite raw imports. Installation commands match the repository source installers; npm publication and live Discord QA remain pending.
 
-From the repository root (Node 22, pnpm 10.11.0):
+From the repository root:
 
 ```sh
-pnpm install
+pnpm install --frozen-lockfile
 pnpm website:dev
 pnpm website:build
 pnpm website:preview
 ```
 
-The build writes apps/website/dist. Static hosting can serve that folder without a Node backend. No deployment is configured. Existing documentation links point to the repository; a dedicated versioned static documentation site and SEO/prerendering are future decisions. Keep the documentation source in docs/ until its contracts are verified. Do not expose runtime credentials or control endpoints here. The console belongs to a separate authenticated application when implemented.
+One responsive content tree places installation before the expandable example on smaller screens. Platform controls select macOS/Linux or Windows commands. Documentation links resolve to repository guides.
 
-The site uses the approved raster wordmark and favicon, not a newly generated brand. Vector master assets and actual mobile browser tests remain pending. Validate source commands against the runtime before public release.
+The build writes apps/website/dist. Static hosting can serve this folder without a Node backend. The Website workflow builds and exercises the production output in Chromium at desktop, tablet and mobile widths, including navigation, OS selection, copy and example tabs. Screenshots are retained as workflow artifacts. Deployment is not configured; no DNS, runtime credentials or administrative endpoints are exposed.

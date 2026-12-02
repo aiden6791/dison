@@ -1,0 +1,31 @@
+name: Website
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm website:build
+      - name: Install browser QA tools
+        run: |
+          npm install --prefix "$RUNNER_TEMP/dison-browser-qa" --no-save --package-lock=false playwright@1.56.1
+          "$RUNNER_TEMP/dison-browser-qa/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Test production website
+        run: node tests/website-smoke.mjs
+        env:
+          DISON_BROWSER_QA: ${{ runner.temp }}/dison-browser-qa
+          DISON_SCREENSHOTS: ${{ runner.temp }}/dison-screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: website-screenshots
+          path: ${{ runner.temp }}/dison-screenshots
+          if-no-files-found: ignore

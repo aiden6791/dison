@@ -1,50 +1,40 @@
+import native from "../../../../examples/NativeDiscord.ts?raw";
+import panel from "../../../../examples/ControlPanel.ts?raw";
+
 export const examples = [
-  {
-    id: "sdk",
-    title: "Main.ts",
-    code: `import { Event, EventType, Listener, PluginBase }
-  from "@dison/sdk";
-import type { MessageCreateEvent } from "@dison/sdk";
-
-class PingListener extends Listener {
-  @Event({ type: EventType.MessageCreate })
-  public async onMessage(event: MessageCreateEvent) {
-    const message = event.getMessage();
-    if (message.getContent() === "!ping") {
-      await message.reply("Pong!");
-    }
-  }
-}
-
-export default class Main extends PluginBase {
-  protected onEnable(): void {
-    this.getEventManager().registerListener(new PingListener());
-  }
-}`,
-  },
-  {
-    id: "manifest",
-    title: "plugin.yml",
-    code: `name: HelloWorld
-version: 1.0.0
-api: "1"
-main: dist/Main.mjs
-permissions:
-  - discord.message.reply`,
-  },
-  {
-    id: "config",
-    title: "dison.yml",
-    code: `# Add to your existing dison.yml
+  { id: "native", title: "NativeDiscord.ts", code: native.trimEnd() },
+  { id: "config", title: "dison.yml", code: `# Merge into the existing .runtime/dison.yml.
+# Replace the guild ID with your test guild.
+commandGuildId: "123456789012345678"
 pluginGrants:
-  HelloWorld:
-    - discord.message.reply`,
-  },
+  NativeDiscord:
+    - discord.interaction.reply
+  ControlPanel:
+    - discord.interaction.reply` },
+  { id: "panel", title: "ControlPanel.ts", code: panel.trimEnd() },
 ] as const;
 
-export const installCommands = `git clone https://github.com/aiden6791/dison.git
+export const installers = [
+  {
+    id: "posix",
+    label: "macOS / Linux",
+    shell: "Terminal",
+    code: `git clone https://github.com/aiden6791/dison.git
 cd dison
-pnpm install
-pnpm build
-pnpm dison init
-pnpm dison start --mock`;
+./installer.sh
+./dison.sh start --mock`,
+    status: "./dison.sh status",
+    stop: "./dison.sh stop",
+  },
+  {
+    id: "windows",
+    label: "Windows",
+    shell: "Command Prompt",
+    code: `git clone https://github.com/aiden6791/dison.git
+cd dison
+installer.cmd
+dison.cmd start --mock`,
+    status: "dison.cmd status",
+    stop: "dison.cmd stop",
+  },
+] as const;

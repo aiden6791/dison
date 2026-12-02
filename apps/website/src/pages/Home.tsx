@@ -1,94 +1,61 @@
-import { useSyncExternalStore } from "react";
-
 import { Architecture } from "../components/Architecture.js";
 import { CodeExample } from "../components/CodeExample.js";
 import { Installation } from "../components/Installation.js";
-import { documentation, source } from "../content/site.js";
+import { documentation, repository, source } from "../content/site.js";
 
-const mobileQuery = "(max-width: 700px)";
-
-function subscribe(listener: () => void): () => void {
-  const query = window.matchMedia(mobileQuery);
-  query.addEventListener("change", listener);
-  return () => query.removeEventListener("change", listener);
-}
-
-function getMobile(): boolean {
-  return window.matchMedia(mobileQuery).matches;
-}
-
-function Introduction() {
-  return (
-    <div className="hero-intro">
-      <h1>
-        Discord plugin
-        <br />
-        framework.
-      </h1>
-      <p className="lead">
-        Develop and run independent plugins for a single Discord bot with TypeScript.
-      </p>
-      <div className="buttons">
-        <a className="btn primary" href="#install">
-          Get started <span>→</span>
-        </a>
-        <a className="btn secondary" href="#docs">
-          Documentation <span>↗</span>
-        </a>
-      </div>
-      <p className="micro">TypeScript · Node.js · Apache-2.0</p>
-    </div>
-  );
-}
-
-function Features() {
-  return (
-    <section className="principles-section" aria-labelledby="principles">
-      <h2 id="principles">Core features</h2>
-      <div className="features">
-        <article className="feature">
-          <h3>Plugin SDK</h3>
-          <p>Object-oriented lifecycle, event handlers and Discord operations.</p>
-        </article>
-        <article className="feature">
-          <h3>Independent workers</h3>
-          <p>Each plugin runs in a separate process. The core manages the Discord connection.</p>
-        </article>
-        <article className="feature">
-          <h3>Command-line tools</h3>
-          <p>Create projects, build plugins and manage the running core from the terminal.</p>
-        </article>
-      </div>
-    </section>
-  );
-}
+const modules = [
+  { title: "Plugin lifecycle", description: "Load, enable and disable independent plugins with dependency ordering.", api: "PluginBase · Listener" },
+  { title: "Discord integration", description: "Use native discord.js builders and scoped remote operations.", api: "Dison.getDiscord()" },
+  { title: "Commands and events", description: "Typed listeners, prefix and slash commands, buttons, selects and modals.", api: "Command · Event · InteractionHandler" },
+  { title: "Plugin utilities", description: "Persistent configuration and data, scheduled tasks, services and logging.", api: "Config · PluginData · TaskScheduler" },
+  { title: "Plugin formats", description: "Develop with single files or directories, then distribute .dison archives.", api: "Script · Directory · Archive" },
+  { title: "Runtime management", description: "Revalidate and reload workers, recover from crashes and inspect runtime state.", api: "CLI · Reload · Recovery" },
+] as const;
 
 export function Home() {
-  const mobile = useSyncExternalStore(subscribe, getMobile, () => false);
-
   return (
     <main className="wrap" id="main">
-      {mobile ? (
-        <>
-          <Introduction />
-          <Installation />
-          <CodeExample />
-        </>
-      ) : (
-        <section className="hero">
-          <Introduction />
-          <CodeExample />
-        </section>
-      )}
-      <Features />
+      <div className="start">
+        <div className="hero-intro">
+          <h1>One bot.<br />Independent<br />plugins.</h1>
+          <p className="lead">An object-oriented Discord plugin framework built on discord.js. Write TypeScript or JavaScript plugins without managing another bot connection.</p>
+          <div className="buttons">
+            <a className="btn primary" href="#install">Get started <span aria-hidden="true">→</span></a>
+            <a className="btn secondary" href="#docs">Documentation <span aria-hidden="true">↗</span></a>
+          </div>
+          <p className="micro">TypeScript · Node.js 22 · Apache-2.0</p>
+        </div>
+        <Installation />
+        <CodeExample />
+      </div>
+      <section className="sdk-section" id="sdk" aria-labelledby="sdk-title">
+        <div className="section-heading">
+          <div>
+            <h2 id="sdk-title">The plugin SDK</h2>
+            <p>Focus on plugin logic. DISON manages the runtime.</p>
+          </div>
+          <a className="text-link" href={`${source}/docs/specification/SDK.md`}>SDK reference ↗</a>
+        </div>
+        <div className="features">
+          {modules.map((item) => (
+            <article className="feature" key={item.title}>
+              <h3>{item.title}</h3>
+              <p>{item.description}</p>
+              <code>{item.api}</code>
+            </article>
+          ))}
+        </div>
+      </section>
       <Architecture />
-      {!mobile && <Installation />}
-      <section id="docs">
-        <h2>Documentation</h2>
+      <section id="docs" aria-labelledby="docs-title">
+        <div className="section-heading">
+          <div><h2 id="docs-title">Documentation</h2><p>Build, run and distribute your plugins.</p></div>
+          <a className="text-link" href={`${repository}#readme`}>Read README ↗</a>
+        </div>
         <div className="docslinks">
-          {documentation.map(({ label, href }) => (
+          {documentation.map(({ label, detail, href }) => (
             <a key={label} href={href}>
-              {label}
+              <div><strong>{label}</strong><p>{detail}</p></div>
               <span aria-hidden="true">↗</span>
             </a>
           ))}
@@ -97,14 +64,12 @@ export function Home() {
       <section className="release" id="releases">
         <div>
           <h3>Releases</h3>
-          <p>
-            No stable release has been published. Follow the roadmap for development and release
-            information.
-          </p>
+          <p>Source builds are available. Public npm packages and a stable release have not been published. Live Discord QA remains pending.</p>
         </div>
-        <a className="text-link" href={`${source}/docs/ROADMAP.md`}>
-          View roadmap ↗
-        </a>
+        <div className="release-links">
+          <a className="text-link" href={`${repository}/releases`}>GitHub releases ↗</a>
+          <a className="text-link" href={`${source}/docs/ROADMAP.md`}>Roadmap ↗</a>
+        </div>
       </section>
     </main>
   );

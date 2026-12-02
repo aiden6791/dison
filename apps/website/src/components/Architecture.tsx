@@ -6,20 +6,19 @@ export function Architecture() {
       <div>
         <h2>Architecture</h2>
         <p>
-          The core owns the Discord connection. Plugins use the SDK to communicate over IPC. Process
-          isolation is not a security sandbox.
+          One Core owns the discord.js client and token. Plugin workers use the SDK and scoped IPC. Process isolation is not a security sandbox.
         </p>
         <a className="text-link" href={`${source}/docs/ARCHITECTURE.md`}>
           Read the architecture ↗
         </a>
       </div>
       <div className="diagram" aria-label="Architecture diagram">
-        <div className="node wide">DISCORD GATEWAY / REST</div>
+        <div className="node wide">Discord Gateway / REST</div>
         <div className="connector" aria-hidden="true">
           │
         </div>
-        <div className="node core wide">DISON CORE / GATEWAY · SERVICES · CONTROL</div>
-        <div className="connector">JSON-RPC / IPC</div>
+        <div className="node core wide">DISON Core · discord.js</div>
+        <div className="connector">Validated JSON-RPC / IPC</div>
         {["A", "B", "C"].map((worker) => (
           <div key={worker} className="node worker">
             Worker {worker}
