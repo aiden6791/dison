@@ -187,7 +187,7 @@ Use `!info` or configure `commandGuildId` for guild-scoped `/info`. Grant the re
 | Permissions  | `Permission`, `PermissionSet`                                                                                                        |
 | Utilities    | `TaskScheduler`, `Task`, `Config`, `PluginData`, `ServiceManager`, `PluginLogger`                                                    |
 
-See the [SDK specification](docs/specification/SDK.md) for signatures and limitations.
+See the [SDK specification](docs/specification/SDK.md) for signatures and limitations, and [ControlPanel.ts](examples/ControlPanel.ts) for a complete button, select menu, modal and persistent-data example.
 
 ## Architecture
 

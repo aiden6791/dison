@@ -5,7 +5,7 @@ Use Node 22 and pnpm 10.11.0. Packages remain private and unpublished.
 From the repository root:
 
 ```sh
-pnpm install
+pnpm install --frozen-lockfile
 pnpm build
 node packages/cli/dist/main.js init
 node packages/cli/dist/main.js init HelloWorld
@@ -33,7 +33,7 @@ pluginGrants:
 
 The example replies Pong! to !ping. The old onMessage return hook is replaced by Listener/Event registration. Use only trusted plugins. Live Discord testing remains pending.
 
-The CLI currently supports init, build, validate, start, stop, status, version, doctor and plugin list. The directory build bundles JavaScript dependencies and externalizes @dison/sdk. Plugin reload is implemented for the full installed set; other hot operations remain pending. No npm publication or automatic dependency installation.
+The CLI currently supports init, build, pack, validate, start, stop, status, version, doctor and plugin list/reload. The directory build bundles JavaScript dependencies and externalizes @dison/sdk. Plugin reload is implemented for the full installed set; other hot operations remain pending. No npm publication or automatic dependency installation.
 
 ## Consumer installation (after publication)
 
@@ -82,7 +82,7 @@ Copy the archive into plugins/ instead of the source directory. Do not install b
 
 ## Commands and reload
 
-Copy examples/Commands.ts into plugins/ and grant its two reply capabilities. The same command handler accepts !ping and /ping. Slash registration is opt-in through commandGuildId in dison.yml; it upserts commands in that guild only. See ADR 0016 for the supported interaction subset and LIVE-QA.md for dedicated live testing.
+Copy examples/Commands.ts into plugins/ and grant its two reply capabilities. The same command handler accepts !ping and /ping. Slash registration is opt-in through commandGuildId in dison.yml; it upserts commands in that guild only. See the SDK specification and ADRs 0019–0022 for the expanded interaction and utility APIs. Copy examples/ControlPanel.ts and grant discord.interaction.reply to ControlPanel to exercise the interactive panel in a dedicated test guild. See LIVE-QA.md for live testing.
 
 ```sh
 pnpm dison plugin reload
