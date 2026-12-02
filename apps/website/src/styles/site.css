@@ -1130,3 +1130,20 @@ h2 {
     font-size: 25px;
   }
 }
+
+@media (min-width: 701px) and (max-width: 1100px) {
+  .header-inner {
+    flex-wrap: wrap;
+    padding-block: 12px;
+    gap: 10px 18px;
+  }
+  .header-inner .nav {
+    order: 3;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    margin: 0;
+  }
+  .language-select {
+    margin-left: auto;
+  }
+}

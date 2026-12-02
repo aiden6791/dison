@@ -20,7 +20,7 @@ export const documentation = [
   {
     label: "SDK reference",
     detail: "Events, commands and plugin utilities",
-    href: `${source}/docs/specification/SDK.md`,
+    href: "#api",
   },
   {
     label: "Plugin formats",

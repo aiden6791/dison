@@ -20,6 +20,9 @@ function Layout() {
   const hash = useSyncExternalStore(subscribe, getHash, () => "");
   const api = hash === "#api" || hash.startsWith("#api/");
   useEffect(() => {
+    document.title = api ? `DISON — ${t("API reference")}` : `DISON — ${t("One bot. Independent plugins.")}`;
+  }, [api, t]);
+  useEffect(() => {
     if (api) {
       window.scrollTo(0, 0);
       return;

@@ -161,7 +161,7 @@ pnpm test
 pnpm format:check
 ```
 
-The repository uses pnpm. Packed consumer installations are tested with both npm and pnpm. See [development conventions](docs/CODE_STYLE.md) and [website source](apps/website/).
+The repository uses pnpm. Packed consumer installations are tested with both npm and pnpm. See [development conventions](docs/CODE_STYLE.md) and [website source](apps/website/). The website includes a searchable API reference in English, Japanese, Korean, Russian and Spanish. Run `pnpm website:dev` and open the API reference from the navigation.
 
 </details>
 

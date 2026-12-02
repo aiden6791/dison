@@ -72,8 +72,8 @@ export function Home() {
         </div>
         <div className="features">
           {modules.map((item) => (
-            <article className="feature" key={t(item.title)}>
-              <h3>{item.title}</h3>
+            <article className="feature" key={item.title}>
+              <h3>{t(item.title)}</h3>
               <p>{t(item.description)}</p>
               <code>{item.api}</code>
             </article>
