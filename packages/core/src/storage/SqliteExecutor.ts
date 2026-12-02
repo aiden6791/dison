@@ -10,9 +10,7 @@ interface Pending {
   reject: (error: Error) => void;
 }
 
-type Reply =
-  | { id: number; ok: true; value: Json }
-  | { id: number; ok: false; code: number };
+type Reply = { id: number; ok: true; value: Json } | { id: number; ok: false; code: number };
 
 export class SqliteExecutor {
   private worker?: Worker;

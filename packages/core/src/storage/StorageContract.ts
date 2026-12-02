@@ -52,10 +52,7 @@ export function parseSteps(value: Json | undefined): Step[] {
       encode(value);
       return { op: step.op, key: step.key, value };
     }
-    if (
-      (step.op === "delete" || step.op === "expectMissing") &&
-      Object.keys(step).length === 2
-    ) {
+    if ((step.op === "delete" || step.op === "expectMissing") && Object.keys(step).length === 2) {
       return { op: step.op, key: step.key };
     }
     throw new RpcError(ErrorCode.InvalidParams, "Invalid transaction operation");

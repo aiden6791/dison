@@ -101,7 +101,7 @@ if (!port) {
 }
 const root = workerData as string;
 let tail = Promise.resolve();
-port.on("message", (request: {
+interface StorageRequest {
   id: number;
   plugin: string;
   operation: Operation;
@@ -109,7 +109,9 @@ port.on("message", (request: {
   encoded: string;
   entries: Entry[];
   steps: Step[];
-}) => {
+}
+
+port.on("message", (request: StorageRequest) => {
   tail = tail.then(async () => {
     try {
       const value = await executeSqlite(
