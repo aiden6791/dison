@@ -3,7 +3,10 @@ export abstract class Task {
 }
 
 export class TaskHandler {
-  public constructor(private readonly cancelTask: () => void, private readonly active: () => boolean) {}
+  public constructor(
+    private readonly cancelTask: () => void,
+    private readonly active: () => boolean,
+  ) {}
 
   public cancel(): void {
     this.cancelTask();
@@ -14,16 +17,27 @@ export class TaskHandler {
   }
 }
 
-type Scheduled = { timer?: ReturnType<typeof setTimeout>; cancelled: boolean; running?: Promise<void> };
+type Scheduled = {
+  timer?: ReturnType<typeof setTimeout>;
+  cancelled: boolean;
+  running?: Promise<void>;
+};
 
 export class TaskScheduler {
   private readonly tasks = new Set<Scheduled>();
   private enabled = false;
 
   public schedule(task: Task, delayMs: number, repeatMs?: number): TaskHandler {
-    if (!this.enabled || !(task instanceof Task) || this.tasks.size >= 64 ||
-        !Number.isSafeInteger(delayMs) || delayMs < 1 || delayMs > 2147483647 ||
-        (repeatMs !== undefined && (!Number.isSafeInteger(repeatMs) || repeatMs < 10 || repeatMs > 2147483647))) {
+    if (
+      !this.enabled ||
+      !(task instanceof Task) ||
+      this.tasks.size >= 64 ||
+      !Number.isSafeInteger(delayMs) ||
+      delayMs < 1 ||
+      delayMs > 2147483647 ||
+      (repeatMs !== undefined &&
+        (!Number.isSafeInteger(repeatMs) || repeatMs < 10 || repeatMs > 2147483647))
+    ) {
       throw new Error("Invalid task or scheduling unavailable");
     }
     const record: Scheduled = { cancelled: false };
@@ -39,16 +53,19 @@ export class TaskScheduler {
       if (record.cancelled) {
         return;
       }
-      record.running = Promise.resolve().then(() => task.run()).catch(() => {
-        cancel();
-      }).finally(() => {
-        record.running = undefined;
-        if (record.cancelled || repeatMs === undefined || !this.enabled) {
-          this.tasks.delete(record);
-        } else {
-          record.timer = setTimeout(tick, repeatMs);
-        }
-      });
+      record.running = Promise.resolve()
+        .then(() => task.run())
+        .catch(() => {
+          cancel();
+        })
+        .finally(() => {
+          record.running = undefined;
+          if (record.cancelled || repeatMs === undefined || !this.enabled) {
+            this.tasks.delete(record);
+          } else {
+            record.timer = setTimeout(tick, repeatMs);
+          }
+        });
     };
     record.timer = setTimeout(tick, delayMs);
     return new TaskHandler(cancel, () => this.tasks.has(record) && !record.cancelled);

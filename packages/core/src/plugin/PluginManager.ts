@@ -568,9 +568,12 @@ export class PluginManager {
     }
     if (request.method === "plugin.log") {
       const { level, message } = request.params;
-      if (Object.keys(request.params).length !== 2 ||
-          (level !== "info" && level !== "warn" && level !== "error") ||
-          typeof message !== "string" || message.length > 2000) {
+      if (
+        Object.keys(request.params).length !== 2 ||
+        (level !== "info" && level !== "warn" && level !== "error") ||
+        typeof message !== "string" ||
+        message.length > 2000
+      ) {
         throw new RpcError(ErrorCode.InvalidParams, "Invalid plugin log");
       }
       await this.logger.write(level, "[" + record.manifest.name + "] " + message);

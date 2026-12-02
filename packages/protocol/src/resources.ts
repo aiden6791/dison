@@ -11,9 +11,30 @@ export type ChannelSnapshot = {
   name: string;
   channelType: "text" | "voice" | "other";
 };
-export type MemberSnapshot = { kind: "member"; id: string; guildId: string; username: string; bot: boolean; displayName: string; roleIds: string[]; permissions: string };
-export type RoleSnapshot = { kind: "role"; id: string; guildId: string; name: string; color: number; permissions: string };
-export type ResourceSnapshot = GuildSnapshot | UserSnapshot | ChannelSnapshot | MemberSnapshot | RoleSnapshot;
+export type MemberSnapshot = {
+  kind: "member";
+  id: string;
+  guildId: string;
+  username: string;
+  bot: boolean;
+  displayName: string;
+  roleIds: string[];
+  permissions: string;
+};
+export type RoleSnapshot = {
+  kind: "role";
+  id: string;
+  guildId: string;
+  name: string;
+  color: number;
+  permissions: string;
+};
+export type ResourceSnapshot =
+  | GuildSnapshot
+  | UserSnapshot
+  | ChannelSnapshot
+  | MemberSnapshot
+  | RoleSnapshot;
 export type ResourceOperation =
   | { method: "resource.get"; kind: ResourceKind; id: string }
   | { method: "channel.send"; id: string; content: ReplyPayload };
@@ -32,7 +53,11 @@ export function parseResourceOperation(
   if (
     method === "resource.get" &&
     Object.keys(params).length === 3 &&
-    (params.kind === "guild" || params.kind === "channel" || params.kind === "user" || params.kind === "member" || params.kind === "role")
+    (params.kind === "guild" ||
+      params.kind === "channel" ||
+      params.kind === "user" ||
+      params.kind === "member" ||
+      params.kind === "role")
   ) {
     return { method, kind: params.kind, id: params.id };
   }
@@ -78,17 +103,50 @@ export function parseResourceSnapshot(value: unknown): ResourceSnapshot {
       channelType: item.channelType,
     };
   }
-  const permissions = (input: unknown): input is string => typeof input === "string" && /^\d{1,30}$/.test(input);
-  if (item.kind === "member" && isSnowflake(item.guildId) && name(item.username) &&
-      name(item.displayName) && typeof item.bot === "boolean" && permissions(item.permissions) &&
-      Array.isArray(item.roleIds) && item.roleIds.length <= 250 && item.roleIds.every(isSnowflake) &&
-      Object.keys(item).length === 8) {
-    return { kind: "member", id: item.id, guildId: item.guildId, username: item.username, bot: item.bot, displayName: item.displayName, roleIds: [...item.roleIds], permissions: item.permissions };
+  const permissions = (input: unknown): input is string =>
+    typeof input === "string" && /^\d{1,30}$/.test(input);
+  if (
+    item.kind === "member" &&
+    isSnowflake(item.guildId) &&
+    name(item.username) &&
+    name(item.displayName) &&
+    typeof item.bot === "boolean" &&
+    permissions(item.permissions) &&
+    Array.isArray(item.roleIds) &&
+    item.roleIds.length <= 250 &&
+    item.roleIds.every(isSnowflake) &&
+    Object.keys(item).length === 8
+  ) {
+    return {
+      kind: "member",
+      id: item.id,
+      guildId: item.guildId,
+      username: item.username,
+      bot: item.bot,
+      displayName: item.displayName,
+      roleIds: [...item.roleIds],
+      permissions: item.permissions,
+    };
   }
-  if (item.kind === "role" && isSnowflake(item.guildId) && name(item.name) &&
-      typeof item.color === "number" && Number.isInteger(item.color) && item.color >= 0 &&
-      item.color <= 0xffffff && permissions(item.permissions) && Object.keys(item).length === 6) {
-    return { kind: "role", id: item.id, guildId: item.guildId, name: item.name, color: item.color, permissions: item.permissions };
+  if (
+    item.kind === "role" &&
+    isSnowflake(item.guildId) &&
+    name(item.name) &&
+    typeof item.color === "number" &&
+    Number.isInteger(item.color) &&
+    item.color >= 0 &&
+    item.color <= 0xffffff &&
+    permissions(item.permissions) &&
+    Object.keys(item).length === 6
+  ) {
+    return {
+      kind: "role",
+      id: item.id,
+      guildId: item.guildId,
+      name: item.name,
+      color: item.color,
+      permissions: item.permissions,
+    };
   }
   throw new Error("Invalid resource snapshot");
 }

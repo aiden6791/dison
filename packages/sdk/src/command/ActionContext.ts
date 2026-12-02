@@ -31,7 +31,7 @@ export class ActionContext {
 
   public getOption(name: string): OptionValue | null {
     const options = this.snapshot.options;
-    return options && Object.hasOwn(options, name) ? options[name] ?? null : null;
+    return options && Object.hasOwn(options, name) ? (options[name] ?? null) : null;
   }
 
   public getArgs(): readonly string[] {

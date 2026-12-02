@@ -7,7 +7,12 @@ export abstract class Command {
   private readonly definition: ActionDefinition;
 
   public constructor(name: string, description: string, options?: readonly CommandOption[]) {
-    this.definition = parseActionDefinition({ kind: "command", name, description, ...(options ? { options } : {}) });
+    this.definition = parseActionDefinition({
+      kind: "command",
+      name,
+      description,
+      ...(options ? { options } : {}),
+    });
   }
 
   public getDefinition(): ActionDefinition {

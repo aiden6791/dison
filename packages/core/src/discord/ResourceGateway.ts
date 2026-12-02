@@ -48,18 +48,31 @@ export class DiscordResourceGateway implements ResourceGateway {
     }
     if (operation.kind === "member") {
       const member = guild?.members.cache.get(operation.id);
-      return member ? {
-        kind: "member", id: member.id, guildId: member.guild.id,
-        username: member.user.username, bot: member.user.bot, displayName: member.displayName,
-        roleIds: [...member.roles.cache.keys()], permissions: member.permissions.bitfield.toString(),
-      } : null;
+      return member
+        ? {
+            kind: "member",
+            id: member.id,
+            guildId: member.guild.id,
+            username: member.user.username,
+            bot: member.user.bot,
+            displayName: member.displayName,
+            roleIds: [...member.roles.cache.keys()],
+            permissions: member.permissions.bitfield.toString(),
+          }
+        : null;
     }
     if (operation.kind === "role") {
       const role = guild?.roles.cache.get(operation.id);
-      return role ? {
-        kind: "role", id: role.id, guildId: role.guild.id, name: role.name,
-        color: role.color, permissions: role.permissions.bitfield.toString(),
-      } : null;
+      return role
+        ? {
+            kind: "role",
+            id: role.id,
+            guildId: role.guild.id,
+            name: role.name,
+            color: role.color,
+            permissions: role.permissions.bitfield.toString(),
+          }
+        : null;
     }
     if (operation.kind === "user") {
       const user =

@@ -26,8 +26,10 @@ export class PermissionSet {
     if (permission < 0n) {
       throw new Error("Invalid permission mask");
     }
-    return (checkAdministrator && (this.bits & Permission.Administrator) !== 0n) ||
-      (this.bits & permission) === permission;
+    return (
+      (checkAdministrator && (this.bits & Permission.Administrator) !== 0n) ||
+      (this.bits & permission) === permission
+    );
   }
 
   public toString(): string {

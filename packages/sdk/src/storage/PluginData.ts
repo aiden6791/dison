@@ -3,7 +3,10 @@ import type { Json, Params } from "@dison/protocol";
 type Invoke = (method: string, params: Params) => Promise<Json>;
 
 export class PluginData {
-  public constructor(private readonly invoke: Invoke, private readonly namespace: "config" | "data") {}
+  public constructor(
+    private readonly invoke: Invoke,
+    private readonly namespace: "config" | "data",
+  ) {}
 
   public async get(key: string): Promise<Json> {
     return this.invoke("plugin.data.get", { namespace: this.namespace, key });

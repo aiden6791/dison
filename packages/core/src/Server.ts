@@ -55,10 +55,16 @@ export class Server {
   }
 
   private createManager(config: CoreConfig): PluginManager {
-    const manager = new PluginManager(this.logger, config.requestTimeoutMs, config.pluginGrants, undefined, {
-      maxRestarts: config.maxRestarts,
-      restartWindowMs: config.restartWindowMs,
-    });
+    const manager = new PluginManager(
+      this.logger,
+      config.requestTimeoutMs,
+      config.pluginGrants,
+      undefined,
+      {
+        maxRestarts: config.maxRestarts,
+        restartWindowMs: config.restartWindowMs,
+      },
+    );
     manager.setDataRoot(resolve(this.root, "plugin-data"));
     return manager;
   }
