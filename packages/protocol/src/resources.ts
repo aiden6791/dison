@@ -65,7 +65,11 @@ export function parseResourceOperation(
   if (method === "channel.send" && Object.keys(params).length === 3) {
     return { method, id: params.id, content: parseReply(params.content) };
   }
-  if (method === "message.fetch" && Object.keys(params).length === 3 && isSnowflake(params.channelId)) {
+  if (
+    method === "message.fetch" &&
+    Object.keys(params).length === 3 &&
+    isSnowflake(params.channelId)
+  ) {
     return { method, id: params.id, channelId: params.channelId };
   }
   throw new Error("Invalid resource operation");
@@ -169,12 +173,24 @@ export function parseFetchedMessage(value: unknown): FetchedMessage {
     throw new Error("Invalid fetched message");
   }
   const item = value as Record<string, unknown>;
-  if (Object.keys(item).length !== 6 || !isSnowflake(item.id) ||
-      !isSnowflake(item.channelId) || !isSnowflake(item.guildId) ||
-      !isSnowflake(item.authorId) || typeof item.authorBot !== "boolean" ||
-      typeof item.content !== "string" || item.content.length > 4000) {
+  if (
+    Object.keys(item).length !== 6 ||
+    !isSnowflake(item.id) ||
+    !isSnowflake(item.channelId) ||
+    !isSnowflake(item.guildId) ||
+    !isSnowflake(item.authorId) ||
+    typeof item.authorBot !== "boolean" ||
+    typeof item.content !== "string" ||
+    item.content.length > 4000
+  ) {
     throw new Error("Invalid fetched message");
   }
-  return { id: item.id, channelId: item.channelId, guildId: item.guildId,
-    authorId: item.authorId, content: item.content, authorBot: item.authorBot };
+  return {
+    id: item.id,
+    channelId: item.channelId,
+    guildId: item.guildId,
+    authorId: item.authorId,
+    content: item.content,
+    authorBot: item.authorBot,
+  };
 }

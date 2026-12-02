@@ -14,7 +14,10 @@ export class Dison {
     return this.discord;
   }
 
-  private static async getResource(kind: ResourceKind, id: string): Promise<ResourceSnapshot | null> {
+  private static async getResource(
+    kind: ResourceKind,
+    id: string,
+  ): Promise<ResourceSnapshot | null> {
     return this.discord.getResource(kind, id);
   }
 

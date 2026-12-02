@@ -18,9 +18,14 @@ export type MessageInput =
     };
 
 export function serializeBuilder(input: unknown): unknown {
-  if (input && typeof input === "object" && "toJSON" in input &&
-      typeof input.toJSON === "function") {
-    return input.toJSON();
+  if (
+    input &&
+    typeof input === "object" &&
+    "toJSON" in input &&
+    typeof input.toJSON === "function"
+  ) {
+    // Match the JSON representation used by discord.js REST requests.
+    return JSON.parse(JSON.stringify(input.toJSON())) as unknown;
   }
   return input;
 }

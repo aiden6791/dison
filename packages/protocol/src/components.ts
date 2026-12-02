@@ -54,7 +54,11 @@ function integer(value: unknown, min: number, max: number): value is number {
 }
 
 export function parseComponent(value: unknown): MessageComponent {
-  if (!object(value) || !id(value.custom_id) || (value.disabled !== undefined && typeof value.disabled !== "boolean")) {
+  if (
+    !object(value) ||
+    !id(value.custom_id) ||
+    (value.disabled !== undefined && typeof value.disabled !== "boolean")
+  ) {
     throw new Error("Invalid component");
   }
   if (

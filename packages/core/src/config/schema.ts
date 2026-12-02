@@ -44,7 +44,7 @@ export const configSchema = z
               "discord.interaction.reply",
               "discord.resource.read",
               "discord.channel.send",
-        "discord.message.read",
+              "discord.message.read",
             ]),
           )
           .max(5),

@@ -37,23 +37,30 @@ test("native discord.js builders and adapter use canonical runtime and checked I
       return id;
     },
   });
-  await writeFile(join(root, "plugins", "Native.ts"), [
-    "/**",
-    " * @name Native",
-    " * @version 1.0.0",
-    " * @api 1",
-    " * @permission discord.interaction.reply",
-    " * @permission discord.channel.send",
-    " * @permission discord.message.read",
-    " */",
-    'import { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ModalBuilder, TextInputBuilder, TextInputStyle } from "discord.js";',
-    'import { Dison, PluginBase, Command, InteractionHandler } from "@dison/sdk";',
-    'class Read extends Command { async execute(ctx) { const d = Dison.getDiscord(); const m = await d.messages.fetch(ctx.getChannelId(), "44444444444444444"); const embed = new EmbedBuilder().setTitle(m.content); await d.channels.send(ctx.getChannelId(), { embeds: [embed] }); await ctx.reply({ embeds: [embed], components: [new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("native:edit").setLabel("Edit").setStyle(ButtonStyle.Primary))] }); } }',
-    'class Edit extends InteractionHandler { async execute(ctx) { await ctx.showModal(new ModalBuilder().setCustomId("native:form").setTitle("Edit").addComponents(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("value").setLabel("Value").setStyle(TextInputStyle.Short)))); } }',
-    'class Form extends InteractionHandler { async execute(ctx) { await ctx.reply(ctx.getField("value")); } }',
-    'export default class Main extends PluginBase { onEnable() { this.getCommandManager().register(new Read("read", "Read")); this.getInteractionManager().registerAll([new Edit("button", "native:edit", true), new Form("modal", "native:form")]); } }',
-  ].join("\n"));
-  await manager.load(await new PluginLoader(join(root, "plugins")).discover(async (_, error) => { throw error; }));
+  await writeFile(
+    join(root, "plugins", "Native.ts"),
+    [
+      "/**",
+      " * @name Native",
+      " * @version 1.0.0",
+      " * @api 1",
+      " * @permission discord.interaction.reply",
+      " * @permission discord.channel.send",
+      " * @permission discord.message.read",
+      " */",
+      'import { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ModalBuilder, TextInputBuilder, TextInputStyle } from "discord.js";',
+      'import { Dison, PluginBase, Command, InteractionHandler } from "@dison/sdk";',
+      'class Read extends Command { async execute(ctx) { const d = Dison.getDiscord(); const m = await d.messages.fetch(ctx.getChannelId(), "44444444444444444"); const embed = new EmbedBuilder().setTitle(m.content); await d.channels.send(ctx.getChannelId(), { embeds: [embed] }); await ctx.reply({ embeds: [embed], components: [new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("native:edit").setLabel("Edit").setStyle(ButtonStyle.Primary))] }); } }',
+      'class Edit extends InteractionHandler { async execute(ctx) { await ctx.showModal(new ModalBuilder().setCustomId("native:form").setTitle("Edit").addComponents(new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId("value").setLabel("Value").setStyle(TextInputStyle.Short)))); } }',
+      'class Form extends InteractionHandler { async execute(ctx) { await ctx.reply(ctx.getField("value")); } }',
+      'export default class Main extends PluginBase { onEnable() { this.getCommandManager().register(new Read("read", "Read")); this.getInteractionManager().registerAll([new Edit("button", "native:edit", true), new Form("modal", "native:form")]); } }',
+    ].join("\n"),
+  );
+  await manager.load(
+    await new PluginLoader(join(root, "plugins")).discover(async (_, error) => {
+      throw error;
+    }),
+  );
   await manager.enable();
   assert.equal(manager.getStates().get("Native"), "enabled");
   const base = { guildId, channelId, userId, args: [], values: [], fields: {} };
@@ -62,7 +69,21 @@ test("native discord.js builders and adapter use canonical runtime and checked I
   assert.equal(replies[0].components[0].components[0].custom_id, "native:edit");
   assert.equal(calls.length, 2);
   let modal;
-  await manager.dispatchInteraction({ ...base, kind: "button", name: "native:edit" }, undefined, async (value) => { modal = value; });
+  await manager.dispatchInteraction(
+    { ...base, kind: "button", name: "native:edit" },
+    undefined,
+    async (value) => {
+      modal = value;
+    },
+  );
   assert.equal(modal.custom_id, "native:form");
-  assert.deepEqual(await manager.dispatchInteraction({ ...base, kind: "modal", name: "native:form", fields: { value: "saved" } }), ["saved"]);
+  assert.deepEqual(
+    await manager.dispatchInteraction({
+      ...base,
+      kind: "modal",
+      name: "native:form",
+      fields: { value: "saved" },
+    }),
+    ["saved"],
+  );
 });

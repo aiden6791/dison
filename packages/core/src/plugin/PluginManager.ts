@@ -544,7 +544,10 @@ export class PluginManager {
     if (request.method === "plugin.log" || request.method.startsWith("plugin.data.")) {
       return this.handleLocalRequest(record, request);
     }
-    const resource = request.method === "resource.get" || request.method === "channel.send" || request.method === "message.fetch";
+    const resource =
+      request.method === "resource.get" ||
+      request.method === "channel.send" ||
+      request.method === "message.fetch";
     const modalRequest = request.method === "interaction.modal";
     const serviceRequest = request.method === "service.call";
     if (

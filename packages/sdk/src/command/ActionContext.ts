@@ -1,7 +1,7 @@
 import type { ActionSnapshot, OptionValue, ReplyPayload, ModalPayload } from "@dison/protocol";
 
 import { parseModal } from "@dison/protocol";
-import { normalizeMessage } from "../message/MessageBuilder.js";
+import { normalizeMessage, serializeBuilder } from "../message/MessageBuilder.js";
 import type { JsonBuilder, MessageInput } from "../message/MessageBuilder.js";
 
 export class ActionContext {
@@ -52,7 +52,7 @@ export class ActionContext {
     if (!this.sendModal || this.snapshot.kind === "message" || this.snapshot.kind === "modal") {
       throw new Error("Modal response unavailable");
     }
-    await this.sendModal(parseModal(modal.toJSON()));
+    await this.sendModal(parseModal(serializeBuilder(modal)));
   }
 
   public async reply(content: MessageInput): Promise<void> {
