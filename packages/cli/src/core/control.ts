@@ -10,7 +10,7 @@ const endpointSchema = z
   })
   .strict();
 
-export async function control(root: string, command: "status" | "stop"): Promise<unknown> {
+export async function control(root: string, command: "status" | "stop" | "reload"): Promise<unknown> {
   let endpoint: z.infer<typeof endpointSchema>;
 
   try {
@@ -22,10 +22,10 @@ export async function control(root: string, command: "status" | "stop"): Promise
   }
 
   const response = await fetch(`http://127.0.0.1:${endpoint.port}/${command}`, {
-    method: command === "stop" ? "POST" : "GET",
+    method: command === "status" ? "GET" : "POST",
     headers: { Authorization: `Bearer ${endpoint.token}` },
     redirect: "error",
-    signal: AbortSignal.timeout(3000),
+    signal: AbortSignal.timeout(command === "reload" ? 120000 : 3000),
   });
 
   if (!response.ok) {

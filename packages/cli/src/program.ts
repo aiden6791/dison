@@ -137,5 +137,12 @@ export function createProgram(): Command {
       console.log(JSON.stringify(status.plugins, null, 2));
     });
 
+  plugin
+    .command("reload")
+    .description("Revalidate and reload the complete plugin set without restarting the Gateway")
+    .action(async () => {
+      console.log(JSON.stringify(await control(root(), "reload"), null, 2));
+    });
+
   return program;
 }

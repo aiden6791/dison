@@ -33,7 +33,7 @@ pluginGrants:
 
 The example replies Pong! to !ping. The old onMessage return hook is replaced by Listener/Event registration. Use only trusted plugins. Live Discord testing remains pending.
 
-The CLI currently supports init, build, validate, start, stop, status, version, doctor and plugin list. The directory build bundles JavaScript dependencies and externalizes @dison/sdk. Hot plugin operations remain pending. No npm publication or automatic dependency installation.
+The CLI currently supports init, build, validate, start, stop, status, version, doctor and plugin list. The directory build bundles JavaScript dependencies and externalizes @dison/sdk. Plugin reload is implemented for the full installed set; other hot operations remain pending. No npm publication or automatic dependency installation.
 
 ## Consumer installation (after publication)
 
@@ -79,3 +79,14 @@ pnpm dison validate HelloWorld/HelloWorld-1.0.0.dison
 ```
 
 Copy the archive into plugins/ instead of the source directory. Do not install both copies with the same name. The runtime verifies hashes and extracts a content-addressed cache. Set pluginFormats.archive to false to disable this format. See ADR 0014 for the supported ZIP profile and limits.
+
+## Commands and reload
+
+Copy examples/Commands.ts into plugins/ and grant its two reply capabilities. The same command handler accepts !ping and /ping. Slash registration is opt-in through commandGuildId in dison.yml; it upserts commands in that guild only. See ADR 0016 for the supported interaction subset and LIVE-QA.md for dedicated live testing.
+
+```sh
+pnpm dison plugin reload
+pnpm dison status
+```
+
+Reload verifies the entire plugin set before stopping the previous generation, then replaces the workers while keeping the Gateway connected. Invalid preflight retains the previous generation. Runtime activation failures are reported; no automatic code/data rollback is promised. Use a restart for configuration changes.

@@ -57,6 +57,7 @@ export class PluginManager {
   private activeDispatch?: Promise<void>;
   private maintenance?: Promise<void>;
   private stopping = false;
+  private shutdownTask?: Promise<void>;
   private ready = false;
 
   public constructor(
@@ -95,7 +96,7 @@ export class PluginManager {
   }
 
   private async loadRecord(record: PluginRecord): Promise<void> {
-    if (!this.dependenciesReady(record, true)) {
+    if (this.stopping || !this.dependenciesReady(record, true)) {
       record.state = "blocked";
       return;
     }
@@ -155,7 +156,7 @@ export class PluginManager {
   }
 
   private async enableRecord(record: PluginRecord): Promise<void> {
-    if (record.state !== "loaded" || !record.runtime || !record.owner) {
+    if (this.stopping || record.state !== "loaded" || !record.runtime || !record.owner) {
       return;
     }
     if (!this.dependenciesReady(record)) {
@@ -242,6 +243,9 @@ export class PluginManager {
     const keys = [...this.pendingRecovery];
     this.pendingRecovery.clear();
     for (const key of keys) {
+      if (this.stopping) {
+        return;
+      }
       const record = this.plugins.get(key);
       if (!record || record.state !== "failed" || !this.dependenciesReady(record)) {
         continue;
@@ -254,6 +258,9 @@ export class PluginManager {
       }
     }
     for (const record of this.plugins.values()) {
+      if (this.stopping) {
+        return;
+      }
       if (record.state === "blocked" && this.dependenciesReady(record)) {
         await record.runtime?.stop(false).catch(() => {});
         await this.loadRecord(record);
@@ -374,23 +381,44 @@ export class PluginManager {
     );
   }
 
-  public async stop(): Promise<void> {
-    this.stopping = true;
-    this.ready = false;
+  public stop(timeout = 10000): Promise<void> {
+    if (!this.shutdownTask) {
+      this.stopping = true;
+      this.ready = false;
+      this.shutdownTask = this.shutdown(timeout);
+    }
+    return this.shutdownTask;
+  }
+
+  private async shutdown(timeout: number): Promise<void> {
     for (const timer of this.timers.values()) {
       clearTimeout(timer);
     }
     this.timers.clear();
     this.pendingRecovery.clear();
-    await this.maintenance;
-    await this.activeDispatch;
-    for (const record of [...this.plugins.values()].reverse()) {
-      const graceful = record.state === "enabled";
-      record.state = "disabled";
-      this.revoke(record);
-      await record.runtime?.stop(graceful).catch(() => {});
+    let forced = false;
+    const deadline = setTimeout(() => {
+      forced = true;
+      for (const record of this.plugins.values()) {
+        record.state = "disabled";
+        this.revoke(record);
+        void record.runtime?.stop(false).catch(() => {});
+      }
+    }, timeout);
+
+    try {
+      await this.maintenance;
+      await this.activeDispatch;
+      for (const record of [...this.plugins.values()].reverse()) {
+        const graceful = !forced && record.state === "enabled";
+        record.state = "disabled";
+        this.revoke(record);
+        await record.runtime?.stop(graceful).catch(() => {});
+      }
+    } finally {
+      clearTimeout(deadline);
+      this.plugins.clear();
     }
-    this.plugins.clear();
   }
 
   private async handleRequest(record: PluginRecord, request: Request): Promise<Json> {

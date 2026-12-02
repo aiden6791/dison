@@ -213,6 +213,18 @@ try {
     ].join("\n"),
   );
 
+  const archiveProject = join(developer, "ArchiveExample");
+  await mkdir(archiveProject);
+  await cp(join(project, "dist"), join(archiveProject, "dist"), { recursive: true });
+  const archiveManifest = (await readFile(join(project, "plugin.yml"), "utf8")).replace(
+    "name: Example",
+    "name: ArchiveExample",
+  );
+  await writeFile(join(archiveProject, "plugin.yml"), archiveManifest);
+  const archive = join(server, "plugins", "ArchiveExample.dison");
+  await cli(project, "pack", archiveProject, "--output", archive);
+  assert.match((await cli(project, "validate", archive)).stdout, /valid archive/);
+
   core = spawn(manager, cliArgs("start", "--mock"), {
     cwd: server,
     stdio: "inherit",
@@ -227,7 +239,9 @@ try {
   assert.equal(status.state, "initialized");
   assert.equal(status.plugins.Example, "enabled");
   assert.equal(status.plugins.Single, "enabled");
+  assert.equal(status.plugins.ArchiveExample, "enabled");
   assert.equal(JSON.parse((await cli(server, "plugin", "list")).stdout).Example, "enabled");
+  assert.equal(JSON.parse((await cli(server, "plugin", "reload")).stdout).plugins.ArchiveExample, "enabled");
   await cli(server, "stop");
   const exitCode = await Promise.race([coreClosed, delay(15000, null, { ref: false })]);
   assert.equal(exitCode, 0);

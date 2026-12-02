@@ -99,6 +99,22 @@ export class ControlServer {
       return;
     }
 
+    if (request.method === "POST" && request.url === "/reload") {
+      void this.core.reloadPlugins().then(
+        (plugins) => {
+          if (!response.destroyed) {
+            response.end(JSON.stringify({ plugins }));
+          }
+        },
+        () => {
+          if (!response.destroyed) {
+            response.writeHead(409).end('{"error":"Reload rejected or completed with failures; check status and logs"}');
+          }
+        },
+      );
+      return;
+    }
+
     response.writeHead(404).end('{"error":"Unknown command"}');
   }
 }

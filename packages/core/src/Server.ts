@@ -1,13 +1,13 @@
-import { Bot } from "./discord/Bot.js";
 import { resolve } from "node:path";
 
 import { bootstrap } from "./bootstrap/bootstrap.js";
 import { ConfigManager } from "./config/ConfigManager.js";
 import type { CoreConfig } from "./config/ConfigManager.js";
+import { HealthMonitor } from "./diagnostics/HealthMonitor.js";
+import { Bot } from "./discord/Bot.js";
 import { Logger } from "./logger/Logger.js";
 import { PluginLoader } from "./plugin/PluginLoader.js";
 import { PluginManager } from "./plugin/PluginManager.js";
-import { HealthMonitor } from "./diagnostics/HealthMonitor.js";
 import { InstanceLock } from "./runtime/InstanceLock.js";
 
 export type ServerState = "idle" | "starting" | "initialized" | "stopping" | "stopped" | "failed";
@@ -18,6 +18,8 @@ export class Server {
   private config?: CoreConfig;
   private plugins?: PluginManager;
   private bot?: Bot;
+  private reloadTask?: Promise<Record<string, string>>;
+  private shutdownTask?: Promise<void>;
 
   private readonly lock: InstanceLock;
   private readonly logger: Logger;
@@ -46,7 +48,28 @@ export class Server {
   }
 
   public getHealth() {
-    return this.health.snapshot(this.state, this.getPluginStates());
+    return {
+      ...this.health.snapshot(this.state, this.getPluginStates()),
+      reloading: this.reloadTask !== undefined,
+    };
+  }
+
+  private createManager(config: CoreConfig): PluginManager {
+    return new PluginManager(
+      this.logger,
+      config.requestTimeoutMs,
+      config.pluginGrants,
+      undefined,
+      { maxRestarts: config.maxRestarts, restartWindowMs: config.restartWindowMs },
+    );
+  }
+
+  private createLoader(config: CoreConfig): PluginLoader {
+    return new PluginLoader(resolve(this.root, "plugins"), {
+      ...config.pluginFormats,
+      cacheDirectory: resolve(this.root, "cache", "scripts"),
+      archiveCacheDirectory: resolve(this.root, "cache", "archives"),
+    });
   }
 
   public async start(): Promise<void> {
@@ -55,27 +78,18 @@ export class Server {
     }
 
     this.state = "starting";
+    this.shutdownTask = undefined;
+    this.bot = undefined;
 
     try {
       await bootstrap(this.root);
       await this.lock.acquire();
 
       this.config = await this.configManager.load();
-      this.plugins = new PluginManager(
-        this.logger,
-        this.config.requestTimeoutMs,
-        this.config.pluginGrants,
-        undefined,
-        { maxRestarts: this.config.maxRestarts, restartWindowMs: this.config.restartWindowMs },
-      );
+      this.plugins = this.createManager(this.config);
 
-      const loader = new PluginLoader(resolve(this.root, "plugins"), {
-        ...this.config.pluginFormats,
-        cacheDirectory: resolve(this.root, "cache", "scripts"),
-        archiveCacheDirectory: resolve(this.root, "cache", "archives"),
-      });
-      const manifests = await loader.discover(async (name) => {
-        await this.logger.write("error", `Plugin rejected: ${name}`);
+      const manifests = await this.createLoader(this.config).discover(async (name) => {
+        await this.logger.write("error", "Plugin rejected: " + name);
       });
 
       await this.plugins.load(manifests);
@@ -95,7 +109,7 @@ export class Server {
       this.bot?.close();
 
       try {
-        await this.plugins?.stop();
+        await this.plugins?.stop(this.config?.shutdownTimeoutMs);
       } finally {
         await this.lock.release();
       }
@@ -104,18 +118,78 @@ export class Server {
     }
   }
 
-  public async stop(): Promise<void> {
-    if (this.state !== "initialized") {
-      return;
+  public async reloadPlugins(): Promise<Record<string, string>> {
+    if (this.state !== "initialized" || this.reloadTask || !this.config || !this.plugins) {
+      throw new Error("Core is not available for reload");
+    }
+    const task = this.performReload(this.config, this.plugins);
+    this.reloadTask = task;
+    try {
+      return await task;
+    } finally {
+      this.reloadTask = undefined;
+    }
+  }
+
+  private async performReload(config: CoreConfig, old: PluginManager): Promise<Record<string, string>> {
+    let invalid = false;
+    const manifests = await this.createLoader(config).discover(async (name) => {
+      invalid = true;
+      await this.logger.write("error", "Reload rejected plugin: " + name);
+    });
+    if (invalid || this.state !== "initialized") {
+      throw new Error("Reload preflight failed; old generation retained");
     }
 
-    this.state = "stopping";
-    this.bot?.close();
+    this.bot?.suspend();
+    await old.stop(config.shutdownTimeoutMs);
+    if (this.state !== "initialized") {
+      throw new Error("Core is stopping");
+    }
+
+    const next = this.createManager(config);
+    this.plugins = next;
+    this.bot?.replacePlugins(next);
 
     try {
-      await this.plugins?.stop();
+      await next.load(manifests);
+      await next.enable();
+      if (this.state !== "initialized") {
+        throw new Error("Core is stopping");
+      }
+      await this.bot?.syncCommands(config.commandGuildId);
+      if ([...next.getStates().values()].some((state) => state !== "enabled")) {
+        throw new Error("Reload completed with failed plugins");
+      }
+      await this.logger.write("info", "DISON plugins reloaded");
+      return Object.fromEntries(next.getStates());
+    } finally {
+      if (this.state === "initialized") {
+        this.bot?.activate();
+      }
+    }
+  }
+
+  public stop(): Promise<void> {
+    if (this.shutdownTask) {
+      return this.shutdownTask;
+    }
+    if (this.state !== "initialized") {
+      return Promise.resolve();
+    }
+    this.state = "stopping";
+    this.bot?.suspend();
+    this.shutdownTask = this.performStop();
+    return this.shutdownTask;
+  }
+
+  private async performStop(): Promise<void> {
+    try {
+      await this.reloadTask?.catch(() => {});
+      await this.plugins?.stop(this.config?.shutdownTimeoutMs);
       await this.logger.write("info", "DISON Core stopped");
     } finally {
+      this.bot?.close();
       try {
         await this.lock.release();
         this.state = "stopped";

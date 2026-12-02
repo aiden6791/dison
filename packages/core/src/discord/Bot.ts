@@ -10,6 +10,7 @@ export class Bot {
   private readonly client: Client;
   private readonly queue: Message[] = [];
   private active = false;
+  private closed = false;
   private processing = false;
 
   public constructor(
@@ -139,13 +140,17 @@ export class Bot {
     if (action.kind === "message") {
       return;
     }
-    if (!this.plugins.hasAction(action.kind === "slash" ? "command" : action.kind, action.name)) {
+    const plugins = this.plugins;
+    if (!plugins.hasAction(action.kind === "slash" ? "command" : action.kind, action.name)) {
       return;
     }
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     let replied = false;
     try {
-      await this.plugins.dispatchInteraction(action, async (content) => {
+      if (!this.active || plugins !== this.plugins) {
+        throw new Error("Gateway suspended");
+      }
+      await plugins.dispatchInteraction(action, async (content) => {
         const allowedMentions = { parse: [] as never[] };
         if (replied) {
           await interaction.followUp({ content, allowedMentions, flags: MessageFlags.Ephemeral });
@@ -165,6 +170,7 @@ export class Bot {
   }
 
   public close(): void {
+    this.closed = true;
     this.active = false;
     this.queue.length = 0;
     this.client.destroy();
@@ -194,7 +200,7 @@ export class Bot {
               content: message.content,
             },
             async (content) => {
-              if (!this.active) {
+              if (this.closed) {
                 throw new Error("Gateway stopping");
               }
 
