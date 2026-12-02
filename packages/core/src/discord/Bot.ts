@@ -224,7 +224,11 @@ export class Bot {
         kind: "modal",
         name: interaction.customId,
         fields: Object.fromEntries(
-          interaction.fields.fields.map((field) => [field.customId, field.value]),
+          interaction.fields.fields.flatMap((field) =>
+            "value" in field && typeof field.value === "string"
+              ? [[field.customId, field.value]]
+              : [],
+          ),
         ),
       };
     } else {
