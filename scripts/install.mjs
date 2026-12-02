@@ -50,13 +50,19 @@ function install() {
 
   // No global installation and no interpolated user arguments in the Windows shell.
   const pnpm = (command, options = {}) =>
-    run("npm", ["exec", "--yes", "--package=" + metadata.packageManager, "--", "pnpm", ...command], {
-      ...options,
-      shell: windows,
-    });
+    run(
+      "npm",
+      ["exec", "--yes", "--package=" + metadata.packageManager, "--", "pnpm", ...command],
+      {
+        ...options,
+        shell: windows,
+      },
+    );
 
   if (existsSync(coreLock)) {
-    throw new Error("Stop .runtime Core first; verify a stale runtime/core.lock before removing it.");
+    throw new Error(
+      "Stop .runtime Core first; verify a stale runtime/core.lock before removing it.",
+    );
   }
   try {
     mkdirSync(installLock);

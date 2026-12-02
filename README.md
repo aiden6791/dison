@@ -5,11 +5,11 @@
   <p>Discord Integration and Service Orchestration Network</p>
   <p>An object-oriented plugin framework built on discord.js.</p>
 
-  <a href="https://github.com/aiden6791/dison/actions/workflows/ci.yml"><img src="https://github.com/aiden6791/dison/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" /></a>
-  <a href="https://github.com/aiden6791/dison/actions/workflows/installer.yml"><img src="https://github.com/aiden6791/dison/actions/workflows/installer.yml/badge.svg?branch=main" alt="Installer" /></a>
-  <a href="https://github.com/aiden6791/dison/actions/workflows/consumer-install.yml"><img src="https://github.com/aiden6791/dison/actions/workflows/consumer-install.yml/badge.svg?branch=main" alt="Consumer packages" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-3c685d?style=flat" alt="Apache 2.0" /></a>
-  <img src="https://img.shields.io/badge/Node.js-22-3c685d?style=flat" alt="Node.js 22" />
+<a href="https://github.com/aiden6791/dison/actions/workflows/ci.yml"><img src="https://github.com/aiden6791/dison/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI" /></a>
+<a href="https://github.com/aiden6791/dison/actions/workflows/installer.yml"><img src="https://github.com/aiden6791/dison/actions/workflows/installer.yml/badge.svg?branch=main" alt="Installer" /></a>
+<a href="https://github.com/aiden6791/dison/actions/workflows/consumer-install.yml"><img src="https://github.com/aiden6791/dison/actions/workflows/consumer-install.yml/badge.svg?branch=main" alt="Consumer packages" /></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-3c685d?style=flat" alt="Apache 2.0" /></a>
+<img src="https://img.shields.io/badge/Node.js-22-3c685d?style=flat" alt="Node.js 22" />
 
   <p><a href="#installation">Installation</a> · <a href="#your-first-plugin">Quick start</a> · <a href="#sdk">SDK</a> · <a href="#documentation">Docs</a></p>
 </div>
@@ -110,14 +110,14 @@ Enable the required message intents for live Discord usage. Restart after config
 
 ## SDK
 
-| Module          | Features                                                |
-| --------------- | ------------------------------------------------------- |
-| Plugin          | Lifecycle, dependencies, three plugin formats           |
-| Events          | Typed listeners and decorators                          |
-| Commands        | Prefix commands, slash options, interaction handlers    |
-| Discord         | Native discord.js builders and scoped adapter operations |
-| Utilities       | Scheduler, configuration, data, services, logging       |
-| Runtime         | Worker isolation, bounded recovery, reload, permissions  |
+| Module    | Features                                                 |
+| --------- | -------------------------------------------------------- |
+| Plugin    | Lifecycle, dependencies, three plugin formats            |
+| Events    | Typed listeners and decorators                           |
+| Commands  | Prefix commands, slash options, interaction handlers     |
+| Discord   | Native discord.js builders and scoped adapter operations |
+| Utilities | Scheduler, configuration, data, services, logging        |
+| Runtime   | Worker isolation, bounded recovery, reload, permissions  |
 
 Use native discord.js builders directly. The Core provides the pinned runtime dependency and performs actual Discord operations.
 
@@ -138,11 +138,11 @@ Use the adapter inside an active invocation with the required grant. The current
 
 ## Plugin formats
 
-| Format    | Usage                                  |
-| --------- | -------------------------------------- |
-| Script    | Single `.ts`, `.js` or `.mjs` file       |
-| Directory | Compiled plugin with `plugin.yml`       |
-| Archive   | Portable `.dison` package               |
+| Format    | Usage                              |
+| --------- | ---------------------------------- |
+| Script    | Single `.ts`, `.js` or `.mjs` file |
+| Directory | Compiled plugin with `plugin.yml`  |
+| Archive   | Portable `.dison` package          |
 
 Build directory plugins with the CLI and package them with `dison pack`. Copy the archive to `plugins/` and reload. [Plugin format reference](docs/specification/PLUGIN.md).
 
@@ -161,15 +161,15 @@ One Core owns the bot token. Plugins run in separate workers with scoped IPC, pe
 
 ## Documentation
 
-| Guide                                          | Description                          |
-| ---------------------------------------------- | ------------------------------------ |
-| [Installation](docs/INSTALLATION.md)           | Source installer and troubleshooting |
-| [Running DISON](docs/RUNNING.md)                | Runtime and plugin workflow           |
-| [SDK](docs/specification/SDK.md)                | Public API                           |
-| [CLI](docs/specification/CLI.md)                | Command reference                    |
-| [Architecture](docs/ARCHITECTURE.md)            | Runtime design                       |
-| [Security](docs/specification/SECURITY.md)      | Capability model                     |
-| [Roadmap](docs/ROADMAP.md)                      | Development and release scope       |
+| Guide                                      | Description                          |
+| ------------------------------------------ | ------------------------------------ |
+| [Installation](docs/INSTALLATION.md)       | Source installer and troubleshooting |
+| [Running DISON](docs/RUNNING.md)           | Runtime and plugin workflow          |
+| [SDK](docs/specification/SDK.md)           | Public API                           |
+| [CLI](docs/specification/CLI.md)           | Command reference                    |
+| [Architecture](docs/ARCHITECTURE.md)       | Runtime design                       |
+| [Security](docs/specification/SECURITY.md) | Capability model                     |
+| [Roadmap](docs/ROADMAP.md)                 | Development and release scope        |
 
 <details>
 <summary>Development and future registry packages</summary>
