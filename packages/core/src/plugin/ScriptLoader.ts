@@ -14,7 +14,11 @@ async function verifyCache(directory: string, output: Uint8Array): Promise<strin
   }
 
   const file = await lstat(entry);
-  if (!file.isFile() || file.size !== output.length || !Buffer.from(output).equals(await readFile(entry))) {
+  if (
+    !file.isFile() ||
+    file.size !== output.length ||
+    !Buffer.from(output).equals(await readFile(entry))
+  ) {
     throw new Error("Script cache integrity mismatch");
   }
 

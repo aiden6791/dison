@@ -40,12 +40,18 @@ test("script formats load without changing source; cache integrity is verified",
     ["mjs", "Module"],
   ]) {
     const annotation = extension === "ts" ? ": void" : "";
-    const source = header(name) +
+    const source =
+      header(name) +
       'import { PluginBase } from "@dison/sdk";\n' +
       'import { appendFileSync } from "node:fs";\n' +
       "export default class Main extends PluginBase {\n" +
-      "  onEnable()" + annotation + " { appendFileSync(" + JSON.stringify(trace) +
-      ", " + JSON.stringify(name + "\n") + "); }\n}\n";
+      "  onEnable()" +
+      annotation +
+      " { appendFileSync(" +
+      JSON.stringify(trace) +
+      ", " +
+      JSON.stringify(name + "\n") +
+      "); }\n}\n";
     const file = join(plugins, name + "." + extension);
     sources.set(file, source);
     await writeFile(file, source);
@@ -56,12 +62,21 @@ test("script formats load without changing source; cache integrity is verified",
 
   const loader = new PluginLoader(plugins);
   const errors = [];
-  const discover = () => loader.discover(async (name) => { errors.push(name); });
+  const discover = () =>
+    loader.discover(async (name) => {
+      errors.push(name);
+    });
   const first = await discover();
-  assert.deepEqual(first.map((plugin) => plugin.name), ["JavaScript", "Module", "Typed"]);
+  assert.deepEqual(
+    first.map((plugin) => plugin.name),
+    ["JavaScript", "Module", "Typed"],
+  );
   assert.deepEqual(errors.sort(), ["Broken.ts", "Invalid.js"]);
   const second = await discover();
-  assert.deepEqual(second.map((plugin) => plugin.entry), first.map((plugin) => plugin.entry));
+  assert.deepEqual(
+    second.map((plugin) => plugin.entry),
+    first.map((plugin) => plugin.entry),
+  );
   assert.deepEqual(await new PluginLoader(plugins, { script: false }).discover(async () => {}), []);
 
   await server.start();
@@ -78,6 +93,9 @@ test("script formats load without changing source; cache integrity is verified",
 
   await writeFile(first[0].entry, "corrupt cache");
   const afterTamper = await discover();
-  assert.equal(afterTamper.some((plugin) => plugin.name === "JavaScript"), false);
+  assert.equal(
+    afterTamper.some((plugin) => plugin.name === "JavaScript"),
+    false,
+  );
   assert.equal(afterTamper.length, 2);
 });

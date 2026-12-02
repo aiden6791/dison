@@ -37,7 +37,10 @@ export function parseDocBlock(source: string): Manifest {
   const fields: Record<string, string | string[]> = { main: "Main.mjs" };
 
   for (const raw of (header[1] ?? "").split(/\r?\n/)) {
-    const line = raw.trim().replace(/^\*\s?/, "").trim();
+    const line = raw
+      .trim()
+      .replace(/^\*\s?/, "")
+      .trim();
 
     if (!line.startsWith("@")) {
       continue;
@@ -114,9 +117,13 @@ export async function compileScript(path: string): Promise<CompiledScript> {
   }
 
   // The initial packages use lockstep versions. The compiled bytes include bundled dependencies.
-  const metadata = JSON.parse(await readFile(new URL("../../package.json", import.meta.url), "utf8"));
+  const metadata = JSON.parse(
+    await readFile(new URL("../../package.json", import.meta.url), "utf8"),
+  );
   const digest = createHash("sha256")
-    .update(JSON.stringify([1, compilerVersion, metadata.version, manifest.api, "node22", "standard"]))
+    .update(
+      JSON.stringify([1, compilerVersion, metadata.version, manifest.api, "node22", "standard"]),
+    )
     .update("\0")
     .update(source)
     .update("\0")
