@@ -25,5 +25,19 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: pnpm test
       - name: Format check
+        id: format
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm format:check
+      - name: Formatting repair output
+        if: ${{ !cancelled() && steps.format.outcome == 'failure' }}
+        run: |
+          pnpm exec prettier --write .
+          node --input-type=module <<'NODE'
+          import { execFileSync } from "node:child_process";
+          import { readFileSync } from "node:fs";
+          const paths = execFileSync("git", ["diff", "--name-only", "-z"], { encoding: "utf8" }).split("\0").filter(Boolean);
+          for (const path of paths) {
+            console.log("DISON_FORMAT " + JSON.stringify({ path, content: readFileSync(path, "utf8") }));
+          }
+          console.log("DISON_FORMAT_COUNT " + paths.length);
+          NODE
