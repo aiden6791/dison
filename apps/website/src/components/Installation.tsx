@@ -15,7 +15,9 @@ export function Installation() {
       <div className="guide-intro">
         <h2 id="install-title">{t("Installation")}</h2>
         <p>
-          {t("Build from source using the included installer. Requires Node.js 22.12+ within Node 22, npm and Git.")}
+          {t(
+            "Build from source using the included installer. Requires Node.js 22.12+ within Node 22, npm and Git.",
+          )}
         </p>
         <div className="guide-links">
           <a className="text-link" href={`${repository}/archive/refs/heads/main.zip`}>
@@ -45,7 +47,11 @@ export function Installation() {
         <div className="terminal">
           <header>
             <span>{t(installer.shell)}</span>
-            <CopyButton key={platform} value={installer.code} label={t("Copy installation commands")} />
+            <CopyButton
+              key={platform}
+              value={installer.code}
+              label={t("Copy installation commands")}
+            />
           </header>
           <pre tabIndex={0}>
             <code>{installer.code}</code>
@@ -57,7 +63,10 @@ export function Installation() {
           <code>{installer.stop}</code>
         </div>
         <p className="small-note">
-          {t("Mock mode needs no Discord token. For live mode, configure .runtime/.env and dison.yml.")}{" "} <a href={`${source}/docs/LIVE-QA.md`}>{t("Live setup")} ↗</a>
+          {t(
+            "Mock mode needs no Discord token. For live mode, configure .runtime/.env and dison.yml.",
+          )}{" "}
+          <a href={`${source}/docs/LIVE-QA.md`}>{t("Live setup")} ↗</a>
         </p>
       </div>
     </section>

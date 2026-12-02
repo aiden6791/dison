@@ -97,18 +97,29 @@ try {
     );
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.locator(".language-select").selectOption("ko");
-    assert.equal(await page.locator("html").getAttribute("lang"), "ko");
+    await page.waitForFunction(() => document.documentElement.lang === "ko");
     await page.goto(url + "?lang=ko#api/dison");
     await page.getByRole("heading", { name: "API 레퍼런스", exact: true }).waitFor();
     assert.match(await page.locator(".api-detail").innerText(), /discord.channel.send/);
     await page.locator("#api-search").fill("TaskScheduler");
-    assert.ok(await page.getByRole("link", { name: "Task / TaskScheduler / TaskHandler" }).isVisible());
+    assert.ok(
+      await page.getByRole("link", { name: "Task / TaskScheduler / TaskHandler" }).isVisible(),
+    );
     await page.getByRole("link", { name: "Task / TaskScheduler / TaskHandler" }).click();
+    await page
+      .locator(".api-detail")
+      .getByRole("heading", { name: "Task / TaskScheduler / TaskHandler", exact: true })
+      .waitFor();
     assert.match(await page.locator(".api-detail").innerText(), /schedule\(task: Task/);
-    for (const [language, title] of [["ja", "API リファレンス"], ["ru", "Справочник API"], ["es", "Referencia API"], ["en", "API reference"]]) {
+    for (const [language, title] of [
+      ["ja", "API リファレンス"],
+      ["ru", "Справочник API"],
+      ["es", "Referencia API"],
+      ["en", "API reference"],
+    ]) {
       await page.locator(".language-select").selectOption(language);
       await page.getByRole("heading", { name: title, exact: true }).waitFor();
-      assert.equal(await page.locator("html").getAttribute("lang"), language);
+      await page.waitForFunction((lang) => document.documentElement.lang === lang, language);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }
     await page.screenshot({ path: resolve(output, `dison-api-${width}.png`), fullPage: true });

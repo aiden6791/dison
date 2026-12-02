@@ -25,23 +25,5 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: pnpm test
       - name: Format check
-        id: format
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm format:check
-      - name: Formatting repair output
-        if: ${{ !cancelled() && steps.format.outcome == 'failure' }}
-        run: |
-          pnpm exec prettier --write apps/website/src tests/website-smoke.mjs README.md
-          node --input-type=module <<'NODE'
-          import { execFileSync } from "node:child_process";
-          import { readFileSync } from "node:fs";
-          const paths = execFileSync("git", ["diff", "--name-only", "-z"], { encoding: "utf8" }).split("\0").filter(Boolean);
-          for (const path of paths) {
-            const sha = execFileSync("git", ["hash-object", path], { encoding: "utf8" }).trim();
-            const chunks = readFileSync(path).toString("base64").match(/.{1,12000}/g) ?? [];
-            for (const [index, part] of chunks.entries()) {
-              console.log("DISON_FMT " + JSON.stringify({ path, sha, index, count: chunks.length, part }));
-            }
-          }
-          console.log("DISON_FMT_COUNT " + paths.length);
-          NODE

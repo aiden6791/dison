@@ -8,7 +8,9 @@ export function Architecture() {
       <div>
         <h2>{t("Architecture")}</h2>
         <p>
-          {t("One Core owns the discord.js client and token. Plugin workers use the SDK and scoped IPC. Process isolation is not a security sandbox.")}
+          {t(
+            "One Core owns the discord.js client and token. Plugin workers use the SDK and scoped IPC. Process isolation is not a security sandbox.",
+          )}
         </p>
         <a className="text-link" href={`${source}/docs/ARCHITECTURE.md`}>
           {t("Read the architecture")} ↗

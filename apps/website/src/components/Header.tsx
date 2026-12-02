@@ -50,7 +50,11 @@ export function Header() {
             <i />
           </span>
         </button>
-        <nav id="primary-nav" className={open ? "nav open" : "nav"} aria-label={locale === "en" ? "Primary" : t("Documentation")}>
+        <nav
+          id="primary-nav"
+          className={open ? "nav open" : "nav"}
+          aria-label={locale === "en" ? "Primary" : t("Documentation")}
+        >
           {navigation.map(({ label, href }) => (
             <a key={label} href={href} onClick={() => setOpen(false)}>
               {t(label)}
@@ -58,7 +62,17 @@ export function Header() {
             </a>
           ))}
         </nav>
-        <select className="language-select" aria-label={t("Language")} value={locale} onChange={(event) => { const next = languages.find((language) => language === event.target.value); if (next) { setLocale(next); } }}>
+        <select
+          className="language-select"
+          aria-label={t("Language")}
+          value={locale}
+          onChange={(event) => {
+            const next = languages.find((language) => language === event.target.value);
+            if (next) {
+              setLocale(next);
+            }
+          }}
+        >
           <option value="en">EN</option>
           <option value="ja">日本語</option>
           <option value="ko">한국어</option>

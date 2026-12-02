@@ -1,13 +1,7 @@
 import { useLocale } from "../content/i18n.js";
 import { useEffect, useRef, useState } from "react";
 
-export function CopyButton({
-  value,
-  label: accessibleLabel,
-}: {
-  value: string;
-  label?: string;
-}) {
+export function CopyButton({ value, label: accessibleLabel }: { value: string; label?: string }) {
   const { t } = useLocale();
   const [label, setLabel] = useState("Copy");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);

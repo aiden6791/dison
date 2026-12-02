@@ -20,7 +20,9 @@ function Layout() {
   const hash = useSyncExternalStore(subscribe, getHash, () => "");
   const api = hash === "#api" || hash.startsWith("#api/");
   useEffect(() => {
-    document.title = api ? `DISON — ${t("API reference")}` : `DISON — ${t("One bot. Independent plugins.")}`;
+    document.title = api
+      ? `DISON — ${t("API reference")}`
+      : `DISON — ${t("One bot. Independent plugins.")}`;
   }, [api, t]);
   useEffect(() => {
     if (api) {
@@ -35,7 +37,18 @@ function Layout() {
 
   return (
     <>
-      <a className="skip-link" href="#main" onClick={(event) => { if (api) { event.preventDefault(); document.getElementById("main")?.focus(); } }}>{t("Skip to content")}</a>
+      <a
+        className="skip-link"
+        href="#main"
+        onClick={(event) => {
+          if (api) {
+            event.preventDefault();
+            document.getElementById("main")?.focus();
+          }
+        }}
+      >
+        {t("Skip to content")}
+      </a>
       <Header />
       {api ? <ApiReference section={hash.slice(5)} /> : <Home />}
       <Footer />
@@ -44,5 +57,9 @@ function Layout() {
 }
 
 export function App() {
-  return <LocaleProvider><Layout /></LocaleProvider>;
+  return (
+    <LocaleProvider>
+      <Layout />
+    </LocaleProvider>
+  );
 }

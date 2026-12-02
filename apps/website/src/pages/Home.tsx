@@ -45,7 +45,9 @@ export function Home() {
         <div className="hero-intro">
           <h1>{t("One bot. Independent plugins.")}</h1>
           <p className="lead">
-            {t("An object-oriented Discord plugin framework built on discord.js. Write TypeScript or JavaScript plugins without managing another bot connection.")}
+            {t(
+              "An object-oriented Discord plugin framework built on discord.js. Write TypeScript or JavaScript plugins without managing another bot connection.",
+            )}
           </p>
           <div className="buttons">
             <a className="btn primary" href="#install">
@@ -108,7 +110,9 @@ export function Home() {
         <div>
           <h3>{t("Releases")}</h3>
           <p>
-            {t("Source builds are available. Public npm packages and a stable release have not been published. Live Discord QA remains pending.")}
+            {t(
+              "Source builds are available. Public npm packages and a stable release have not been published. Live Discord QA remains pending.",
+            )}
           </p>
         </div>
         <div className="release-links">

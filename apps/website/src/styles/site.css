@@ -989,7 +989,8 @@ h2 {
   letter-spacing: -0.035em;
   margin: 8px 0;
 }
-.api-heading p, .api-description {
+.api-heading p,
+.api-description {
   max-width: 720px;
   color: var(--sub);
 }
