@@ -1,3 +1,7 @@
 await this.getConfig().setDefault("language", "en");
 const starts = await this.getData().get("starts");
 await this.getData().set("starts", typeof starts === "number" ? starts + 1 : 1);
+
+const config = this.getConfig();
+await config.useYaml();
+const settings = await config.reload();

@@ -1,3 +1,6 @@
 if (member?.getPermissions().has(Permission.ManageGuild)) {
   console.log("Guild manager");
 }
+
+const effective = await Dison.getDiscord().permissions.getChannel(channelId);
+const missing = effective.missing(Permission.SendMessages);

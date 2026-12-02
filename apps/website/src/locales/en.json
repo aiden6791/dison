@@ -152,7 +152,11 @@
         "DiscordAdapter.channels.create": "Create text/voice channels or rename/delete existing channels; requires discord.channel.manage.",
         "DiscordAdapter.roles.create": "Create roles without permissions, rename or delete roles; requires discord.role.manage and hierarchy checks.",
         "DiscordAdapter.members.addRole": "Assign/remove roles or kick/ban members. Role and member capabilities are separate; actor and bot permissions are checked.",
-        "DiscordAdapter.webhooks.create": "Create webhooks and delete bot-owned webhooks; IDs only, no token access. Requires discord.webhook.manage."
+        "DiscordAdapter.webhooks.create": "Create webhooks and delete bot-owned webhooks; IDs only, no token access. Requires discord.webhook.manage.",
+        "DiscordAdapter.members.timeout": "Timeout or unban a member with actor/bot moderation checks.",
+        "DiscordAdapter.messages.react": "Add or remove the bot's own reaction with a separate capability.",
+        "DiscordAdapter.threads.create": "Create, archive or delete public threads with scoped permissions.",
+        "DiscordAdapter.channels.move": "Move text/voice channels between categories without synchronizing permissions."
       }
     },
     "guild-resources": {
@@ -174,11 +178,13 @@
       }
     },
     "permissions": {
-      "description": "Guild-level permission bit masks using bigint.",
-      "requirements": "Does not calculate per-channel overrides or grant DISON capabilities. Operator grants are separate.",
+      "description": "Guild and effective channel permission masks using bigint.",
+      "requirements": "Channel queries use the invoking member and require scope. Operator grants remain separate from Discord permissions.",
       "methods": {
         "PermissionSet.constructor": "Decimal bit string; has checks all requested bits, treating Administrator as an override by default.",
-        "Permission": "Supported constant subset; native discord.js permission constants may also be used as bigint."
+        "Permission": "Supported constant subset; native discord.js permission constants may also be used as bigint.",
+        "DiscordAdapter.permissions.getChannel": "Read invoking member's effective channel permissions or set a safe role mask.",
+        "PermissionSet.hasAny": "Check any bits, calculate missing bits or obtain the bigint mask."
       }
     },
     "message": {
@@ -212,15 +218,17 @@
       }
     },
     "storage": {
-      "description": "Asynchronous plugin-local JSON configuration and persistent data.",
-      "requirements": "Separate files plugin-data/<name>/config.json and data.json; 256 KiB each, keys 1–128 ASCII letters/digits/._-. Writes serialize and survive reload.",
+      "description": "Asynchronous plugin-local JSON/YAML configuration and persistent data.",
+      "requirements": "JSON is default; opt-in config.yml takes precedence. data.json remains separate; each file is limited to 256 KiB.",
       "methods": {
         "PluginData.get": "Read a value; absent keys return null.",
         "PluginData.set": "Persist or remove one key.",
         "PluginData.setDefault": "Set only if absent, returning the existing or newly stored value.",
         "PluginData.has": "Test whether a key exists and read a snapshot or its keys.",
         "PluginData.setAll": "Replace the namespace, fill missing defaults recursively, or remove a key. Existing defaults are preserved.",
-        "PluginData.getNested": "Read, write or remove a nested dotted path. Ordinary get/set still use literal keys."
+        "PluginData.getNested": "Read, write or remove a nested dotted path. Ordinary get/set still use literal keys.",
+        "Config.useYaml": "Opt in to YAML while retaining JSON; reload reads a fresh snapshot.",
+        "Config.validate": "Validate with a plugin-local parser before replacing config."
       }
     },
     "services": {
@@ -247,7 +255,9 @@
         "SqlStorage.get": "Read a JSON value or check whether its key exists.",
         "SqlStorage.set": "Write, delete or set an initial value atomically if absent.",
         "SqlStorage.importData": "Copy absent keys from legacy JSON data in a transaction; the original is retained.",
-        "SqlStorage.transaction": "Execute 1–16 ordered operations atomically. A failed expectation rolls back all writes."
+        "SqlStorage.transaction": "Execute 1–16 ordered operations atomically. A failed expectation rolls back all writes.",
+        "SqlStorage.migrate": "Read the current version or atomically apply the next migration.",
+        "SqlStorage.exportSnapshot": "Export a bounded logical snapshot and restore only into empty storage."
       }
     }
   }

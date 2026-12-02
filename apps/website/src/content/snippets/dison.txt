@@ -5,3 +5,7 @@ const discord = Dison.getDiscord();
 await discord.channels.send(channelId, {
   embeds: [new EmbedBuilder().setTitle("Hello")],
 });
+
+const categoryId = await discord.channels.create(guildId, "News", "category");
+await discord.channels.move(channelId, categoryId);
+const threadId = await discord.threads.create(channelId, "Discussion");

@@ -5,7 +5,15 @@ import { parentPort, workerData } from "node:worker_threads";
 import { ErrorCode, RpcError } from "@dison/protocol";
 import type { Json } from "@dison/protocol";
 
-import { assertVersion, checkStep, decode, encode, schema, snapshot, storageVersion } from "./StorageContract.js";
+import {
+  assertVersion,
+  checkStep,
+  decode,
+  encode,
+  schema,
+  snapshot,
+  storageVersion,
+} from "./StorageContract.js";
 import type { Entry, Operation, Step } from "./StorageContract.js";
 
 async function executeSqlite(

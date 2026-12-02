@@ -8,3 +8,6 @@ await storage.transaction([
   { op: "set", key: "initialized", value: true },
   { op: "set", key: "starts", value: 1 },
 ]);
+
+await storage.migrate(1, [{ op: "set", key: "schemaReady", value: true }]);
+const backup = await storage.exportSnapshot();

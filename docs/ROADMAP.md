@@ -6,8 +6,8 @@ Current scope: pre-alpha, Node.js 22, npm/pnpm consumer packages. Public release
 | --------------------- | ------------------------------------------------------------------------------------------ |
 | Foundation / Protocol | Validated worker IPC, lifecycle and resource ownership                                     |
 | Plugin System         | Archive, Directory and DocBlock loaders; dependency ordering                               |
-| Discord SDK           | Typed events, resource snapshots, scoped Discord mutations and interactive builders        |
-| Plugin utilities      | Nested JSON config/data, atomic SQL transactions, scheduler, logger and services           |
+| Discord SDK           | Typed events, scoped moderation, threads, categories, reactions and permission operations  |
+| Plugin utilities      | JSON/YAML config, atomic SQL transactions, migrations, snapshots and services              |
 | CLI                   | Pack, validate, individual lifecycle, offline archive management and interactive console   |
 | Reliability           | Bounded recovery, quarantine, shutdown, regression tests; long soak pending                |
 | Release               | Dedicated live Discord QA, wider OS coverage, package scope ownership and approval pending |

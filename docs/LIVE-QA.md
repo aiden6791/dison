@@ -13,3 +13,7 @@ Run against a dedicated test application and guild only. Never commit credential
 9. Record timestamp, commit, Node/OS, package manager, sanitized results, failure details and operator sign-off. Do not store a token, user message content or interaction token in evidence.
 
 Release remains blocked on live verification, remaining SDK and lifecycle features, wider OS testing, long-running soak and package scope ownership/approval. The repository lockfile is frozen in CI. npm publication is not performed by CI.
+
+## Extended management QA
+
+With disposable targets in the same test guild and a non-administrator test actor, verify timeout/clear, ban/unban, reactions (own removal only), public thread create/archive/delete, category create/move and empty-only deletion, effective channel permissions and non-admin role mask updates. Repeat with missing manifest/operator grants, actor/bot permissions, higher roles, cross-guild IDs and nonempty categories. No actual Discord credentials or live results are implied by mock tests.

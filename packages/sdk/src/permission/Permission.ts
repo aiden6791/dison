@@ -44,9 +44,11 @@ export class PermissionSet {
     if (permission < 0n) {
       throw new Error("Invalid permission mask");
     }
-    return permission !== 0n && (this.has(Permission.Administrator, false) && checkAdministrator
-      ? true
-      : (this.bits & permission) !== 0n);
+    return (
+      permission !== 0n &&
+      ((checkAdministrator && this.has(Permission.Administrator, false)) ||
+        (this.bits & permission) !== 0n)
+    );
   }
 
   public missing(permission: bigint, checkAdministrator = true): bigint {

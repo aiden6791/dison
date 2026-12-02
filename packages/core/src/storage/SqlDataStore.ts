@@ -53,8 +53,17 @@ export class SqlDataStore {
       !/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(name) ||
       !method.startsWith("plugin.storage.") ||
       ![
-        "get", "set", "delete", "default", "has", "import", "transaction", "version", "migrate",
-        "snapshot", "restore",
+        "get",
+        "set",
+        "delete",
+        "default",
+        "has",
+        "import",
+        "transaction",
+        "version",
+        "migrate",
+        "snapshot",
+        "restore",
       ].includes(operation) ||
       Object.keys(params).length !== (noParams ? 0 : migrate || writes ? 2 : 1) ||
       (!noParams && !transaction && !migrate && !restore && !validKey(key)) ||

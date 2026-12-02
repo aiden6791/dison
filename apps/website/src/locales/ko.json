@@ -152,7 +152,11 @@
         "DiscordAdapter.channels.create": "텍스트·음성 채널 생성·이름 변경·삭제. discord.channel.manage 필요.",
         "DiscordAdapter.roles.create": "권한 없는 역할 생성, 이름 변경 또는 삭제. discord.role.manage 및 계층 검사 필요.",
         "DiscordAdapter.members.addRole": "역할 부여·제거 또는 멤버 추방·차단. 역할·멤버 권한은 분리되며 호출자와 봇의 권한을 검사합니다.",
-        "DiscordAdapter.webhooks.create": "웹훅 생성 및 봇 소유 웹훅 삭제. ID만 반환하며 토큰은 비공개. discord.webhook.manage 필요."
+        "DiscordAdapter.webhooks.create": "웹훅 생성 및 봇 소유 웹훅 삭제. ID만 반환하며 토큰은 비공개. discord.webhook.manage 필요.",
+        "DiscordAdapter.members.timeout": "호출자와 봇의 권한을 확인하여 타임아웃 또는 차단 해제합니다.",
+        "DiscordAdapter.messages.react": "별도 권한으로 봇 자신의 리액션을 추가하거나 제거합니다.",
+        "DiscordAdapter.threads.create": "권한 범위 내에서 공개 스레드를 생성·보관·삭제합니다.",
+        "DiscordAdapter.channels.move": "권한 동기화 없이 텍스트/음성 채널을 카테고리 간 이동합니다."
       }
     },
     "guild-resources": {
@@ -174,11 +178,13 @@
       }
     },
     "permissions": {
-      "description": "bigint 기반 Guild 수준 권한 비트마스크.",
-      "requirements": "채널별 권한 덮어쓰기 계산이나 DISON 권한 부여는 하지 않습니다. 운영자 Grant와 별개입니다.",
+      "description": "bigint 기반 길드 및 채널 유효 권한 마스크.",
+      "requirements": "채널 조회는 호출자 범위에서 수행합니다. 운영자 권한 부여와 Discord 권한은 별개입니다.",
       "methods": {
         "PermissionSet.constructor": "10진수 비트 문자열. has는 요청 비트를 모두 확인하며 기본적으로 Administrator를 우선합니다.",
-        "Permission": "지원 상수 목록. discord.js bigint 권한 상수도 사용할 수 있습니다."
+        "Permission": "지원 상수 목록. discord.js bigint 권한 상수도 사용할 수 있습니다.",
+        "DiscordAdapter.permissions.getChannel": "호출자의 채널 유효 권한을 조회하거나 안전한 역할 권한을 설정합니다.",
+        "PermissionSet.hasAny": "권한 일부 일치, 누락된 비트, bigint 마스크를 조회합니다."
       }
     },
     "message": {
@@ -212,15 +218,17 @@
       }
     },
     "storage": {
-      "description": "비동기 플러그인별 JSON 설정 및 영구 데이터.",
-      "requirements": "plugin-data/<name>/config.json과 data.json 분리. 각각 256 KiB, 키는 ASCII 영숫자·._- 1~128자. 쓰기는 직렬화되며 Reload 후 유지됩니다.",
+      "description": "플러그인별 비동기 JSON/YAML 설정 및 영구 데이터.",
+      "requirements": "기본은 JSON이며 선택한 config.yml이 우선합니다. data.json은 별도이며 파일당 최대 256 KiB입니다.",
       "methods": {
         "PluginData.get": "값을 조회하며 없는 키는 null.",
         "PluginData.set": "한 키를 저장 또는 삭제합니다.",
         "PluginData.setDefault": "값이 없을 때만 설정하고 기존 또는 새 값을 반환합니다.",
         "PluginData.has": "키의 존재 여부를 확인하고 전체 스냅샷 또는 키 목록을 읽습니다.",
         "PluginData.setAll": "전체 네임스페이스 교체, 누락 기본값 재귀 보완 또는 키 삭제. 기존 기본값은 유지합니다.",
-        "PluginData.getNested": "점으로 구분한 중첩 경로를 읽고 쓰거나 삭제합니다. 일반 get/set은 리터럴 키를 사용합니다."
+        "PluginData.getNested": "점으로 구분한 중첩 경로를 읽고 쓰거나 삭제합니다. 일반 get/set은 리터럴 키를 사용합니다.",
+        "Config.useYaml": "기존 JSON을 보존하며 YAML로 전환하고 최신 설정을 읽습니다.",
+        "Config.validate": "플러그인 내부 파서로 설정을 검증한 뒤 저장합니다."
       }
     },
     "services": {
@@ -247,7 +255,9 @@
         "SqlStorage.get": "JSON 값을 읽거나 키 존재 여부를 확인합니다.",
         "SqlStorage.set": "값 저장·삭제 또는 값이 없을 때 초기값을 원자적으로 설정합니다.",
         "SqlStorage.importData": "기존 JSON 데이터 중 없는 키를 트랜잭션으로 복사. 원본 유지.",
-        "SqlStorage.transaction": "1~16개의 작업을 원자적으로 실행합니다. 조건 검사 실패 시 모든 쓰기를 롤백합니다."
+        "SqlStorage.transaction": "1~16개의 작업을 원자적으로 실행합니다. 조건 검사 실패 시 모든 쓰기를 롤백합니다.",
+        "SqlStorage.migrate": "현재 버전을 조회하거나 다음 버전 마이그레이션을 원자적으로 적용합니다.",
+        "SqlStorage.exportSnapshot": "제한된 논리 스냅샷을 내보내고 빈 저장소에만 복원합니다."
       }
     }
   }

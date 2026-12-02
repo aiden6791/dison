@@ -223,6 +223,26 @@
       {
         "id": "DiscordAdapter.webhooks.create",
         "symbols": ["DiscordAdapter.webhooks.create", "DiscordAdapter.webhooks.delete"]
+      },
+      {
+        "id": "DiscordAdapter.members.timeout",
+        "symbols": ["DiscordAdapter.members.timeout", "DiscordAdapter.members.unban"]
+      },
+      {
+        "id": "DiscordAdapter.messages.react",
+        "symbols": ["DiscordAdapter.messages.react", "DiscordAdapter.messages.unreact"]
+      },
+      {
+        "id": "DiscordAdapter.threads.create",
+        "symbols": [
+          "DiscordAdapter.threads.create",
+          "DiscordAdapter.threads.archive",
+          "DiscordAdapter.threads.delete"
+        ]
+      },
+      {
+        "id": "DiscordAdapter.channels.move",
+        "symbols": ["DiscordAdapter.channels.move"]
       }
     ]
   },
@@ -289,6 +309,14 @@
       {
         "id": "Permission",
         "symbols": ["Permission"]
+      },
+      {
+        "id": "DiscordAdapter.permissions.getChannel",
+        "symbols": ["DiscordAdapter.permissions.getChannel", "DiscordAdapter.permissions.setRole"]
+      },
+      {
+        "id": "PermissionSet.hasAny",
+        "symbols": ["PermissionSet.hasAny", "PermissionSet.missing", "PermissionSet.toBigInt"]
       }
     ]
   },
@@ -430,6 +458,14 @@
       {
         "id": "PluginData.getNested",
         "symbols": ["PluginData.getNested", "PluginData.setNested", "PluginData.removeNested"]
+      },
+      {
+        "id": "Config.useYaml",
+        "symbols": ["Config.useYaml", "Config.reload"]
+      },
+      {
+        "id": "Config.validate",
+        "symbols": ["Config.validate", "Config.setValidated", "ConfigSchema"]
       }
     ]
   },
@@ -453,6 +489,14 @@
       {
         "id": "SqlStorage.transaction",
         "symbols": ["SqlStorage.transaction", "StorageTransactionOperation"]
+      },
+      {
+        "id": "SqlStorage.migrate",
+        "symbols": ["SqlStorage.getVersion", "SqlStorage.migrate"]
+      },
+      {
+        "id": "SqlStorage.exportSnapshot",
+        "symbols": ["SqlStorage.exportSnapshot", "SqlStorage.restoreSnapshot", "StorageSnapshot"]
       }
     ]
   },

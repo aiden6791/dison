@@ -152,7 +152,11 @@
         "DiscordAdapter.channels.create": "テキスト・ボイスチャンネルを作成・改名・削除。discord.channel.manage が必要です。",
         "DiscordAdapter.roles.create": "権限なしのロール作成、改名・削除。discord.role.manage と階層確認が必要です。",
         "DiscordAdapter.members.addRole": "ロール付与・解除、キック・BAN。ロールとメンバー権限は別で、実行者とボットの権限を確認します。",
-        "DiscordAdapter.webhooks.create": "Webhook を作成し、ボット所有のものを削除。ID のみ、トークンは非公開。discord.webhook.manage が必要です。"
+        "DiscordAdapter.webhooks.create": "Webhook を作成し、ボット所有のものを削除。ID のみ、トークンは非公開。discord.webhook.manage が必要です。",
+        "DiscordAdapter.members.timeout": "実行者とボットの権限を確認し、タイムアウトまたは BAN 解除を行います。",
+        "DiscordAdapter.messages.react": "専用権限でボット自身のリアクションを追加・削除します。",
+        "DiscordAdapter.threads.create": "公開スレッドを権限の範囲内で作成・アーカイブ・削除します。",
+        "DiscordAdapter.channels.move": "権限を同期せずテキスト・音声チャンネルをカテゴリ間で移動します。"
       }
     },
     "guild-resources": {
@@ -174,11 +178,13 @@
       }
     },
     "permissions": {
-      "description": "bigint によるギルドレベル権限ビットマスク。",
-      "requirements": "チャンネル単位の上書きや DISON 権限付与は行いません。運用者の権限設定は別です。",
+      "description": "bigint によるギルドとチャンネル有効権限。",
+      "requirements": "チャンネル照会は実行者の範囲内。運用者の許可と Discord 権限は別です。",
       "methods": {
         "PermissionSet.constructor": "10進ビット文字列。has は全指定ビットを確認し、既定で Administrator を優先します。",
-        "Permission": "対応する定数の一部。discord.js の bigint 権限定数も使用可能。"
+        "Permission": "対応する定数の一部。discord.js の bigint 権限定数も使用可能。",
+        "DiscordAdapter.permissions.getChannel": "実行者のチャンネル有効権限を取得し、安全なロール権限を設定します。",
+        "PermissionSet.hasAny": "一部の権限、欠けているビット、bigint マスクを確認します。"
       }
     },
     "message": {
@@ -212,15 +218,17 @@
       }
     },
     "storage": {
-      "description": "非同期のプラグイン固有 JSON 設定・永続データ。",
-      "requirements": "plugin-data/<name>/config.json と data.json に分離。各256 KiB。キーは1〜128文字のASCII英数字・._-。書き込みは直列化され、再ロード後も保持。",
+      "description": "プラグイン固有の非同期 JSON/YAML 設定と永続データ。",
+      "requirements": "既定は JSON、選択した config.yml が優先。data.json は別で、各ファイル最大 256 KiB。",
       "methods": {
         "PluginData.get": "値を取得。未設定キーは null。",
         "PluginData.set": "キーを保存または削除。",
         "PluginData.setDefault": "未設定時のみ保存し、既存または新しい値を返します。",
         "PluginData.has": "キーの有無を確認し、スナップショットまたはキー一覧を取得します。",
         "PluginData.setAll": "名前空間の全置換、未設定の既定値の再帰的補完、キーの削除。既存値は保持されます。",
-        "PluginData.getNested": "ドット区切りの階層パスを読み書き・削除。通常の get/set はリテラルキーを使用します。"
+        "PluginData.getNested": "ドット区切りの階層パスを読み書き・削除。通常の get/set はリテラルキーを使用します。",
+        "Config.useYaml": "JSON を保持して YAML に切り替え、最新設定を読み込みます。",
+        "Config.validate": "プラグイン内のパーサーで設定を検証してから保存します。"
       }
     },
     "services": {
@@ -247,7 +255,9 @@
         "SqlStorage.get": "JSON 値を取得し、キーの有無を確認します。",
         "SqlStorage.set": "値の保存・削除、または未設定時のみ初期値を原子的に設定。",
         "SqlStorage.importData": "既存 JSON データの未登録キーをトランザクションでコピー。元ファイルは保持します。",
-        "SqlStorage.transaction": "1〜16件の操作を原子的に実行します。条件が一致しなければ全書き込みをロールバックします。"
+        "SqlStorage.transaction": "1〜16件の操作を原子的に実行します。条件が一致しなければ全書き込みをロールバックします。",
+        "SqlStorage.migrate": "現在のバージョンを取得し、次の移行を原子的に適用します。",
+        "SqlStorage.exportSnapshot": "制限付き論理スナップショットを出力し、空のストレージにのみ復元します。"
       }
     }
   }

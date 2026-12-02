@@ -152,7 +152,11 @@
         "DiscordAdapter.channels.create": "Crea, renombra o elimina canales de texto/voz. Requiere discord.channel.manage.",
         "DiscordAdapter.roles.create": "Crea roles sin permisos, renombra o elimina. Requiere discord.role.manage y comprobaciones de jerarquía.",
         "DiscordAdapter.members.addRole": "Asigna o retira roles, expulsa o banea miembros. Capacidades separadas y permisos del actor y bot comprobados.",
-        "DiscordAdapter.webhooks.create": "Crea webhooks y elimina los del bot. Solo IDs, sin token. Requiere discord.webhook.manage."
+        "DiscordAdapter.webhooks.create": "Crea webhooks y elimina los del bot. Solo IDs, sin token. Requiere discord.webhook.manage.",
+        "DiscordAdapter.members.timeout": "Aplica timeout o retira un veto tras comprobar permisos del usuario y del bot.",
+        "DiscordAdapter.messages.react": "Añade o retira la reacción propia del bot con un permiso independiente.",
+        "DiscordAdapter.threads.create": "Crea, archiva o elimina hilos públicos con permisos limitados.",
+        "DiscordAdapter.channels.move": "Mueve canales de texto o voz entre categorías sin sincronizar permisos."
       }
     },
     "guild-resources": {
@@ -174,11 +178,13 @@
       }
     },
     "permissions": {
-      "description": "Máscaras de permisos del servidor con bigint.",
-      "requirements": "No calcula overrides por canal ni concede capacidades DISON. Los permisos del operador son independientes.",
+      "description": "Máscaras bigint de permisos de servidor y permisos efectivos del canal.",
+      "requirements": "Las consultas se limitan al invocador. Los permisos del operador y de Discord son independientes.",
       "methods": {
         "PermissionSet.constructor": "Cadena decimal de bits; has comprueba todos los bits y aplica Administrator por defecto.",
-        "Permission": "Subconjunto de constantes; también se pueden usar constantes bigint de discord.js."
+        "Permission": "Subconjunto de constantes; también se pueden usar constantes bigint de discord.js.",
+        "DiscordAdapter.permissions.getChannel": "Consulta permisos efectivos del invocador o configura una máscara de rol segura.",
+        "PermissionSet.hasAny": "Comprueba bits individuales, bits ausentes y la máscara bigint."
       }
     },
     "message": {
@@ -212,15 +218,17 @@
       }
     },
     "storage": {
-      "description": "Configuración JSON asíncrona y datos persistentes del plugin.",
-      "requirements": "Archivos config.json y data.json separados en plugin-data/<name>/, 256 KiB cada uno. Claves ASCII de 1–128 letras/dígitos/._-. Escrituras serializadas y persistentes tras recarga.",
+      "description": "Configuración JSON/YAML asíncrona y datos por plugin.",
+      "requirements": "JSON por defecto; config.yml tiene prioridad al activarse. data.json separado; hasta 256 KiB por archivo.",
       "methods": {
         "PluginData.get": "Lee un valor; las claves ausentes devuelven null.",
         "PluginData.set": "Persiste o elimina una clave.",
         "PluginData.setDefault": "Establece solo si falta y devuelve el valor existente o nuevo.",
         "PluginData.has": "Comprueba la existencia de una clave y lee el snapshot o sus claves.",
         "PluginData.setAll": "Reemplaza el espacio de nombres, completa valores ausentes recursivamente o elimina una clave.",
-        "PluginData.getNested": "Lee, escribe o elimina una ruta anidada. get/set normales usan claves literales."
+        "PluginData.getNested": "Lee, escribe o elimina una ruta anidada. get/set normales usan claves literales.",
+        "Config.useYaml": "Activa YAML conservando JSON; recarga la configuración actual.",
+        "Config.validate": "Valida la configuración con un analizador local antes de guardarla."
       }
     },
     "services": {
@@ -247,7 +255,9 @@
         "SqlStorage.get": "Lee un valor JSON o comprueba la clave.",
         "SqlStorage.set": "Escribe, elimina o establece un valor inicial atómicamente si falta.",
         "SqlStorage.importData": "Copia claves ausentes desde JSON en una transacción y conserva el original.",
-        "SqlStorage.transaction": "Ejecuta de 1 a 16 operaciones atómicamente. Si falla una condición, se revierten todas las escrituras."
+        "SqlStorage.transaction": "Ejecuta de 1 a 16 operaciones atómicamente. Si falla una condición, se revierten todas las escrituras.",
+        "SqlStorage.migrate": "Consulta la versión y aplica la siguiente migración atómicamente.",
+        "SqlStorage.exportSnapshot": "Exporta una instantánea lógica limitada y restaura solo en almacenamiento vacío."
       }
     }
   }

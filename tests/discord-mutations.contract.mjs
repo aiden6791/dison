@@ -78,7 +78,7 @@ test("management operations are scoped and granted across real worker IPC", asyn
   const root = await mkdtemp(join(tmpdir(), "dison-mutations-"));
   await bootstrap(root);
   const manager = new PluginManager(new Logger(root), 5000, {
-    Manage: ["discord.channel.manage", "discord.interaction.reply"],
+    Manage: ["discord.channel.manage", "discord.interaction.reply", "discord.resource.read"],
   });
   t.after(async () => {
     await manager.stop();
@@ -89,7 +89,10 @@ test("management operations are scoped and granted across real worker IPC", asyn
     async execute(operation, context) {
       calls.push(operation);
       assert.deepEqual(context, { guildId, userId });
-      return operation.method === "channel.create" ? channelId : null;
+      if (operation.method === "channel.create" || operation.method === "thread.create") {
+        return channelId;
+      }
+      return operation.method === "permission.channel" ? "2048" : null;
     },
   });
   await writeFile(
@@ -102,9 +105,11 @@ test("management operations are scoped and granted across real worker IPC", asyn
       " * @permission discord.channel.manage",
       " * @permission discord.member.manage",
       " * @permission discord.interaction.reply",
+      " * @permission discord.resource.read",
+      " * @permission discord.message.react",
       " */",
       'import { Dison, PluginBase, Command } from "@dison/sdk";',
-      'class Manage extends Command { async execute(ctx) { const api = Dison.getDiscord(); const channel = await api.channels.create(ctx.getGuildId(), "test"); await api.channels.rename(channel, "new"); let denied = false; try { await api.members.ban(ctx.getUserId()); } catch { denied = true; } await ctx.reply(denied ? "denied" : "bad"); } }',
+      'class Manage extends Command { async execute(ctx) { const api = Dison.getDiscord(); const channel = await api.channels.create(ctx.getGuildId(), "test"); await api.channels.rename(channel, "new"); await api.threads.create(channel, "public"); await api.channels.move(channel, null); const permissions = await api.permissions.getChannel(channel); let denied = false; let reactionDenied = false; try { await api.members.ban(ctx.getUserId()); } catch { denied = true; } try { await api.messages.react(channel, ctx.getUserId(), "👍"); } catch { reactionDenied = true; } await ctx.reply(denied && reactionDenied && permissions.toBigInt() === 2048n ? "denied" : "bad"); } }',
       'export default class Main extends PluginBase { onEnable() { this.getCommandManager().register(new Manage("manage", "Manage")); } }',
     ].join("\n"),
   );
@@ -129,7 +134,7 @@ test("management operations are scoped and granted across real worker IPC", asyn
   );
   assert.deepEqual(
     calls.map((call) => call.method),
-    ["channel.create", "channel.rename"],
+    ["channel.create", "channel.rename", "thread.create", "channel.move", "permission.channel"],
   );
 });
 
@@ -148,4 +153,41 @@ test("new adapter operations deny without a scoped guild and actor permissions",
     assert.deepEqual(parseResourceOperation(method, { ...params, scope: "x" }), operation);
     await assert.rejects(executeMutation(undefined, userId, operation));
   }
+});
+
+test("permission masks reject administrator grants and require actor/bot permissions", async () => {
+  const role = {
+    id: target,
+    managed: false,
+    editable: true,
+    permissions: { bitfield: 0n, has: () => false },
+    async setPermissions(mask) {
+      calls.push(mask);
+    },
+  };
+  const calls = [];
+  const member = (id, bits) => ({
+    id,
+    user: { bot: false },
+    permissions: { has: (mask) => (bits & mask) === mask },
+    roles: { highest: { comparePositionTo: () => 1 } },
+  });
+  const bits = (1n << 28n) | (1n << 11n);
+  const actor = member(userId, bits);
+  const bot = member("55555555555555555", bits);
+  const guild = {
+    id: guildId,
+    ownerId: "66666666666666666",
+    members: { cache: new Map([[userId, actor]]), me: bot },
+    channels: { cache: new Map() },
+    roles: { cache: new Map([[target, role]]) },
+  };
+  await executeMutation(guild, userId, { method: "permission.role", id: target, permissions: "2048" });
+  await assert.rejects(
+    executeMutation(guild, userId, { method: "permission.role", id: target, permissions: "8" }),
+  );
+  await assert.rejects(
+    executeMutation(guild, userId, { method: "permission.role", id: target, permissions: "16" }),
+  );
+  assert.deepEqual(calls, [2048n]);
 });
