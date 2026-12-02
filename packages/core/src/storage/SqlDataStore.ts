@@ -225,7 +225,7 @@ export class SqlDataStore {
         }
         const rows = entries.map(([key, value]) => ({ key, value }));
         const result = await tx.unsafe(
-          "INSERT INTO dison_storage_v1(plugin,key,value) SELECT $1, t.key, t.value FROM jsonb_to_recordset($2::jsonb) AS t(key text,value text) ON CONFLICT(plugin,key) DO NOTHING",
+          "INSERT INTO dison_storage_v1(plugin,key,value) SELECT $1, t.key, t.value FROM jsonb_to_recordset($2::text::jsonb) AS t(key text,value text) ON CONFLICT(plugin,key) DO NOTHING",
           [plugin, JSON.stringify(rows)],
         );
         return result.count;

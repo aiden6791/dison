@@ -71,7 +71,9 @@ export class PluginDataStore {
     if (
       Object.keys(params).length !== (all ? 1 : bulk ? 2 : writes || fallback ? 3 : 2) ||
       (writes && !Object.hasOwn(params, "value")) ||
-      (bulk && (!isObject(params.value) || Object.keys(params.value).some((name) => !/^[A-Za-z0-9_.-]{1,128}$/.test(name))))
+      (bulk &&
+        (!isObject(params.value) ||
+          Object.keys(params.value).some((name) => !/^[A-Za-z0-9_.-]{1,128}$/.test(name))))
     ) {
       throw new RpcError(ErrorCode.InvalidParams, "Invalid data parameters");
     }

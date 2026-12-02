@@ -73,15 +73,22 @@ for (const driver of ["sqlite", "postgresql"]) {
       });
       await bootstrap(root);
       const config = join(root, "dison.yml");
-      await writeFile(config, (await readFile(config, "utf8")).replace("storage: sqlite", "storage: " + driver));
+      await writeFile(
+        config,
+        (await readFile(config, "utf8")).replace("storage: sqlite", "storage: " + driver),
+      );
       await writeFile(
         join(root, "plugins", name + ".ts"),
         [
-          "/**", " * @name " + name, " * @version 1.0.0", " * @api 1", " */",
+          "/**",
+          " * @name " + name,
+          " * @version 1.0.0",
+          " * @api 1",
+          " */",
           'import { PluginBase } from "@dison/sdk";',
-          'export default class Main extends PluginBase {',
+          "export default class Main extends PluginBase {",
           'async onEnable() { const config = this.getConfig(); await config.setDefaults({ ui: { theme: "dark" } }); if (await config.getNested("ui.theme") !== "dark") throw new Error("config"); const store = this.getStorage(); await this.getData().set("legacy", 7); await store.importData(); const value = await store.setDefault("count", 0); await store.set("count", value + 1); }',
-          '}',
+          "}",
         ].join("\n"),
       );
       await server.start();
