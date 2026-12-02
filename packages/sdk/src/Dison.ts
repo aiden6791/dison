@@ -7,7 +7,10 @@ import { requestResource } from "./runtime/context.js";
 import { User } from "./user/User.js";
 
 export class Dison {
-  private static async getResource(kind: ResourceKind, id: string): Promise<ResourceSnapshot | null> {
+  private static async getResource(
+    kind: ResourceKind,
+    id: string,
+  ): Promise<ResourceSnapshot | null> {
     if (!isSnowflake(id)) {
       throw new Error("Invalid resource ID");
     }

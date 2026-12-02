@@ -14,4 +14,11 @@ export type {
 export { parseEmbed, parseReply } from "./messages.js";
 export type { EmbedPayload, ReplyPayload } from "./messages.js";
 export { isSnowflake, parseResourceOperation, parseResourceSnapshot } from "./resources.js";
-export type { ResourceKind, ResourceOperation, ResourceSnapshot, GuildSnapshot, UserSnapshot, ChannelSnapshot } from "./resources.js";
+export type {
+  ResourceKind,
+  ResourceOperation,
+  ResourceSnapshot,
+  GuildSnapshot,
+  UserSnapshot,
+  ChannelSnapshot,
+} from "./resources.js";

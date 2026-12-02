@@ -19,7 +19,14 @@ const schema = z.object({
   depend: dependencies,
   softdepend: dependencies,
   permissions: z
-    .array(z.enum(["discord.message.reply", "discord.interaction.reply", "discord.resource.read", "discord.channel.send"]))
+    .array(
+      z.enum([
+        "discord.message.reply",
+        "discord.interaction.reply",
+        "discord.resource.read",
+        "discord.channel.send",
+      ]),
+    )
     .max(4)
     .optional(),
 });

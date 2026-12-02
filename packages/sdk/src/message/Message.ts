@@ -30,7 +30,11 @@ export class Message {
   }
 
   public getAuthor(): User {
-    return new User(this.snapshot.authorId, this.snapshot.authorBot ?? false, this.snapshot.authorUsername ?? null);
+    return new User(
+      this.snapshot.authorId,
+      this.snapshot.authorBot ?? false,
+      this.snapshot.authorUsername ?? null,
+    );
   }
 
   public async reply(content: MessageInput): Promise<void> {

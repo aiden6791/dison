@@ -3,10 +3,12 @@ import type { EmbedPayload, ReplyPayload } from "@dison/protocol";
 
 import { EmbedBuilder } from "./EmbedBuilder.js";
 
-export type MessageInput = string | {
-  content?: string;
-  embeds?: readonly (EmbedBuilder | EmbedPayload)[];
-};
+export type MessageInput =
+  | string
+  | {
+      content?: string;
+      embeds?: readonly (EmbedBuilder | EmbedPayload)[];
+    };
 
 export function normalizeMessage(input: MessageInput): ReplyPayload {
   if (typeof input === "string") {
@@ -14,8 +16,13 @@ export function normalizeMessage(input: MessageInput): ReplyPayload {
   }
   return parseReply({
     ...input,
-    ...(input.embeds ? { embeds: input.embeds.map((embed) =>
-      embed instanceof EmbedBuilder ? embed.toJSON() : embed) } : {}),
+    ...(input.embeds
+      ? {
+          embeds: input.embeds.map((embed) =>
+            embed instanceof EmbedBuilder ? embed.toJSON() : embed,
+          ),
+        }
+      : {}),
   });
 }
 

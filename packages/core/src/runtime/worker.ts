@@ -135,7 +135,8 @@ process.on("message", async (input: unknown) => {
               authorBot: snapshot.authorBot,
               content: snapshot.content,
               guildId: typeof snapshot.guildId === "string" ? snapshot.guildId : null,
-              authorUsername: typeof snapshot.authorUsername === "string" ? snapshot.authorUsername : undefined,
+              authorUsername:
+                typeof snapshot.authorUsername === "string" ? snapshot.authorUsername : undefined,
             },
             async (content) => {
               await requests.request("message.reply", { scope, content });
@@ -143,8 +144,9 @@ process.on("message", async (input: unknown) => {
           );
 
           const events = plugin.getEventManager();
-          await runWithContext((method, params) => requests.request(method, { ...params, scope }), () =>
-            events.dispatch(new MessageCreateEvent(message)),
+          await runWithContext(
+            (method, params) => requests.request(method, { ...params, scope }),
+            () => events.dispatch(new MessageCreateEvent(message)),
           );
           break;
         }
@@ -162,8 +164,9 @@ process.on("message", async (input: unknown) => {
             );
           });
           const actions = plugin.getCommandManager();
-          await runWithContext((method, params) => requests.request(method, { ...params, scope }), () =>
-            actions.dispatch(context),
+          await runWithContext(
+            (method, params) => requests.request(method, { ...params, scope }),
+            () => actions.dispatch(context),
           );
           break;
         }

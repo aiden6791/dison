@@ -27,32 +27,52 @@ export class DiscordResourceGateway implements ResourceGateway {
     const guild = context.guildId ? this.client.guilds.cache.get(context.guildId) : undefined;
     if (operation.method === "channel.send") {
       const channel = guild?.channels.cache.get(operation.id);
-      if (!channel || (channel.type !== ChannelType.GuildText && channel.type !== ChannelType.GuildAnnouncement) ||
-          !guild?.members.me || !channel.permissionsFor(guild.members.me)?.has([
-            PermissionFlagsBits.ViewChannel,
-            PermissionFlagsBits.SendMessages,
-          ])) {
+      if (
+        !channel ||
+        (channel.type !== ChannelType.GuildText &&
+          channel.type !== ChannelType.GuildAnnouncement) ||
+        !guild?.members.me ||
+        !channel
+          .permissionsFor(guild.members.me)
+          ?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages])
+      ) {
         throw new RpcError(ErrorCode.PermissionDenied, "Channel unavailable or not writable");
       }
       const message = await channel.send(replyOptions(operation.content));
       return message.id;
     }
     if (operation.kind === "guild") {
-      return guild && guild.id === operation.id ? { kind: "guild", id: guild.id, name: guild.name } : null;
+      return guild && guild.id === operation.id
+        ? { kind: "guild", id: guild.id, name: guild.name }
+        : null;
     }
     if (operation.kind === "user") {
-      const user = operation.id === context.userId
-        ? this.client.users.cache.get(operation.id)
-        : guild?.members.cache.get(operation.id)?.user;
+      const user =
+        operation.id === context.userId
+          ? this.client.users.cache.get(operation.id)
+          : guild?.members.cache.get(operation.id)?.user;
       return user ? { kind: "user", id: user.id, username: user.username, bot: user.bot } : null;
     }
     const channel = guild?.channels.cache.get(operation.id);
-    if (!channel || !guild?.members.me ||
-        !channel.permissionsFor(guild.members.me)?.has(PermissionFlagsBits.ViewChannel)) {
+    if (
+      !channel ||
+      !guild?.members.me ||
+      !channel.permissionsFor(guild.members.me)?.has(PermissionFlagsBits.ViewChannel)
+    ) {
       return null;
     }
-    const channelType = channel.type === ChannelType.GuildText || channel.type === ChannelType.GuildAnnouncement
-      ? "text" : channel.isVoiceBased() ? "voice" : "other";
-    return { kind: "channel", id: channel.id, guildId: channel.guildId, name: channel.name, channelType };
+    const channelType =
+      channel.type === ChannelType.GuildText || channel.type === ChannelType.GuildAnnouncement
+        ? "text"
+        : channel.isVoiceBased()
+          ? "voice"
+          : "other";
+    return {
+      kind: "channel",
+      id: channel.id,
+      guildId: channel.guildId,
+      name: channel.name,
+      channelType,
+    };
   }
 }

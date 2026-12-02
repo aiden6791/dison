@@ -15,7 +15,13 @@ test("rich message payload validation preserves legacy strings and bounds embeds
   assert.equal(parseReply("hello"), "hello");
   const embed = new EmbedBuilder().setTitle("Title").setColor(0x3c685d).addField("Name", "Value");
   assert.deepEqual(new MessageBuilder().addEmbed(embed).build(), {
-    embeds: [{ title: "Title", color: 0x3c685d, fields: [{ name: "Name", value: "Value", inline: false }] }],
+    embeds: [
+      {
+        title: "Title",
+        color: 0x3c685d,
+        fields: [{ name: "Name", value: "Value", inline: false }],
+      },
+    ],
   });
   for (const payload of [
     { content: "hi", allowedMentions: { parse: ["everyone"] } },
@@ -60,25 +66,49 @@ test("rich reply and resource proxies traverse real worker IPC with scoped capab
       return { kind: "user", id: userId, username: "tester", bot: false };
     },
   });
-  await writeFile(join(root, "plugins", "Rich.ts"), [
-    "/**",
-    " * @name Rich",
-    " * @version 1.0.0",
-    " * @api 1",
-    " * @permission discord.interaction.reply",
-    " * @permission discord.resource.read",
-    " * @permission discord.channel.send",
-    " */",
-    'import { Dison, PluginBase, Command, EmbedBuilder, TextChannel } from "@dison/sdk";',
-    'class Info extends Command { async execute(ctx) { const guild = await Dison.getGuild(ctx.getGuildId()); const user = await Dison.getUser(ctx.getUserId()); const channel = await Dison.getChannel(ctx.getChannelId()); if (!(channel instanceof TextChannel)) throw new Error("channel type"); const id = await channel.sendMessage("sent"); await ctx.reply({ embeds: [new EmbedBuilder().setTitle(guild.getName()).setDescription(user.getUsername()).addField(channel.getName(), id)] }); } }',
-    'export default class Main extends PluginBase { onEnable() { this.getCommandManager().register(new Info("info", "Information")); } }',
-  ].join("\n"));
-  await manager.load(await new PluginLoader(join(root, "plugins")).discover(async (_, error) => { throw error; }));
+  await writeFile(
+    join(root, "plugins", "Rich.ts"),
+    [
+      "/**",
+      " * @name Rich",
+      " * @version 1.0.0",
+      " * @api 1",
+      " * @permission discord.interaction.reply",
+      " * @permission discord.resource.read",
+      " * @permission discord.channel.send",
+      " */",
+      'import { Dison, PluginBase, Command, EmbedBuilder, TextChannel } from "@dison/sdk";',
+      'class Info extends Command { async execute(ctx) { const guild = await Dison.getGuild(ctx.getGuildId()); const user = await Dison.getUser(ctx.getUserId()); const channel = await Dison.getChannel(ctx.getChannelId()); if (!(channel instanceof TextChannel)) throw new Error("channel type"); const id = await channel.sendMessage("sent"); await ctx.reply({ embeds: [new EmbedBuilder().setTitle(guild.getName()).setDescription(user.getUsername()).addField(channel.getName(), id)] }); } }',
+      'export default class Main extends PluginBase { onEnable() { this.getCommandManager().register(new Info("info", "Information")); } }',
+    ].join("\n"),
+  );
+  await manager.load(
+    await new PluginLoader(join(root, "plugins")).discover(async (_, error) => {
+      throw error;
+    }),
+  );
   await manager.enable();
-  const action = { kind: "slash", name: "info", guildId, userId, channelId, args: [], values: [], fields: {} };
-  assert.deepEqual(await manager.dispatchInteraction(action), [{
-    embeds: [{ title: "Test Guild", description: "tester", fields: [{ name: "general", value: messageId, inline: false }] }],
-  }]);
+  const action = {
+    kind: "slash",
+    name: "info",
+    guildId,
+    userId,
+    channelId,
+    args: [],
+    values: [],
+    fields: {},
+  };
+  assert.deepEqual(await manager.dispatchInteraction(action), [
+    {
+      embeds: [
+        {
+          title: "Test Guild",
+          description: "tester",
+          fields: [{ name: "general", value: messageId, inline: false }],
+        },
+      ],
+    },
+  ]);
   assert.equal(calls.length, 4);
   assert.equal(manager.getStates().get("Rich"), "enabled");
 });

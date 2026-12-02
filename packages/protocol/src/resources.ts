@@ -20,12 +20,18 @@ export function isSnowflake(value: unknown): value is string {
   return typeof value === "string" && /^[1-9]\d{16,19}$/.test(value);
 }
 
-export function parseResourceOperation(method: string, params: Record<string, unknown>): ResourceOperation {
+export function parseResourceOperation(
+  method: string,
+  params: Record<string, unknown>,
+): ResourceOperation {
   if (!isSnowflake(params.id)) {
     throw new Error("Invalid resource ID");
   }
-  if (method === "resource.get" && Object.keys(params).length === 3 &&
-      (params.kind === "guild" || params.kind === "channel" || params.kind === "user")) {
+  if (
+    method === "resource.get" &&
+    Object.keys(params).length === 3 &&
+    (params.kind === "guild" || params.kind === "channel" || params.kind === "user")
+  ) {
     return { method, kind: params.kind, id: params.id };
   }
   if (method === "channel.send" && Object.keys(params).length === 3) {
@@ -47,14 +53,28 @@ export function parseResourceSnapshot(value: unknown): ResourceSnapshot {
   if (item.kind === "guild" && name(item.name) && Object.keys(item).length === 3) {
     return { kind: "guild", id: item.id, name: item.name };
   }
-  if (item.kind === "user" && name(item.username) && typeof item.bot === "boolean" &&
-      Object.keys(item).length === 4) {
+  if (
+    item.kind === "user" &&
+    name(item.username) &&
+    typeof item.bot === "boolean" &&
+    Object.keys(item).length === 4
+  ) {
     return { kind: "user", id: item.id, username: item.username, bot: item.bot };
   }
-  if (item.kind === "channel" && name(item.name) && isSnowflake(item.guildId) &&
-      (item.channelType === "text" || item.channelType === "voice" || item.channelType === "other") &&
-      Object.keys(item).length === 5) {
-    return { kind: "channel", id: item.id, guildId: item.guildId, name: item.name, channelType: item.channelType };
+  if (
+    item.kind === "channel" &&
+    name(item.name) &&
+    isSnowflake(item.guildId) &&
+    (item.channelType === "text" || item.channelType === "voice" || item.channelType === "other") &&
+    Object.keys(item).length === 5
+  ) {
+    return {
+      kind: "channel",
+      id: item.id,
+      guildId: item.guildId,
+      name: item.name,
+      channelType: item.channelType,
+    };
   }
   throw new Error("Invalid resource snapshot");
 }

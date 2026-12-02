@@ -1,7 +1,20 @@
 import { randomUUID } from "node:crypto";
 
-import { ErrorCode, RpcError, parseActionSnapshot, parseReply, parseResourceOperation } from "@dison/protocol";
-import type { ActionDefinition, ActionKind, ActionSnapshot, Json, Request, ReplyPayload } from "@dison/protocol";
+import {
+  ErrorCode,
+  RpcError,
+  parseActionSnapshot,
+  parseReply,
+  parseResourceOperation,
+} from "@dison/protocol";
+import type {
+  ActionDefinition,
+  ActionKind,
+  ActionSnapshot,
+  Json,
+  Request,
+  ReplyPayload,
+} from "@dison/protocol";
 
 import type { ResourceContext, ResourceGateway } from "../discord/ResourceGateway.js";
 import type { Logger } from "../logger/Logger.js";
@@ -373,7 +386,14 @@ export class PluginManager {
     const payload = { ...message, authorBot: message.authorBot ?? false };
     return this.dispatch(async (send) => {
       await this.services.events.dispatch("messageCreate", payload, (owner) =>
-        this.invokeScoped(owner, "plugin.message", payload, "message.reply", { guildId: payload.guildId ?? null, userId: payload.authorId }, send),
+        this.invokeScoped(
+          owner,
+          "plugin.message",
+          payload,
+          "message.reply",
+          { guildId: payload.guildId ?? null, userId: payload.authorId },
+          send,
+        ),
       );
       if (!payload.authorBot && payload.content.startsWith("!")) {
         const [name, ...args] = payload.content.slice(1).trim().split(/\s+/);
@@ -389,7 +409,14 @@ export class PluginManager {
             values: [],
             fields: {},
           });
-          await this.invokeScoped(command.owner, "plugin.action", action, "message.reply", { guildId: action.guildId, userId: action.userId }, send);
+          await this.invokeScoped(
+            command.owner,
+            "plugin.action",
+            action,
+            "message.reply",
+            { guildId: action.guildId, userId: action.userId },
+            send,
+          );
         }
       }
     }, deliver);
@@ -411,7 +438,15 @@ export class PluginManager {
       throw new Error("Unknown interaction");
     }
     return this.dispatch(
-      (send) => this.invokeScoped(entry.owner, "plugin.action", action, "interaction.reply", { guildId: action.guildId, userId: action.userId }, send),
+      (send) =>
+        this.invokeScoped(
+          entry.owner,
+          "plugin.action",
+          action,
+          "interaction.reply",
+          { guildId: action.guildId, userId: action.userId },
+          send,
+        ),
       deliver,
     );
   }
@@ -463,14 +498,22 @@ export class PluginManager {
     }
     const scope = record.reply;
     if (
-      record.state !== "enabled" || !record.owner || !scope || !scope.accepting ||
-      request.params.scope !== scope.id || (!resource && request.method !== scope.method) ||
+      record.state !== "enabled" ||
+      !record.owner ||
+      !scope ||
+      !scope.accepting ||
+      request.params.scope !== scope.id ||
+      (!resource && request.method !== scope.method) ||
       !this.dependenciesReady(record)
     ) {
       throw new RpcError(ErrorCode.Unavailable, "Invocation scope expired");
     }
-    const permission = request.method === "resource.get" ? "discord.resource.read"
-      : request.method === "channel.send" ? "discord.channel.send" : "discord." + scope.method;
+    const permission =
+      request.method === "resource.get"
+        ? "discord.resource.read"
+        : request.method === "channel.send"
+          ? "discord.channel.send"
+          : "discord." + scope.method;
     try {
       this.capabilities.require(record.owner.generation, permission);
     } catch {
@@ -507,7 +550,11 @@ export class PluginManager {
     return null;
   }
 
-  private async queueScoped<T>(record: PluginRecord, scope: ReplyScope, execute: () => Promise<T>): Promise<T> {
+  private async queueScoped<T>(
+    record: PluginRecord,
+    scope: ReplyScope,
+    execute: () => Promise<T>,
+  ): Promise<T> {
     const delivery = scope.tail.then(async () => {
       if (record.reply !== scope || record.state !== "enabled") {
         throw new RpcError(ErrorCode.Unavailable, "Invocation scope revoked");
@@ -527,7 +574,10 @@ export class PluginManager {
         clearTimeout(timer);
       }
     });
-    scope.tail = delivery.then(() => {}, () => {});
+    scope.tail = delivery.then(
+      () => {},
+      () => {},
+    );
     return delivery;
   }
 

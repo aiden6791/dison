@@ -9,8 +9,12 @@ export type EmbedPayload = {
 export type ReplyPayload = string | { content?: string; embeds?: EmbedPayload[] };
 
 function record(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value) &&
-    (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null);
+  return (
+    value !== null &&
+    typeof value === "object" &&
+    !Array.isArray(value) &&
+    (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)
+  );
 }
 
 function keys(value: Record<string, unknown>, allowed: string[]): boolean {
@@ -22,21 +26,32 @@ function text(value: unknown, max: number): value is string {
 }
 
 export function parseEmbed(value: unknown): EmbedPayload {
-  if (!record(value) || !keys(value, ["title", "description", "color", "fields", "footer", "timestamp"])) {
+  if (
+    !record(value) ||
+    !keys(value, ["title", "description", "color", "fields", "footer", "timestamp"])
+  ) {
     throw new Error("Invalid embed");
   }
   const result: EmbedPayload = {};
   if (value.title !== undefined) {
-    if (!text(value.title, 256)) { throw new Error("Invalid embed title"); }
+    if (!text(value.title, 256)) {
+      throw new Error("Invalid embed title");
+    }
     result.title = value.title;
   }
   if (value.description !== undefined) {
-    if (!text(value.description, 4096)) { throw new Error("Invalid embed description"); }
+    if (!text(value.description, 4096)) {
+      throw new Error("Invalid embed description");
+    }
     result.description = value.description;
   }
   if (value.color !== undefined) {
-    if (typeof value.color !== "number" || !Number.isInteger(value.color) ||
-        value.color < 0 || value.color > 0xffffff) {
+    if (
+      typeof value.color !== "number" ||
+      !Number.isInteger(value.color) ||
+      value.color < 0 ||
+      value.color > 0xffffff
+    ) {
       throw new Error("Invalid embed color");
     }
     result.color = value.color;
@@ -46,9 +61,13 @@ export function parseEmbed(value: unknown): EmbedPayload {
       throw new Error("Invalid embed fields");
     }
     result.fields = value.fields.map((field: unknown) => {
-      if (!record(field) || !keys(field, ["name", "value", "inline"]) ||
-          !text(field.name, 256) || !text(field.value, 1024) ||
-          (field.inline !== undefined && typeof field.inline !== "boolean")) {
+      if (
+        !record(field) ||
+        !keys(field, ["name", "value", "inline"]) ||
+        !text(field.name, 256) ||
+        !text(field.value, 1024) ||
+        (field.inline !== undefined && typeof field.inline !== "boolean")
+      ) {
         throw new Error("Invalid embed field");
       }
       return { name: field.name, value: field.value, inline: field.inline ?? false };
@@ -61,10 +80,12 @@ export function parseEmbed(value: unknown): EmbedPayload {
     result.footer = { text: value.footer.text };
   }
   if (value.timestamp !== undefined) {
-    if (typeof value.timestamp !== "string" ||
-        !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value.timestamp) ||
-        !Number.isFinite(Date.parse(value.timestamp)) ||
-        new Date(value.timestamp).toISOString() !== value.timestamp) {
+    if (
+      typeof value.timestamp !== "string" ||
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value.timestamp) ||
+      !Number.isFinite(Date.parse(value.timestamp)) ||
+      new Date(value.timestamp).toISOString() !== value.timestamp
+    ) {
       throw new Error("Invalid embed timestamp");
     }
     result.timestamp = value.timestamp;
@@ -77,7 +98,9 @@ export function parseEmbed(value: unknown): EmbedPayload {
 
 export function parseReply(value: unknown): ReplyPayload {
   if (typeof value === "string") {
-    if (!text(value, 2000)) { throw new Error("Invalid reply text"); }
+    if (!text(value, 2000)) {
+      throw new Error("Invalid reply text");
+    }
     return value;
   }
   if (!record(value) || !keys(value, ["content", "embeds"])) {
@@ -85,7 +108,9 @@ export function parseReply(value: unknown): ReplyPayload {
   }
   const result: Exclude<ReplyPayload, string> = {};
   if (value.content !== undefined) {
-    if (!text(value.content, 2000)) { throw new Error("Invalid reply content"); }
+    if (!text(value.content, 2000)) {
+      throw new Error("Invalid reply content");
+    }
     result.content = value.content;
   }
   if (value.embeds !== undefined) {
@@ -93,12 +118,24 @@ export function parseReply(value: unknown): ReplyPayload {
       throw new Error("Invalid embed count");
     }
     result.embeds = value.embeds.map(parseEmbed);
-    const total = result.embeds.reduce((sum, embed) =>
-      sum + (embed.title?.length ?? 0) + (embed.description?.length ?? 0) +
-      (embed.footer?.text.length ?? 0) +
-      (embed.fields ?? []).reduce((count, field) => count + field.name.length + field.value.length, 0), 0);
-    if (total > 6000) { throw new Error("Embed text limit exceeded"); }
+    const total = result.embeds.reduce(
+      (sum, embed) =>
+        sum +
+        (embed.title?.length ?? 0) +
+        (embed.description?.length ?? 0) +
+        (embed.footer?.text.length ?? 0) +
+        (embed.fields ?? []).reduce(
+          (count, field) => count + field.name.length + field.value.length,
+          0,
+        ),
+      0,
+    );
+    if (total > 6000) {
+      throw new Error("Embed text limit exceeded");
+    }
   }
-  if (!result.content && !result.embeds?.length) { throw new Error("Empty reply"); }
+  if (!result.content && !result.embeds?.length) {
+    throw new Error("Empty reply");
+  }
   return result;
 }
