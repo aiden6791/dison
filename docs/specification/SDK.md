@@ -40,7 +40,7 @@ Use ActionRowBuilder, ButtonBuilder, StringSelectMenuBuilder and MessageBuilder 
 
 ## Discord resources
 
-Dison.getGuild/getUser/getChannel/getMember/getRole(id) return snapshots or null. Calls require a live message/action/event scope and discord.resource.read. Guild-scoped cache lookup does not perform arbitrary REST fetches. TextChannel.sendMessage returns the message ID and requires discord.channel.send. User and Member getters may expose limited cached data. PermissionSet.has checks guild-level masks, not channel overrides. No moderation or mutation of roles is supported.
+Dison.getGuild/getUser/getChannel/getMember/getRole(id) return snapshots or null. Calls require a live message/action/event scope and discord.resource.read. Guild-scoped cache lookup does not perform arbitrary REST fetches. TextChannel.sendMessage returns the message ID and requires discord.channel.send. User and Member getters may expose limited cached data. PermissionSet.has checks guild-level masks, not channel overrides. Scoped moderation and role changes are available through the adapter, subject to manifest and operator grants.
 
 Message.reply and ActionContext.reply accept strings or validated MessageInput. EmbedBuilder supports title, description, color, fields, footer and timestamp. MessageBuilder assembles content, embeds and action rows. Mentions are suppressed.
 

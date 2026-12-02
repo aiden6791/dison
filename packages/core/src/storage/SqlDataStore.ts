@@ -267,9 +267,11 @@ export class SqlDataStore {
         if (version !== 0 || rows.length !== 0) {
           throw new RpcError(ErrorCode.Conflict, "Restore requires empty storage");
         }
-        for (const [entryKey, entryValue] of entries) {
-          await tx.unsafe(insert, [plugin, entryKey, entryValue]);
-        }
+        const values = entries.map(([key, value]) => ({ key, value }));
+        await tx.unsafe(
+          "INSERT INTO dison_storage_v1(plugin,key,value) SELECT $1, t.key, t.value FROM jsonb_to_recordset($2::text::jsonb) AS t(key text,value text) ON CONFLICT(plugin,key) DO NOTHING",
+          [plugin, JSON.stringify(values)],
+        );
         await tx.unsafe(upsert, [meta, "version", encoded]);
         return null;
       }

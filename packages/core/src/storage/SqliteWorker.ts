@@ -80,7 +80,9 @@ async function executeSqlite(
           for (const [entryKey, entryValue] of entries) {
             insert.run(plugin, entryKey, entryValue);
           }
-          insert.run(meta, "version", encoded);
+          db.prepare(
+            "INSERT INTO dison_storage_v1(plugin,key,value) VALUES (?,?,?) ON CONFLICT(plugin,key) DO UPDATE SET value=excluded.value",
+          ).run(meta, "version", encoded);
           result = null;
         }
       } else if (operation === "transaction" || operation === "migrate") {

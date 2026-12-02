@@ -46,13 +46,14 @@ export const configSchema = z
               "discord.channel.send",
               "discord.message.read",
               "discord.message.manage",
+              "discord.message.react",
               "discord.channel.manage",
               "discord.role.manage",
               "discord.member.manage",
               "discord.webhook.manage",
             ]),
           )
-          .max(10),
+          .max(11),
       )
       .default({}),
     storage: z.enum(["sqlite", "postgresql"]).default("sqlite"),

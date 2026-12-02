@@ -43,6 +43,19 @@ test("mutation payloads reject unknown fields and malformed IDs", async () => {
   assert.throws(() =>
     parseResourceOperation("webhook.delete", { id: target, scope: "x", channelId, token: "bad" }),
   );
+  assert.deepEqual(
+    parseResourceOperation("member.timeout", { id: target, scope: "x", durationMs: 60000 }),
+    { method: "member.timeout", id: target, durationMs: 60000 },
+  );
+  assert.throws(() =>
+    parseResourceOperation("member.timeout", { id: target, scope: "x", durationMs: 2419200001 }),
+  );
+  assert.throws(() =>
+    parseResourceOperation("permission.role", { id: target, scope: "x", permissions: "-1" }),
+  );
+  assert.throws(() =>
+    parseResourceOperation("channel.move", { id: channelId, scope: "x", categoryId: "bad" }),
+  );
   await assert.rejects(executeMutation(undefined, userId, { method: "member.ban", id: target }));
   const guild = {
     members: {
@@ -118,4 +131,21 @@ test("management operations are scoped and granted across real worker IPC", asyn
     calls.map((call) => call.method),
     ["channel.create", "channel.rename"],
   );
+});
+
+test("new adapter operations deny without a scoped guild and actor permissions", async () => {
+  const operations = [
+    { method: "member.timeout", id: target, durationMs: 1000 },
+    { method: "member.unban", id: target },
+    { method: "message.react", id: target, channelId, emoji: "👍" },
+    { method: "thread.create", id: channelId, name: "test" },
+    { method: "channel.move", id: channelId, categoryId: null },
+    { method: "permission.channel", id: channelId },
+    { method: "permission.role", id: target, permissions: "8" },
+  ];
+  for (const operation of operations) {
+    const { method, ...params } = operation;
+    assert.deepEqual(parseResourceOperation(method, { ...params, scope: "x" }), operation);
+    await assert.rejects(executeMutation(undefined, userId, operation));
+  }
 });

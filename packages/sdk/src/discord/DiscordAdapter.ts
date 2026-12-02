@@ -10,6 +10,7 @@ import type {
 import { normalizeMessage } from "../message/MessageBuilder.js";
 import type { MessageInput } from "../message/MessageBuilder.js";
 import { requestResource } from "../runtime/context.js";
+import { PermissionSet } from "../permission/Permission.js";
 
 async function mutate(method: MutationMethod, params: Params): Promise<void> {
   if ((await requestResource(method, params)) !== null) {
@@ -31,11 +32,13 @@ export class DiscordAdapter {
     create: async (
       guildId: string,
       name: string,
-      channelType: "text" | "voice" = "text",
+      channelType: "text" | "voice" | "category" = "text",
     ): Promise<string> => create("channel.create", { id: guildId, name, channelType }),
     rename: async (channelId: string, name: string): Promise<void> =>
       mutate("channel.rename", { id: channelId, name }),
     delete: async (channelId: string): Promise<void> => mutate("channel.delete", { id: channelId }),
+    move: async (channelId: string, categoryId: string | null): Promise<void> =>
+      mutate("channel.move", { id: channelId, categoryId }),
     send: async (channelId: string, content: MessageInput): Promise<string> => {
       if (!isSnowflake(channelId)) {
         throw new Error("Invalid channel ID");
@@ -56,6 +59,10 @@ export class DiscordAdapter {
       mutate("message.edit", { id: messageId, channelId, content: normalizeMessage(content) }),
     delete: async (channelId: string, messageId: string): Promise<void> =>
       mutate("message.delete", { id: messageId, channelId }),
+    react: async (channelId: string, messageId: string, emoji: string): Promise<void> =>
+      mutate("message.react", { id: messageId, channelId, emoji }),
+    unreact: async (channelId: string, messageId: string, emoji: string): Promise<void> =>
+      mutate("message.unreact", { id: messageId, channelId, emoji }),
     fetch: async (channelId: string, messageId: string): Promise<FetchedMessage | null> => {
       if (!isSnowflake(channelId) || !isSnowflake(messageId)) {
         throw new Error("Invalid message or channel ID");
@@ -87,6 +94,29 @@ export class DiscordAdapter {
       mutate("member.removeRole", { id: userId, roleId }),
     kick: async (userId: string): Promise<void> => mutate("member.kick", { id: userId }),
     ban: async (userId: string): Promise<void> => mutate("member.ban", { id: userId }),
+    unban: async (userId: string): Promise<void> => mutate("member.unban", { id: userId }),
+    timeout: async (userId: string, durationMs: number | null): Promise<void> =>
+      mutate("member.timeout", { id: userId, durationMs }),
+  };
+
+  public readonly threads = {
+    create: async (channelId: string, name: string): Promise<string> =>
+      create("thread.create", { id: channelId, name }),
+    archive: async (threadId: string, archived = true): Promise<void> =>
+      mutate("thread.archive", { id: threadId, archived }),
+    delete: async (threadId: string): Promise<void> => mutate("thread.delete", { id: threadId }),
+  };
+
+  public readonly permissions = {
+    getChannel: async (channelId: string): Promise<PermissionSet> => {
+      const value = await requestResource("permission.channel", { id: channelId });
+      if (typeof value !== "string") {
+        throw new Error("Invalid channel permission response");
+      }
+      return new PermissionSet(value);
+    },
+    setRole: async (roleId: string, permissions: bigint): Promise<void> =>
+      mutate("permission.role", { id: roleId, permissions: permissions.toString() }),
   };
 
   public readonly webhooks = {

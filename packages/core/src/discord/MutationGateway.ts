@@ -1,4 +1,4 @@
-import { ChannelType, PermissionFlagsBits } from "discord.js";
+import { ChannelType, PermissionFlagsBits, PermissionsBitField } from "discord.js";
 import type { Guild, GuildMember, Role } from "discord.js";
 
 import { ErrorCode, RpcError } from "@dison/protocol";
@@ -100,7 +100,12 @@ export async function executeMutation(
       }
       const created = await guild.channels.create({
         name: operation.name,
-        type: operation.channelType === "text" ? ChannelType.GuildText : ChannelType.GuildVoice,
+        type:
+          operation.channelType === "text"
+            ? ChannelType.GuildText
+            : operation.channelType === "voice"
+              ? ChannelType.GuildVoice
+              : ChannelType.GuildCategory,
         reason,
       });
       return created.id;
@@ -110,13 +115,18 @@ export async function executeMutation(
       requireChannel(PermissionFlagsBits.ManageChannels);
       if (
         !channel ||
-        (channel.type !== ChannelType.GuildText && channel.type !== ChannelType.GuildVoice)
+        (channel.type !== ChannelType.GuildText &&
+          channel.type !== ChannelType.GuildVoice &&
+          channel.type !== ChannelType.GuildCategory)
       ) {
         return denied();
       }
       if (operation.method === "channel.rename") {
         await channel.setName(operation.name, reason);
       } else {
+        if (channel.type === ChannelType.GuildCategory && channel.children.cache.size !== 0) {
+          return denied();
+        }
         await channel.delete(reason);
       }
       return null;
@@ -173,6 +183,132 @@ export async function executeMutation(
         return denied();
       }
       await member.ban({ reason, deleteMessageSeconds: 0 });
+      return null;
+    }
+    case "member.timeout": {
+      requireGuild(PermissionFlagsBits.ModerateMembers);
+      const member = memberAllowed();
+      if (!member.moderatable || member.permissions.has(PermissionFlagsBits.Administrator)) {
+        return denied();
+      }
+      await member.timeout(operation.durationMs, reason);
+      return null;
+    }
+    case "member.unban": {
+      requireGuild(PermissionFlagsBits.BanMembers);
+      if (operation.id === actor.id || operation.id === bot.id || operation.id === guild.ownerId) {
+        return denied();
+      }
+      await guild.bans.remove(operation.id, reason);
+      return null;
+    }
+    case "message.react":
+    case "message.unreact": {
+      requireChannel(PermissionFlagsBits.ReadMessageHistory);
+      if (operation.method === "message.react") {
+        requireChannel(PermissionFlagsBits.AddReactions);
+      }
+      if (!channel || channel.type !== ChannelType.GuildText) {
+        return denied();
+      }
+      const message = await channel.messages.fetch({
+        message: operation.id,
+        cache: false,
+        force: true,
+      });
+      if (operation.method === "message.react") {
+        await message.react(operation.emoji);
+      } else {
+        const reaction = message.reactions.resolve(operation.emoji);
+        if (reaction?.me) {
+          await reaction.users.remove(bot.id);
+        }
+      }
+      return null;
+    }
+    case "thread.create": {
+      requireChannel(PermissionFlagsBits.CreatePublicThreads);
+      if (!channel || channel.type !== ChannelType.GuildText) {
+        return denied();
+      }
+      const thread = await channel.threads.create({
+        name: operation.name,
+        type: ChannelType.PublicThread,
+        autoArchiveDuration: 60,
+        reason,
+      });
+      return thread.id;
+    }
+    case "thread.archive":
+    case "thread.delete": {
+      requireChannel(PermissionFlagsBits.ManageThreads);
+      if (!channel || channel.type !== ChannelType.PublicThread || !channel.parent) {
+        return denied();
+      }
+      if (
+        !channel.parent.permissionsFor(actor)?.has(PermissionFlagsBits.ViewChannel) ||
+        !channel.parent.permissionsFor(bot)?.has(PermissionFlagsBits.ViewChannel)
+      ) {
+        return denied();
+      }
+      if (operation.method === "thread.archive") {
+        await channel.setArchived(operation.archived, reason);
+      } else {
+        await channel.delete(reason);
+      }
+      return null;
+    }
+    case "channel.move": {
+      requireChannel(PermissionFlagsBits.ManageChannels);
+      if (
+        !channel ||
+        (channel.type !== ChannelType.GuildText && channel.type !== ChannelType.GuildVoice)
+      ) {
+        return denied();
+      }
+      if (operation.categoryId !== null) {
+        const category = guild.channels.cache.get(operation.categoryId);
+        if (
+          !category ||
+          category.type !== ChannelType.GuildCategory ||
+          !category
+            .permissionsFor(actor)
+            ?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ManageChannels]) ||
+          !category
+            .permissionsFor(bot)
+            ?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ManageChannels])
+        ) {
+          return denied();
+        }
+      }
+      await channel.setParent(operation.categoryId, { lockPermissions: false, reason });
+      return null;
+    }
+    case "permission.channel": {
+      requireChannel(PermissionFlagsBits.ViewChannel);
+      const effective = channel?.permissionsFor(actor);
+      if (!effective) {
+        return denied();
+      }
+      return effective.bitfield.toString();
+    }
+    case "permission.role": {
+      requireGuild(PermissionFlagsBits.ManageRoles);
+      const role = guild.roles.cache.get(operation.id);
+      const mask = BigInt(operation.permissions);
+      if (
+        !role ||
+        !roleAllowed(guild, actor, bot, role) ||
+        !role.editable ||
+        role.permissions.has(PermissionFlagsBits.Administrator, false) ||
+        (mask & PermissionFlagsBits.Administrator) !== 0n ||
+        (mask & ~PermissionsBitField.All) !== 0n ||
+        !actor.permissions.has(mask) ||
+        !bot.permissions.has(mask)
+      ) {
+        return denied();
+      }
+      await role.setPermissions(mask, reason);
       return null;
     }
     case "webhook.create":
