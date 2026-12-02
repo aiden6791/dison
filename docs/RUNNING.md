@@ -33,7 +33,7 @@ pluginGrants:
 
 The example replies Pong! to !ping. The old onMessage return hook is replaced by Listener/Event registration. Use only trusted plugins. Live Discord testing remains pending.
 
-The CLI currently supports init, build, validate, start, stop, status, version, doctor and plugin list. The directory build bundles JavaScript dependencies and externalizes @dison/sdk. Other formats and hot plugin operations remain pending. No npm publication or automatic dependency installation.
+The CLI currently supports init, build, validate, start, stop, status, version, doctor and plugin list. The directory build bundles JavaScript dependencies and externalizes @dison/sdk. Archive format and hot plugin operations remain pending. No npm publication or automatic dependency installation.
 
 ## Consumer installation (after publication)
 
@@ -48,3 +48,22 @@ The packages are not yet published. The following commands specify the intended 
 | Start                 | `npm exec -- dison start`            | `pnpm exec dison start`           |
 
 Use a direct CLI dependency in both modes. The source workspace still uses pnpm. To test packed packages without publishing, build the runtime packages and run `pnpm test:consumer npm` and `pnpm test:consumer pnpm` on Linux with registry access.
+
+## Single-file plugins
+
+Copy `examples/HelloWorld.ts` into the operating directory's `plugins/` folder, or create a trusted .ts, .js or .mjs file with a leading DocBlock:
+
+```ts
+/**
+ * @name Simple
+ * @version 1.0.0
+ * @api 1
+ */
+import { PluginBase } from "@dison/sdk";
+
+export default class Main extends PluginBase {}
+```
+
+The loader compiles and bundles the script without modifying its source. It uses `cache/scripts/` for verified compiled output and the worker's canonical SDK mapping. Required dependencies must already be installed by the developer. No automatic installation occurs. Use `pnpm dison validate plugins/Simple.ts` in the source workspace to validate without executing. Set `pluginFormats: { directory: true, script: false }` in dison.yml to disable scripts. For the HelloWorldScript reply example, grant discord.message.reply under its exact plugin name.
+
+Archive loading and nonempty depend/softdepend declarations remain pending.

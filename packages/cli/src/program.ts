@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { lstat, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -10,6 +10,7 @@ import { startCore } from "./core/start.js";
 import { buildPlugin } from "./plugin/build.js";
 import { initPlugin } from "./plugin/init.js";
 import { validatePlugin } from "./plugin/manifest.js";
+import { compileScript, isScriptFile } from "./plugin/script.js";
 
 export function createProgram(): Command {
   const program = new Command();
@@ -92,9 +93,16 @@ export function createProgram(): Command {
   program
     .command("validate")
     .argument("[directory]", "compiled plugin", ".")
-    .description("Validate a compiled directory plugin")
+    .description("Validate a compiled directory or script plugin")
     .action(async (directory: string) => {
-      const manifest = await validatePlugin(resolve(root(), directory));
+      const path = resolve(root(), directory);
+      if ((await lstat(path)).isFile() && isScriptFile(path)) {
+        const { manifest } = await compileScript(path);
+        console.log(`${manifest.name} ${manifest.version}: valid script`);
+        return;
+      }
+
+      const manifest = await validatePlugin(path);
       console.log(`${manifest.name} ${manifest.version}: valid directory manifest`);
     });
 

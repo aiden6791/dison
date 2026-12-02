@@ -18,7 +18,13 @@
   "bin": {
     "dison": "./dist/main.js"
   },
-  "exports": "./dist/index.js",
+  "exports": {
+    ".": "./dist/index.js",
+    "./plugin": {
+      "types": "./dist/plugin/index.d.ts",
+      "default": "./dist/plugin/index.js"
+    }
+  },
   "devDependencies": {
     "@types/node": "22.15.30"
   },

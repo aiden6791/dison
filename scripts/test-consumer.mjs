@@ -199,6 +199,20 @@ try {
   await cp(join(project, "dist"), join(plugin, "dist"), { recursive: true });
   await cp(join(project, "plugin.yml"), join(plugin, "plugin.yml"));
 
+  await writeFile(
+    join(server, "plugins", "Single.ts"),
+    [
+      "/**",
+      " * @name Single",
+      " * @version 1.0.0",
+      " * @api 1",
+      " */",
+      'import { PluginBase } from "@dison/sdk";',
+      "export default class Main extends PluginBase { protected onEnable(): void {} }",
+      "",
+    ].join("\n"),
+  );
+
   core = spawn(manager, cliArgs("start", "--mock"), {
     cwd: server,
     stdio: "inherit",
@@ -212,6 +226,7 @@ try {
   const status = await waitForStatus(server);
   assert.equal(status.state, "initialized");
   assert.equal(status.plugins.Example, "enabled");
+  assert.equal(status.plugins.Single, "enabled");
   assert.equal(JSON.parse((await cli(server, "plugin", "list")).stdout).Example, "enabled");
   await cli(server, "stop");
   const exitCode = await Promise.race([coreClosed, delay(15000, null, { ref: false })]);

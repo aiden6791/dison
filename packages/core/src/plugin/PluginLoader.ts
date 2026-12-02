@@ -1,36 +1,38 @@
-import { readdir, readFile, realpath } from "node:fs/promises";
-import { resolve, relative, isAbsolute, extname } from "node:path";
+import { readdir, realpath } from "node:fs/promises";
+import { resolve } from "node:path";
 
-import { parse } from "yaml";
-import { z } from "zod";
+import { isScriptFile, validatePlugin } from "@dison/cli/plugin";
 
 import type { PluginManifest } from "./PluginManifest.js";
+import { loadScript } from "./ScriptLoader.js";
 
-const manifestSchema = z.object({
-  name: z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,63}$/),
-  version: z.string().regex(/^\d+\.\d+\.\d+$/),
-  api: z.literal("1"),
-  main: z.string().min(1),
-  depend: z.array(z.string()).max(0).optional(),
-  softdepend: z.array(z.string()).max(0).optional(),
-  permissions: z.array(z.literal("discord.message.reply")).max(1).optional(),
-});
+interface LoaderOptions {
+  readonly directory?: boolean;
+  readonly script?: boolean;
+  readonly cacheDirectory?: string;
+}
 
 export class PluginLoader {
-  public constructor(private readonly directory: string) {}
+  public constructor(
+    private readonly directory: string,
+    private readonly options: LoaderOptions = {},
+  ) {}
 
   public async discover(
     onError: (name: string, error: unknown) => Promise<void>,
   ): Promise<PluginManifest[]> {
     const manifests: PluginManifest[] = [];
+    const cache = this.options.cacheDirectory ?? resolve(this.directory, "../cache/scripts");
 
     for (const entry of await readdir(this.directory, { withFileTypes: true })) {
-      if (!entry.isDirectory()) {
-        continue;
-      }
+      const path = resolve(this.directory, entry.name);
 
       try {
-        manifests.push(await this.load(resolve(this.directory, entry.name)));
+        if (entry.isDirectory() && this.options.directory !== false) {
+          manifests.push(await this.load(path));
+        } else if (entry.isFile() && this.options.script !== false && isScriptFile(entry.name)) {
+          manifests.push(await loadScript(path, cache));
+        }
       } catch (error) {
         await onError(entry.name, error);
       }
@@ -58,31 +60,12 @@ export class PluginLoader {
 
   private async load(directory: string): Promise<PluginManifest> {
     const root = await realpath(directory);
-    const source = await readFile(resolve(root, "plugin.yml"), "utf8");
-    const manifest = manifestSchema.parse(parse(source, { maxAliasCount: 0 }));
-
-    if (isAbsolute(manifest.main)) {
-      throw new Error("Absolute entry point");
-    }
-
-    const entry = await realpath(resolve(root, manifest.main));
-    const location = relative(root, entry);
-
-    if (
-      !location ||
-      location === ".." ||
-      location.startsWith("../") ||
-      location.startsWith("..\\") ||
-      isAbsolute(location) ||
-      extname(entry) !== ".mjs"
-    ) {
-      throw new Error("Invalid compiled plugin entry point");
-    }
+    const manifest = await validatePlugin(root);
 
     return {
       name: manifest.name,
       version: manifest.version,
-      entry,
+      entry: await realpath(resolve(root, manifest.main)),
       permissions: manifest.permissions ?? [],
     };
   }

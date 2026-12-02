@@ -1,14 +1,18 @@
-import { readFile, realpath, stat } from "node:fs/promises";
+import { lstat, readFile, realpath, stat } from "node:fs/promises";
 import { extname, isAbsolute, relative, resolve } from "node:path";
 
 import { parse } from "yaml";
 import { z } from "zod";
 
+const MAX_MANIFEST_BYTES = 65536;
+
 const schema = z.object({
   name: z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,63}$/),
-  version: z.string().regex(/^\d+\.\d+\.\d+$/),
+  version: z.string().regex(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/),
   api: z.literal("1"),
   main: z.string().min(1),
+  author: z.string().max(256).optional(),
+  description: z.string().max(2048).optional(),
   depend: z.array(z.string()).max(0).optional(),
   softdepend: z.array(z.string()).max(0).optional(),
   permissions: z.array(z.literal("discord.message.reply")).max(1).optional(),
@@ -16,24 +20,37 @@ const schema = z.object({
 
 export type Manifest = z.infer<typeof schema>;
 
-export async function readManifest(root: string): Promise<Manifest> {
-  const file = resolve(root, "plugin.yml");
-
-  if ((await stat(file)).size > 65536) {
-    throw new Error("Manifest too large");
-  }
-
-  const manifest = schema.parse(parse(await readFile(file, "utf8"), { maxAliasCount: 0 }));
+export function parseManifest(input: unknown): Manifest {
+  const manifest = schema.parse(input);
 
   if (
     isAbsolute(manifest.main) ||
+    /^[A-Za-z]:/.test(manifest.main) ||
+    manifest.main.includes("\\") ||
+    manifest.main.includes("\0") ||
     extname(manifest.main) !== ".mjs" ||
-    manifest.main.split(/[\\/]/).includes("..")
+    manifest.main.split("/").some((part) => !part || part === "." || part === "..")
   ) {
     throw new Error("Invalid compiled entry point");
   }
 
   return manifest;
+}
+
+export async function readManifest(root: string): Promise<Manifest> {
+  const file = resolve(root, "plugin.yml");
+  const info = await lstat(file);
+
+  if (!info.isFile() || info.size > MAX_MANIFEST_BYTES) {
+    throw new Error("Manifest must be a regular file of at most 64 KiB");
+  }
+
+  const source = await readFile(file, "utf8");
+  if (Buffer.byteLength(source) > MAX_MANIFEST_BYTES) {
+    throw new Error("Manifest too large");
+  }
+
+  return parseManifest(parse(source, { maxAliasCount: 0 }));
 }
 
 export async function validatePlugin(root: string): Promise<Manifest> {
