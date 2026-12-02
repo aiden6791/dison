@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 import { RequestTracker, PROTOCOL_VERSION } from "@dison/protocol";
+import type { Json, Params } from "@dison/protocol";
 import type { PluginManifest } from "../plugin/PluginManifest.js";
 
 export class WorkerRuntime {
@@ -53,6 +54,14 @@ export class WorkerRuntime {
         this.child.kill("SIGKILL");
       }
     });
+  }
+
+  public getGeneration(): string {
+    return this.generation;
+  }
+
+  public async invoke(method: string, params: Params): Promise<Json> {
+    return this.requests.request(method, params);
   }
 
   public async load(): Promise<void> {

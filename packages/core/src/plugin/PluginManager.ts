@@ -1,3 +1,6 @@
+import type { Json } from "@dison/protocol";
+import type { ResourceOwner } from "../resource/ResourceRegistry.js";
+import { RuntimeServices } from "../runtime/RuntimeServices.js";
 import type { Logger } from "../logger/Logger.js";
 import { WorkerRuntime } from "../runtime/WorkerRuntime.js";
 import type { PluginManifest } from "./PluginManifest.js";
@@ -15,6 +18,7 @@ export class PluginManager {
   public constructor(
     private readonly logger: Logger,
     private readonly timeout: number,
+    public readonly services = new RuntimeServices(),
   ) {}
 
   public getStates(): ReadonlyMap<string, PluginState> {
@@ -31,6 +35,7 @@ export class PluginManager {
         const runtime = new WorkerRuntime(manifest, this.timeout, () => {
           if (record && record.state !== "disabled") {
             record.state = "failed";
+            this.services.revoke({ name: manifest.name, generation: record.runtime.getGeneration() });
           }
         });
 
@@ -67,11 +72,22 @@ export class PluginManager {
     }
   }
 
+  public async invoke(owner: ResourceOwner, handler: string, payload: Json): Promise<Json> {
+    const record = this.plugins.get(owner.name);
+
+    if (!record || record.state !== "enabled" || record.runtime.getGeneration() !== owner.generation) {
+      throw new Error("Plugin generation unavailable");
+    }
+
+    return record.runtime.invoke("plugin.invoke", { handler, payload });
+  }
+
   public async stop(): Promise<void> {
-    const records = Array.from(this.plugins.values()).reverse();
+    const records = Array.from(this.plugins.entries()).reverse();
 
     await Promise.allSettled(
-      records.map(async (record) => {
+      records.map(async ([name, record]) => {
+        this.services.revoke({ name, generation: record.runtime.getGeneration() });
         const graceful = record.state === "enabled";
         record.state = "disabled";
         await record.runtime.stop(graceful);

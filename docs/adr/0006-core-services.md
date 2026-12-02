@@ -1,0 +1,3 @@
+# ADR 0006 — Core service layer
+
+Add concrete resource ownership, event dispatch, command dispatch, one-shot scheduling, service lookup, capability grants, crash history and health snapshots. PluginManager owns the service collection and revokes registrations on exit and shutdown. Health snapshots are available from Server. These are internal building blocks, not yet a complete SDK integration: worker handler invocation and registration RPC, operator grants, Discord gateway, restart supervision and console remain incomplete. Do not expose these as supported plugin features until end-to-end tests pass.

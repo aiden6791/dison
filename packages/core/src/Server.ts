@@ -6,6 +6,7 @@ import type { CoreConfig } from "./config/ConfigManager.js";
 import { Logger } from "./logger/Logger.js";
 import { PluginLoader } from "./plugin/PluginLoader.js";
 import { PluginManager } from "./plugin/PluginManager.js";
+import { HealthMonitor } from "./diagnostics/HealthMonitor.js";
 import { InstanceLock } from "./runtime/InstanceLock.js";
 
 export type ServerState =
@@ -17,6 +18,7 @@ export type ServerState =
   | "failed";
 
 export class Server {
+  private readonly health = new HealthMonitor();
   private state: ServerState = "idle";
   private config?: CoreConfig;
   private plugins?: PluginManager;
@@ -44,6 +46,10 @@ export class Server {
 
   public getPluginStates(): ReadonlyMap<string, string> {
     return this.plugins?.getStates() ?? new Map();
+  }
+
+  public getHealth() {
+    return this.health.snapshot(this.state, this.getPluginStates());
   }
 
   public async start(): Promise<void> {
