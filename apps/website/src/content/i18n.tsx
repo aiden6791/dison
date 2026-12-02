@@ -527,9 +527,9 @@ function initialLocale(): Locale {
   return languages.find((language) => language === value) ?? "en";
 }
 
-const Context = createContext({
-  locale: "en" as Locale,
-  setLocale: (_locale: Locale): void => { throw new Error("Missing locale provider"); },
+const Context = createContext<{ locale: Locale; setLocale: (locale: Locale) => void; t: (key: string) => string }>({
+  locale: "en",
+  setLocale: (): void => { throw new Error("Missing locale provider"); },
   t: (key: string): string => key,
 });
 

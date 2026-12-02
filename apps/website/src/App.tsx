@@ -3,6 +3,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { Footer } from "./components/Footer.js";
 import { Header } from "./components/Header.js";
 import { LocaleProvider, useLocale } from "./content/i18n.js";
+import { ApiReference } from "./pages/ApiReference.js";
 import { Home } from "./pages/Home.js";
 
 function subscribe(callback: () => void): () => void {
@@ -17,18 +18,23 @@ function getHash(): string {
 function Layout() {
   const { t } = useLocale();
   const hash = useSyncExternalStore(subscribe, getHash, () => "");
+  const api = hash === "#api" || hash.startsWith("#api/");
   useEffect(() => {
+    if (api) {
+      window.scrollTo(0, 0);
+      return;
+    }
     const id = hash.slice(1);
     if (id) {
       document.getElementById(id)?.scrollIntoView();
     }
-  }, [hash]);
+  }, [hash, api]);
 
   return (
     <>
-      <a className="skip-link" href="#main">{t("Skip to content")}</a>
+      <a className="skip-link" href="#main" onClick={(event) => { if (api) { event.preventDefault(); document.getElementById("main")?.focus(); } }}>{t("Skip to content")}</a>
       <Header />
-      <Home />
+      {api ? <ApiReference section={hash.slice(5)} /> : <Home />}
       <Footer />
     </>
   );

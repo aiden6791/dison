@@ -14,3 +14,7 @@ pnpm website:preview
 One responsive content tree places installation before the expandable example on smaller screens. Platform controls select macOS/Linux or Windows commands. Documentation links resolve to repository guides.
 
 The build writes apps/website/dist. Static hosting can serve this folder without a Node backend. The Website workflow builds and exercises the production output in Chromium at desktop, tablet and mobile widths, including navigation, OS selection, copy and example tabs. Screenshots are retained as workflow artifacts. Deployment is not configured; no DNS, runtime credentials or administrative endpoints are exposed.
+
+## API reference and languages
+
+The hash route #api and #api/<entry-id> provides a searchable API reference built from curated SDK signatures. EN, JA, KO, RU and ES are supported via the language selector and ?lang= locale parameter. Code examples and identifiers remain in TypeScript; external GitHub guides are currently English. Internal runtime entry points are excluded. Update the reference when SDK contracts change. No external translation service is called.
