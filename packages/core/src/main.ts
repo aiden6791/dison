@@ -3,20 +3,43 @@ import { resolve } from "node:path";
 import { Server } from "./Server.js";
 
 async function main(): Promise<void> {
-  const server = new Server(resolve(process.cwd()), [
-    process.env.DISCORD_TOKEN ?? "",
-  ]);
+  if (!process.argv.includes("--mock")) {
+    throw new Error("Discord gateway is not implemented; use --mock");
+  }
 
-  await server.start();
+  const server = new Server(resolve(process.cwd()));
+  let shutdownRequested = false;
+  let finish: () => void = () => {};
 
-  // Foundation smoke entry point: no gateway or worker is started.
-  await server.stop();
+  const shutdown = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+
+  const requestShutdown = (): void => {
+    shutdownRequested = true;
+    finish();
+  };
+
+  process.once("SIGINT", requestShutdown);
+  process.once("SIGTERM", requestShutdown);
+
+  const keepAlive = setInterval(() => {}, 1000);
+
+  try {
+    await server.start();
+
+    if (!shutdownRequested) {
+      await shutdown;
+    }
+  } finally {
+    clearInterval(keepAlive);
+    process.removeListener("SIGINT", requestShutdown);
+    process.removeListener("SIGTERM", requestShutdown);
+    await server.stop();
+  }
 }
 
-main().catch(() => {
-  console.error(
-    "DISON initialization failed. Check configuration and runtime lock.",
-  );
-
+main().catch((error: unknown) => {
+  console.error(error instanceof Error ? error.message : "DISON failed");
   process.exitCode = 1;
 });

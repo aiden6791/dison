@@ -1,7 +1,11 @@
+import { resolve } from "node:path";
+
 import { bootstrap } from "./bootstrap/bootstrap.js";
 import { ConfigManager } from "./config/ConfigManager.js";
 import type { CoreConfig } from "./config/ConfigManager.js";
 import { Logger } from "./logger/Logger.js";
+import { PluginLoader } from "./plugin/PluginLoader.js";
+import { PluginManager } from "./plugin/PluginManager.js";
 import { InstanceLock } from "./runtime/InstanceLock.js";
 
 export type ServerState =
@@ -15,6 +19,7 @@ export type ServerState =
 export class Server {
   private state: ServerState = "idle";
   private config?: CoreConfig;
+  private plugins?: PluginManager;
 
   private readonly lock: InstanceLock;
   private readonly logger: Logger;
@@ -37,6 +42,10 @@ export class Server {
     return this.config ? structuredClone(this.config) : undefined;
   }
 
+  public getPluginStates(): ReadonlyMap<string, string> {
+    return this.plugins?.getStates() ?? new Map();
+  }
+
   public async start(): Promise<void> {
     if (this.state !== "idle" && this.state !== "stopped") {
       throw new Error("Invalid start state");
@@ -49,16 +58,27 @@ export class Server {
       await this.lock.acquire();
 
       this.config = await this.configManager.load();
+      this.plugins = new PluginManager(this.logger, this.config.requestTimeoutMs);
 
-      await this.logger.write(
-        "info",
-        "DISON Core initialized; Discord and plugin runtime not started",
-      );
+      const loader = new PluginLoader(resolve(this.root, "plugins"));
+      const manifests = await loader.discover(async (name) => {
+        await this.logger.write("error", `Plugin rejected: ${name}`);
+      });
 
+      await this.plugins.load(manifests);
+      // Mock mode: no Discord gateway or external credentials.
+      await this.plugins.enable();
+
+      await this.logger.write("info", "DISON runtime initialized (mock mode)");
       this.state = "initialized";
     } catch (error) {
       this.state = "failed";
-      await this.lock.release();
+
+      try {
+        await this.plugins?.stop();
+      } finally {
+        await this.lock.release();
+      }
 
       throw error;
     }
@@ -72,6 +92,7 @@ export class Server {
     this.state = "stopping";
 
     try {
+      await this.plugins?.stop();
       await this.logger.write("info", "DISON Core stopped");
     } finally {
       try {

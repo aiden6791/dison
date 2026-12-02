@@ -11,5 +11,9 @@
   "dependencies": {
     "@dison/protocol": "workspace:*",
     "@dison/cli": "workspace:*"
+  },
+  "exports": {
+    "types": "./dist/index.d.ts",
+    "default": "./dist/index.js"
   }
 }

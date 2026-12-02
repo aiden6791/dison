@@ -1,2 +1,1 @@
-// Foundation package boundary; no public API implemented yet.
-export {};
+export { PluginBase } from "./PluginBase.js";
