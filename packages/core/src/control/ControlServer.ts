@@ -130,13 +130,11 @@ export class ControlServer {
         },
         () => {
           if (!response.destroyed) {
-            response
-              .writeHead(409)
-              .end(
-                JSON.stringify({
-                  error: "Plugin management rejected or failed; check status and logs",
-                }),
-              );
+            response.writeHead(409).end(
+              JSON.stringify({
+                error: "Plugin management rejected or failed; check status and logs",
+              }),
+            );
           }
         },
       );

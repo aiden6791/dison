@@ -690,13 +690,18 @@ export class PluginManager {
   }
 
   private async handleRequest(record: PluginRecord, request: Request): Promise<Json> {
-    if (request.method === "plugin.log" || request.method.startsWith("plugin.data.") || request.method.startsWith("plugin.storage.")) {
+    if (
+      request.method === "plugin.log" ||
+      request.method.startsWith("plugin.data.") ||
+      request.method.startsWith("plugin.storage.")
+    ) {
       return this.handleLocalRequest(record, request);
     }
     const resource =
       request.method === "resource.get" ||
       request.method === "channel.send" ||
-      request.method === "message.fetch" || isMutationMethod(request.method);
+      request.method === "message.fetch" ||
+      isMutationMethod(request.method);
     const modalRequest = request.method === "interaction.modal";
     const serviceRequest = request.method === "service.call";
     if (
@@ -728,8 +733,9 @@ export class PluginManager {
       scope.resourceCount += 1;
       return this.queueScoped(record, scope, () => this.callService(record, request));
     }
-    const permission =
-      isMutationMethod(request.method) ? mutationCapabilities[request.method] : request.method === "resource.get"
+    const permission = isMutationMethod(request.method)
+      ? mutationCapabilities[request.method]
+      : request.method === "resource.get"
         ? "discord.resource.read"
         : request.method === "channel.send"
           ? "discord.channel.send"

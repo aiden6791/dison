@@ -25,7 +25,11 @@ export class PluginData {
   }
 
   public async getNested(path: string, fallback: Json = null): Promise<Json> {
-    return this.invoke("plugin.data.nestedGet", { namespace: this.namespace, key: path, value: fallback });
+    return this.invoke("plugin.data.nestedGet", {
+      namespace: this.namespace,
+      key: path,
+      value: fallback,
+    });
   }
 
   public async setNested(path: string, value: Json): Promise<void> {

@@ -13,14 +13,21 @@ function denied(): never {
 }
 
 function roleAllowed(guild: Guild, actor: GuildMember, bot: GuildMember, role: Role): boolean {
-  return role.id !== guild.id && !role.managed &&
+  return (
+    role.id !== guild.id &&
+    !role.managed &&
     bot.roles.highest.comparePositionTo(role) > 0 &&
     (actor.id === guild.ownerId || actor.roles.highest.comparePositionTo(role) > 0) &&
     actor.permissions.has(role.permissions.bitfield) &&
-    bot.permissions.has(role.permissions.bitfield);
+    bot.permissions.has(role.permissions.bitfield)
+  );
 }
 
-export async function executeMutation(guild: Guild | undefined, userId: string, operation: MutationOperation): Promise<Json> {
+export async function executeMutation(
+  guild: Guild | undefined,
+  userId: string,
+  operation: MutationOperation,
+): Promise<Json> {
   const actor = guild?.members.cache.get(userId);
   const bot = guild?.members.me;
   if (!guild || !actor || !bot || actor.user.bot) {
@@ -34,17 +41,25 @@ export async function executeMutation(guild: Guild | undefined, userId: string, 
   const channelId = "channelId" in operation ? operation.channelId : operation.id;
   const channel = guild.channels.cache.get(channelId);
   const requireChannel = (permission: bigint): void => {
-    if (!channel ||
-        !channel.permissionsFor(actor)?.has([PermissionFlagsBits.ViewChannel, permission]) ||
-        !channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel, permission])) {
+    if (
+      !channel ||
+      !channel.permissionsFor(actor)?.has([PermissionFlagsBits.ViewChannel, permission]) ||
+      !channel.permissionsFor(bot)?.has([PermissionFlagsBits.ViewChannel, permission])
+    ) {
       denied();
     }
   };
   const target = guild.members.cache.get(operation.id);
   const memberAllowed = (): GuildMember => {
-    if (!target || target.id === actor.id || target.id === bot.id || target.id === guild.ownerId ||
-        bot.roles.highest.comparePositionTo(target.roles.highest) <= 0 ||
-        (actor.id !== guild.ownerId && actor.roles.highest.comparePositionTo(target.roles.highest) <= 0)) {
+    if (
+      !target ||
+      target.id === actor.id ||
+      target.id === bot.id ||
+      target.id === guild.ownerId ||
+      bot.roles.highest.comparePositionTo(target.roles.highest) <= 0 ||
+      (actor.id !== guild.ownerId &&
+        actor.roles.highest.comparePositionTo(target.roles.highest) <= 0)
+    ) {
       return denied();
     }
     return target;
@@ -54,10 +69,17 @@ export async function executeMutation(guild: Guild | undefined, userId: string, 
     case "message.edit":
     case "message.delete": {
       requireChannel(PermissionFlagsBits.ManageMessages);
-      if (!channel || (channel.type !== ChannelType.GuildText && channel.type !== ChannelType.GuildAnnouncement)) {
+      if (
+        !channel ||
+        (channel.type !== ChannelType.GuildText && channel.type !== ChannelType.GuildAnnouncement)
+      ) {
         return denied();
       }
-      const message = await channel.messages.fetch({ message: operation.id, cache: false, force: true });
+      const message = await channel.messages.fetch({
+        message: operation.id,
+        cache: false,
+        force: true,
+      });
       if (operation.method === "message.edit") {
         if (message.author.id !== bot.id || !message.editable) {
           return denied();
@@ -86,7 +108,10 @@ export async function executeMutation(guild: Guild | undefined, userId: string, 
     case "channel.rename":
     case "channel.delete": {
       requireChannel(PermissionFlagsBits.ManageChannels);
-      if (!channel || (channel.type !== ChannelType.GuildText && channel.type !== ChannelType.GuildVoice)) {
+      if (
+        !channel ||
+        (channel.type !== ChannelType.GuildText && channel.type !== ChannelType.GuildVoice)
+      ) {
         return denied();
       }
       if (operation.method === "channel.rename") {
@@ -153,7 +178,10 @@ export async function executeMutation(guild: Guild | undefined, userId: string, 
     case "webhook.create":
     case "webhook.delete": {
       requireChannel(PermissionFlagsBits.ManageWebhooks);
-      if (!channel || (channel.type !== ChannelType.GuildText && channel.type !== ChannelType.GuildAnnouncement)) {
+      if (
+        !channel ||
+        (channel.type !== ChannelType.GuildText && channel.type !== ChannelType.GuildAnnouncement)
+      ) {
         return denied();
       }
       if (operation.method === "webhook.create") {

@@ -6,7 +6,17 @@ import { ErrorCode, RpcError } from "@dison/protocol";
 import type { Json, Params } from "@dison/protocol";
 
 const MAX_BYTES = 262144;
-const methods = ["get", "set", "delete", "default", "has", "all", "nestedGet", "nestedSet", "nestedDelete"].map((method) => "plugin.data." + method);
+const methods = [
+  "get",
+  "set",
+  "delete",
+  "default",
+  "has",
+  "all",
+  "nestedGet",
+  "nestedSet",
+  "nestedDelete",
+].map((method) => "plugin.data." + method);
 
 function isObject(value: Json | undefined): value is Record<string, Json> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -30,7 +40,12 @@ export class PluginDataStore {
     ) {
       throw new RpcError(ErrorCode.InvalidParams, "Invalid plugin data operation");
     }
-    const writes = ["plugin.data.set", "plugin.data.default", "plugin.data.nestedGet", "plugin.data.nestedSet"].includes(method);
+    const writes = [
+      "plugin.data.set",
+      "plugin.data.default",
+      "plugin.data.nestedGet",
+      "plugin.data.nestedSet",
+    ].includes(method);
     if (
       Object.keys(params).length !== (all ? 1 : writes ? 3 : 2) ||
       (writes && !Object.hasOwn(params, "value"))
@@ -77,7 +92,10 @@ export class PluginDataStore {
         }
         if (method.startsWith("plugin.data.nested")) {
           const parts = key.split(".");
-          if (parts.length > 16 || parts.some((part) => !part || ["__proto__", "constructor", "prototype"].includes(part))) {
+          if (
+            parts.length > 16 ||
+            parts.some((part) => !part || ["__proto__", "constructor", "prototype"].includes(part))
+          ) {
             throw new RpcError(ErrorCode.InvalidParams, "Invalid nested key");
           }
           let current = stored;
@@ -99,7 +117,7 @@ export class PluginDataStore {
           }
           const leaf = parts[parts.length - 1]!;
           if (method === "plugin.data.nestedGet") {
-            return Object.hasOwn(current, leaf) ? current[leaf] ?? null : params.value ?? null;
+            return Object.hasOwn(current, leaf) ? (current[leaf] ?? null) : (params.value ?? null);
           }
           if (method === "plugin.data.nestedSet") {
             current[leaf] = params.value ?? null;

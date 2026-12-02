@@ -17,24 +17,56 @@ const userId = "33333333333333333";
 const target = "44444444444444444";
 
 test("mutation payloads reject unknown fields and malformed IDs", async () => {
-  assert.deepEqual(parseResourceOperation("channel.create", { id: guildId, scope: "x", name: "test", channelType: "text" }), {
-    method: "channel.create", id: guildId, name: "test", channelType: "text",
-  });
-  assert.throws(() => parseResourceOperation("role.create", { id: guildId, scope: "x", name: "admin", permissions: "8" }));
+  assert.deepEqual(
+    parseResourceOperation("channel.create", {
+      id: guildId,
+      scope: "x",
+      name: "test",
+      channelType: "text",
+    }),
+    {
+      method: "channel.create",
+      id: guildId,
+      name: "test",
+      channelType: "text",
+    },
+  );
+  assert.throws(() =>
+    parseResourceOperation("role.create", {
+      id: guildId,
+      scope: "x",
+      name: "admin",
+      permissions: "8",
+    }),
+  );
   assert.throws(() => parseResourceOperation("member.ban", { id: "bad", scope: "x" }));
-  assert.throws(() => parseResourceOperation("webhook.delete", { id: target, scope: "x", channelId, token: "bad" }));
+  assert.throws(() =>
+    parseResourceOperation("webhook.delete", { id: target, scope: "x", channelId, token: "bad" }),
+  );
   await assert.rejects(executeMutation(undefined, userId, { method: "member.ban", id: target }));
   const guild = {
-    members: { cache: new Map([[userId, { user: { bot: false }, permissions: { has: () => false } }]]), me: { permissions: { has: () => true } } },
+    members: {
+      cache: new Map([[userId, { user: { bot: false }, permissions: { has: () => false } }]]),
+      me: { permissions: { has: () => true } },
+    },
     channels: { cache: new Map() },
   };
-  await assert.rejects(executeMutation(guild, userId, { method: "channel.create", id: guildId, name: "test", channelType: "text" }));
+  await assert.rejects(
+    executeMutation(guild, userId, {
+      method: "channel.create",
+      id: guildId,
+      name: "test",
+      channelType: "text",
+    }),
+  );
 });
 
 test("management operations are scoped and granted across real worker IPC", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "dison-mutations-"));
   await bootstrap(root);
-  const manager = new PluginManager(new Logger(root), 5000, { Manage: ["discord.channel.manage", "discord.interaction.reply"] });
+  const manager = new PluginManager(new Logger(root), 5000, {
+    Manage: ["discord.channel.manage", "discord.interaction.reply"],
+  });
   t.after(async () => {
     await manager.stop();
     await rm(root, { recursive: true, force: true });
@@ -47,16 +79,43 @@ test("management operations are scoped and granted across real worker IPC", asyn
       return operation.method === "channel.create" ? channelId : null;
     },
   });
-  await writeFile(join(root, "plugins", "Manage.ts"), [
-    "/**", " * @name Manage", " * @version 1.0.0", " * @api 1",
-    " * @permission discord.channel.manage", " * @permission discord.member.manage",
-    " * @permission discord.interaction.reply", " */",
-    'import { Dison, PluginBase, Command } from "@dison/sdk";',
-    'class Manage extends Command { async execute(ctx) { const api = Dison.getDiscord(); const channel = await api.channels.create(ctx.getGuildId(), "test"); await api.channels.rename(channel, "new"); let denied = false; try { await api.members.ban(ctx.getUserId()); } catch { denied = true; } await ctx.reply(denied ? "denied" : "bad"); } }',
-    'export default class Main extends PluginBase { onEnable() { this.getCommandManager().register(new Manage("manage", "Manage")); } }',
-  ].join("\n"));
-  await manager.load(await new PluginLoader(join(root, "plugins")).discover(async (_, error) => { throw error; }));
+  await writeFile(
+    join(root, "plugins", "Manage.ts"),
+    [
+      "/**",
+      " * @name Manage",
+      " * @version 1.0.0",
+      " * @api 1",
+      " * @permission discord.channel.manage",
+      " * @permission discord.member.manage",
+      " * @permission discord.interaction.reply",
+      " */",
+      'import { Dison, PluginBase, Command } from "@dison/sdk";',
+      'class Manage extends Command { async execute(ctx) { const api = Dison.getDiscord(); const channel = await api.channels.create(ctx.getGuildId(), "test"); await api.channels.rename(channel, "new"); let denied = false; try { await api.members.ban(ctx.getUserId()); } catch { denied = true; } await ctx.reply(denied ? "denied" : "bad"); } }',
+      'export default class Main extends PluginBase { onEnable() { this.getCommandManager().register(new Manage("manage", "Manage")); } }',
+    ].join("\n"),
+  );
+  await manager.load(
+    await new PluginLoader(join(root, "plugins")).discover(async (_, error) => {
+      throw error;
+    }),
+  );
   await manager.enable();
-  assert.deepEqual(await manager.dispatchInteraction({ kind: "slash", name: "manage", guildId, channelId, userId, args: [], values: [], fields: {} }), ["denied"]);
-  assert.deepEqual(calls.map((call) => call.method), ["channel.create", "channel.rename"]);
+  assert.deepEqual(
+    await manager.dispatchInteraction({
+      kind: "slash",
+      name: "manage",
+      guildId,
+      channelId,
+      userId,
+      args: [],
+      values: [],
+      fields: {},
+    }),
+    ["denied"],
+  );
+  assert.deepEqual(
+    calls.map((call) => call.method),
+    ["channel.create", "channel.rename"],
+  );
 });
