@@ -1,7 +1,7 @@
 import { register } from "node:module";
 import { pathToFileURL } from "node:url";
 
-import { ActionContext, Message, MessageCreateEvent, PluginBase } from "@dison/sdk";
+import { ActionContext, Message, MessageCreateEvent, PluginBase, runWithContext } from "@dison/sdk";
 import {
   ErrorCode,
   RequestTracker,
@@ -134,13 +134,18 @@ process.on("message", async (input: unknown) => {
               authorId: snapshot.authorId,
               authorBot: snapshot.authorBot,
               content: snapshot.content,
+              guildId: typeof snapshot.guildId === "string" ? snapshot.guildId : null,
+              authorUsername: typeof snapshot.authorUsername === "string" ? snapshot.authorUsername : undefined,
             },
             async (content) => {
               await requests.request("message.reply", { scope, content });
             },
           );
 
-          await plugin.getEventManager().dispatch(new MessageCreateEvent(message));
+          const events = plugin.getEventManager();
+          await runWithContext((method, params) => requests.request(method, { ...params, scope }), () =>
+            events.dispatch(new MessageCreateEvent(message)),
+          );
           break;
         }
 
@@ -156,7 +161,10 @@ process.on("message", async (input: unknown) => {
               { scope, content },
             );
           });
-          await plugin.getCommandManager().dispatch(context);
+          const actions = plugin.getCommandManager();
+          await runWithContext((method, params) => requests.request(method, { ...params, scope }), () =>
+            actions.dispatch(context),
+          );
           break;
         }
 

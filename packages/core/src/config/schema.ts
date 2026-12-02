@@ -36,7 +36,7 @@ export const configSchema = z
     restartWindowMs: z.number().int().positive(),
     logRetentionDays: z.number().int().positive(),
     pluginGrants: z
-      .record(z.array(z.enum(["discord.message.reply", "discord.interaction.reply"])).max(2))
+      .record(z.array(z.enum(["discord.message.reply", "discord.interaction.reply", "discord.resource.read", "discord.channel.send"])).max(4))
       .default({}),
     commandGuildId: z
       .string()

@@ -1,9 +1,12 @@
-import type { ActionSnapshot } from "@dison/protocol";
+import type { ActionSnapshot, ReplyPayload } from "@dison/protocol";
+
+import { normalizeMessage } from "../message/MessageBuilder.js";
+import type { MessageInput } from "../message/MessageBuilder.js";
 
 export class ActionContext {
   public constructor(
     private readonly snapshot: ActionSnapshot,
-    private readonly sendReply: (content: string) => Promise<void>,
+    private readonly sendReply: (content: ReplyPayload) => Promise<void>,
   ) {}
 
   public getKind(): ActionSnapshot["kind"] {
@@ -38,10 +41,7 @@ export class ActionContext {
     return Object.hasOwn(this.snapshot.fields, id) ? (this.snapshot.fields[id] ?? null) : null;
   }
 
-  public async reply(content: string): Promise<void> {
-    if (typeof content !== "string" || !content.trim() || content.length > 2000) {
-      throw new Error("Invalid action reply");
-    }
-    await this.sendReply(content);
+  public async reply(content: MessageInput): Promise<void> {
+    await this.sendReply(normalizeMessage(content));
   }
 }

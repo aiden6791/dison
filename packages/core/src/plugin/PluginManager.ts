@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
 
-import { ErrorCode, RpcError, parseActionSnapshot } from "@dison/protocol";
-import type { ActionDefinition, ActionKind, ActionSnapshot, Json, Request } from "@dison/protocol";
+import { ErrorCode, RpcError, parseActionSnapshot, parseReply, parseResourceOperation } from "@dison/protocol";
+import type { ActionDefinition, ActionKind, ActionSnapshot, Json, Request, ReplyPayload } from "@dison/protocol";
 
+import type { ResourceContext, ResourceGateway } from "../discord/ResourceGateway.js";
 import type { Logger } from "../logger/Logger.js";
 import { CrashHistory } from "../recovery/CrashHistory.js";
 import type { ResourceOwner } from "../resource/ResourceRegistry.js";
@@ -22,9 +23,11 @@ type PluginState =
 
 interface ReplyScope {
   readonly id: string;
-  readonly send: (content: string) => Promise<void>;
+  readonly send: (content: ReplyPayload) => Promise<void>;
   readonly method: "message.reply" | "interaction.reply";
   count: number;
+  resourceCount: number;
+  readonly context: ResourceContext;
   tail: Promise<void>;
   accepting: boolean;
 }
@@ -42,6 +45,8 @@ interface IncomingMessage {
   channelId: string;
   authorId: string;
   authorBot?: boolean;
+  authorUsername?: string;
+  guildId?: string | null;
   content: string;
 }
 
@@ -61,6 +66,11 @@ export class PluginManager {
   private stopping = false;
   private shutdownTask?: Promise<void>;
   private ready = false;
+  private gateway?: ResourceGateway;
+
+  public setResourceGateway(gateway: ResourceGateway): void {
+    this.gateway = gateway;
+  }
 
   public constructor(
     private readonly logger: Logger,
@@ -289,7 +299,8 @@ export class PluginManager {
     method: "plugin.message" | "plugin.action",
     payload: Json,
     replyMethod: ReplyScope["method"],
-    deliver: (content: string) => Promise<void>,
+    context: ResourceContext,
+    deliver: (content: ReplyPayload) => Promise<void>,
   ): Promise<void> {
     const record = this.plugins.get(owner.name.toLowerCase());
     if (
@@ -304,6 +315,8 @@ export class PluginManager {
     const scope: ReplyScope = {
       id: randomUUID(),
       count: 0,
+      resourceCount: 0,
+      context,
       method: replyMethod,
       send: deliver,
       tail: Promise.resolve(),
@@ -333,13 +346,13 @@ export class PluginManager {
   }
 
   private async dispatch(
-    execute: (deliver: (content: string) => Promise<void>) => Promise<void>,
-    deliver?: (content: string) => Promise<void>,
-  ): Promise<string[]> {
+    execute: (deliver: (content: ReplyPayload) => Promise<void>) => Promise<void>,
+    deliver?: (content: ReplyPayload) => Promise<void>,
+  ): Promise<ReplyPayload[]> {
     if (this.stopping || this.activeDispatch || this.maintenance) {
       throw new RpcError(ErrorCode.Overloaded, "Dispatcher busy");
     }
-    const replies: string[] = [];
+    const replies: ReplyPayload[] = [];
     const dispatch = execute(async (content) => {
       await deliver?.(content);
       replies.push(content);
@@ -355,12 +368,12 @@ export class PluginManager {
 
   public async dispatchMessage(
     message: IncomingMessage,
-    deliver?: (content: string) => Promise<void>,
-  ): Promise<string[]> {
+    deliver?: (content: ReplyPayload) => Promise<void>,
+  ): Promise<ReplyPayload[]> {
     const payload = { ...message, authorBot: message.authorBot ?? false };
     return this.dispatch(async (send) => {
       await this.services.events.dispatch("messageCreate", payload, (owner) =>
-        this.invokeScoped(owner, "plugin.message", payload, "message.reply", send),
+        this.invokeScoped(owner, "plugin.message", payload, "message.reply", { guildId: payload.guildId ?? null, userId: payload.authorId }, send),
       );
       if (!payload.authorBot && payload.content.startsWith("!")) {
         const [name, ...args] = payload.content.slice(1).trim().split(/\s+/);
@@ -371,12 +384,12 @@ export class PluginManager {
             name,
             userId: payload.authorId,
             channelId: payload.channelId,
-            guildId: null,
+            guildId: payload.guildId ?? null,
             args,
             values: [],
             fields: {},
           });
-          await this.invokeScoped(command.owner, "plugin.action", action, "message.reply", send);
+          await this.invokeScoped(command.owner, "plugin.action", action, "message.reply", { guildId: action.guildId, userId: action.userId }, send);
         }
       }
     }, deliver);
@@ -384,8 +397,8 @@ export class PluginManager {
 
   public async dispatchInteraction(
     input: ActionSnapshot,
-    deliver?: (content: string) => Promise<void>,
-  ): Promise<string[]> {
+    deliver?: (content: ReplyPayload) => Promise<void>,
+  ): Promise<ReplyPayload[]> {
     const action = parseActionSnapshot(input);
     if (action.kind === "message") {
       throw new Error("Expected interaction");
@@ -398,7 +411,7 @@ export class PluginManager {
       throw new Error("Unknown interaction");
     }
     return this.dispatch(
-      (send) => this.invokeScoped(entry.owner, "plugin.action", action, "interaction.reply", send),
+      (send) => this.invokeScoped(entry.owner, "plugin.action", action, "interaction.reply", { guildId: action.guildId, userId: action.userId }, send),
       deliver,
     );
   }
@@ -444,49 +457,68 @@ export class PluginManager {
   }
 
   private async handleRequest(record: PluginRecord, request: Request): Promise<Json> {
-    if (request.method !== "message.reply" && request.method !== "interaction.reply") {
+    const resource = request.method === "resource.get" || request.method === "channel.send";
+    if (!resource && request.method !== "message.reply" && request.method !== "interaction.reply") {
       throw new RpcError(ErrorCode.MethodNotFound, "Unsupported method");
     }
     const scope = record.reply;
-    const { content } = request.params;
     if (
-      record.state !== "enabled" ||
-      !record.owner ||
-      !scope ||
-      !scope.accepting ||
-      request.params.scope !== scope.id ||
-      request.method !== scope.method ||
+      record.state !== "enabled" || !record.owner || !scope || !scope.accepting ||
+      request.params.scope !== scope.id || (!resource && request.method !== scope.method) ||
       !this.dependenciesReady(record)
     ) {
-      throw new RpcError(ErrorCode.Unavailable, "Message scope expired");
+      throw new RpcError(ErrorCode.Unavailable, "Invocation scope expired");
     }
+    const permission = request.method === "resource.get" ? "discord.resource.read"
+      : request.method === "channel.send" ? "discord.channel.send" : "discord." + scope.method;
     try {
-      this.capabilities.require(record.owner.generation, "discord." + scope.method);
+      this.capabilities.require(record.owner.generation, permission);
     } catch {
-      throw new RpcError(ErrorCode.PermissionDenied, "Reply capability not granted");
+      throw new RpcError(ErrorCode.PermissionDenied, "Capability not granted");
     }
-    if (
-      typeof content !== "string" ||
-      !content.trim() ||
-      content.length > 2000 ||
-      Object.keys(request.params).length !== 2 ||
-      scope.count >= 8
-    ) {
+    if (resource) {
+      const gateway = this.gateway;
+      if (!gateway) {
+        throw new RpcError(ErrorCode.Unavailable, "No Discord resource gateway");
+      }
+      if (scope.resourceCount >= 16) {
+        throw new RpcError(ErrorCode.Overloaded, "Resource operation limit");
+      }
+      let operation;
+      try {
+        operation = parseResourceOperation(request.method, request.params);
+      } catch {
+        throw new RpcError(ErrorCode.InvalidParams, "Invalid resource operation");
+      }
+      scope.resourceCount += 1;
+      return this.queueScoped(record, scope, () => gateway.execute(operation, scope.context));
+    }
+    if (Object.keys(request.params).length !== 2 || scope.count >= 8) {
       throw new RpcError(ErrorCode.InvalidParams, "Invalid reply or reply limit");
     }
+    let content: ReplyPayload;
+    try {
+      content = parseReply(request.params.content);
+    } catch {
+      throw new RpcError(ErrorCode.InvalidParams, "Invalid reply payload");
+    }
     scope.count += 1;
-    // Serialize replies within one invocation, including parallel SDK calls.
+    await this.queueScoped(record, scope, () => scope.send(content));
+    return null;
+  }
+
+  private async queueScoped<T>(record: PluginRecord, scope: ReplyScope, execute: () => Promise<T>): Promise<T> {
     const delivery = scope.tail.then(async () => {
       if (record.reply !== scope || record.state !== "enabled") {
-        throw new RpcError(ErrorCode.Unavailable, "Reply scope revoked");
+        throw new RpcError(ErrorCode.Unavailable, "Invocation scope revoked");
       }
       let timer: ReturnType<typeof setTimeout> | undefined;
       try {
-        await Promise.race([
-          scope.send(content),
+        return await Promise.race([
+          execute(),
           new Promise<never>((_, reject) => {
             timer = setTimeout(
-              () => reject(new RpcError(ErrorCode.Timeout, "Reply timed out")),
+              () => reject(new RpcError(ErrorCode.Timeout, "Operation timed out")),
               this.timeout,
             );
           }),
@@ -495,9 +527,8 @@ export class PluginManager {
         clearTimeout(timer);
       }
     });
-    scope.tail = delivery.catch(() => {});
-    await delivery;
-    return null;
+    scope.tail = delivery.then(() => {}, () => {});
+    return delivery;
   }
 
   private revoke(record: PluginRecord): void {

@@ -1,0 +1,58 @@
+import { ChannelType, PermissionFlagsBits } from "discord.js";
+import type { Client } from "discord.js";
+
+import { ErrorCode, RpcError } from "@dison/protocol";
+import type { Json, ReplyPayload, ResourceOperation } from "@dison/protocol";
+
+export type ResourceContext = { guildId: string | null; userId: string };
+
+export interface ResourceGateway {
+  execute(operation: ResourceOperation, context: ResourceContext): Promise<Json>;
+}
+
+export function replyOptions(payload: ReplyPayload) {
+  return {
+    ...(typeof payload === "string" ? { content: payload } : payload),
+    allowedMentions: { parse: [] as never[], repliedUser: false },
+  };
+}
+
+export class DiscordResourceGateway implements ResourceGateway {
+  public constructor(private readonly client: Client) {}
+
+  public async execute(operation: ResourceOperation, context: ResourceContext): Promise<Json> {
+    if (!this.client.isReady()) {
+      throw new RpcError(ErrorCode.Unavailable, "Discord gateway unavailable");
+    }
+    const guild = context.guildId ? this.client.guilds.cache.get(context.guildId) : undefined;
+    if (operation.method === "channel.send") {
+      const channel = guild?.channels.cache.get(operation.id);
+      if (!channel || (channel.type !== ChannelType.GuildText && channel.type !== ChannelType.GuildAnnouncement) ||
+          !guild?.members.me || !channel.permissionsFor(guild.members.me)?.has([
+            PermissionFlagsBits.ViewChannel,
+            PermissionFlagsBits.SendMessages,
+          ])) {
+        throw new RpcError(ErrorCode.PermissionDenied, "Channel unavailable or not writable");
+      }
+      const message = await channel.send(replyOptions(operation.content));
+      return message.id;
+    }
+    if (operation.kind === "guild") {
+      return guild && guild.id === operation.id ? { kind: "guild", id: guild.id, name: guild.name } : null;
+    }
+    if (operation.kind === "user") {
+      const user = operation.id === context.userId
+        ? this.client.users.cache.get(operation.id)
+        : guild?.members.cache.get(operation.id)?.user;
+      return user ? { kind: "user", id: user.id, username: user.username, bot: user.bot } : null;
+    }
+    const channel = guild?.channels.cache.get(operation.id);
+    if (!channel || !guild?.members.me ||
+        !channel.permissionsFor(guild.members.me)?.has(PermissionFlagsBits.ViewChannel)) {
+      return null;
+    }
+    const channelType = channel.type === ChannelType.GuildText || channel.type === ChannelType.GuildAnnouncement
+      ? "text" : channel.isVoiceBased() ? "voice" : "other";
+    return { kind: "channel", id: channel.id, guildId: channel.guildId, name: channel.name, channelType };
+  }
+}

@@ -5,6 +5,7 @@ import type { ActionSnapshot } from "@dison/protocol";
 
 import type { Logger } from "../logger/Logger.js";
 import type { PluginManager } from "../plugin/PluginManager.js";
+import { DiscordResourceGateway, replyOptions } from "./ResourceGateway.js";
 
 export class Bot {
   private readonly client: Client;
@@ -29,6 +30,8 @@ export class Bot {
         return value;
       }),
     });
+
+    this.plugins.setResourceGateway(new DiscordResourceGateway(this.client));
 
     this.client.on(Events.MessageCreate, (message) => {
       if (!this.active || message.author.bot) {
@@ -87,6 +90,7 @@ export class Bot {
 
   public replacePlugins(plugins: PluginManager): void {
     this.plugins = plugins;
+    plugins.setResourceGateway(new DiscordResourceGateway(this.client));
   }
 
   public async syncCommands(guildId?: string): Promise<void> {
@@ -151,11 +155,11 @@ export class Bot {
         throw new Error("Gateway suspended");
       }
       await plugins.dispatchInteraction(action, async (content) => {
-        const allowedMentions = { parse: [] as never[] };
+        const options = replyOptions(content);
         if (replied) {
-          await interaction.followUp({ content, allowedMentions, flags: MessageFlags.Ephemeral });
+          await interaction.followUp({ ...options, flags: MessageFlags.Ephemeral });
         } else {
-          await interaction.editReply({ content, allowedMentions });
+          await interaction.editReply(options);
           replied = true;
         }
       });
@@ -197,6 +201,8 @@ export class Bot {
               channelId: message.channelId,
               authorId: message.author.id,
               authorBot: message.author.bot,
+              authorUsername: message.author.username,
+              guildId: message.guildId,
               content: message.content,
             },
             async (content) => {
@@ -204,7 +210,7 @@ export class Bot {
                 throw new Error("Gateway stopping");
               }
 
-              await message.reply({ content, allowedMentions: { parse: [], repliedUser: false } });
+              await message.reply(replyOptions(content));
             },
           );
         } catch {
