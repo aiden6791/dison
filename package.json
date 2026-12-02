@@ -12,7 +12,8 @@
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
     "test": "vitest run && node --test tests/*.contract.mjs",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "dison": "node packages/cli/dist/main.js"
   },
   "devDependencies": {
     "typescript": "5.8.3",

@@ -9,6 +9,17 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@dison/protocol": "workspace:*"
+    "@dison/protocol": "workspace:*",
+    "commander": "13.1.0",
+    "esbuild": "0.25.5",
+    "yaml": "2.8.2",
+    "zod": "3.25.76"
+  },
+  "bin": {
+    "dison": "./dist/main.js"
+  },
+  "exports": "./dist/index.js",
+  "devDependencies": {
+    "@types/node": "22.15.30"
   }
 }

@@ -1,0 +1,75 @@
+import assert from "node:assert/strict";
+import { execFile, spawn } from "node:child_process";
+import { mkdtemp, readFile, rename, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import { test } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
+
+const execute = promisify(execFile);
+const cli = fileURLToPath(new URL("../packages/cli/dist/main.js", import.meta.url));
+
+function run(root, ...args) {
+  return execute(process.execPath, [cli, "--root", root, ...args], { timeout: 15000 });
+}
+
+async function waitForStatus(root, child) {
+  const deadline = Date.now() + 15000;
+
+  while (Date.now() < deadline) {
+    if (child.exitCode !== null) {
+      throw new Error("Core exited before readiness");
+    }
+
+    try {
+      return JSON.parse((await run(root, "status")).stdout);
+    } catch {
+      await delay(100);
+    }
+  }
+
+  throw new Error("Core readiness timeout");
+}
+
+test("CLI scaffolds and builds a plugin, controls Core and stops it", { timeout: 45000 }, async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "dison-cli-"));
+  let child;
+  let exited;
+
+  t.after(async () => {
+    if (child && child.exitCode === null && child.signalCode === null) {
+      child.kill("SIGTERM");
+      await exited;
+    }
+
+    await rm(root, { recursive: true, force: true });
+  });
+
+  await run(root, "init");
+  await run(root, "init", "Example");
+  await assert.rejects(run(root, "init", "Example"));
+  await run(root, "build", "Example");
+  assert.match((await run(root, "validate", "Example")).stdout, /Example 1.0.0/);
+  await rename(join(root, "Example"), join(root, "plugins", "Example"));
+
+  child = spawn(process.execPath, [cli, "--root", root, "start", "--mock"], {
+    stdio: "ignore",
+  });
+
+  exited = new Promise((resolve) => child.once("close", resolve));
+
+  const status = await waitForStatus(root, child);
+  assert.equal(status.state, "initialized");
+  assert.equal(status.plugins.Example, "enabled");
+
+  const endpoint = JSON.parse(await readFile(join(root, "runtime", "control.json"), "utf8"));
+  const response = await fetch(`http://127.0.0.1:${endpoint.port}/stop`, { method: "POST" });
+  assert.equal(response.status, 401);
+
+  assert.equal(JSON.parse((await run(root, "plugin", "list")).stdout).Example, "enabled");
+  await run(root, "stop");
+  assert.equal(await exited, 0);
+  await assert.rejects(run(root, "status"));
+});

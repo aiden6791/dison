@@ -1,3 +1,4 @@
+import { register } from "node:module";
 import { pathToFileURL } from "node:url";
 
 import type { MessageSnapshot } from "@dison/sdk";
@@ -10,6 +11,10 @@ const generation = process.argv[3];
 if (!entry || !generation || !process.send) {
   throw new Error("Invalid worker launch");
 }
+
+register("./sdk-loader.js", import.meta.url, {
+  data: { sdkUrl: import.meta.resolve("@dison/sdk") },
+});
 
 let plugin: PluginBase | undefined;
 let state: "new" | "ready" | "loaded" | "enabled" | "disabled" = "new";
