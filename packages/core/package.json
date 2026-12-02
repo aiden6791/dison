@@ -20,5 +20,11 @@
   },
   "devDependencies": {
     "@types/node": "22.15.30"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22 <23"
   }
 }

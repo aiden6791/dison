@@ -1,0 +1,21 @@
+name: Consumer installation
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  consumer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        manager: [npm, pnpm]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pnpm --filter "./packages/**" install --no-frozen-lockfile
+      - run: pnpm --filter "./packages/**" -r build
+      - run: pnpm test:consumer ${{ matrix.manager }}

@@ -5,3 +5,5 @@ Read docs/ARCHITECTURE.md, ROADMAP.md and relevant specifications before editing
 Read docs/CODE_STYLE.md before writing source. Do not commit compressed one-line implementations. Preserve public contracts during style-only refactors.
 
 During initial development, commit directly to main unless the owner explicitly requests a separate branch. Preserve commit history; no force pushes. CI failures must remain visible and be corrected before claiming completion.
+
+Support npm and pnpm in consumer installations. Keep repository development on pnpm; do not publish packages without approval. Require both packed-consumer CI jobs to pass before claiming installation compatibility.

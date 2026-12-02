@@ -16,7 +16,8 @@
     "dison": "node packages/cli/dist/main.js",
     "website:dev": "pnpm --filter @dison/website dev",
     "website:build": "pnpm --filter @dison/website build",
-    "website:preview": "pnpm --filter @dison/website preview"
+    "website:preview": "pnpm --filter @dison/website preview",
+    "test:consumer": "node scripts/test-consumer.mjs"
   },
   "devDependencies": {
     "typescript": "5.8.3",

@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 export async function initPlugin(root: string, name: string): Promise<string> {
@@ -10,6 +10,10 @@ export async function initPlugin(root: string, name: string): Promise<string> {
   await mkdir(directory);
   await mkdir(join(directory, "src"));
 
+  const { version } = JSON.parse(
+    await readFile(new URL("../../package.json", import.meta.url), "utf8"),
+  ) as { version: string };
+
   const files = {
     "plugin.yml": `name: ${name}\nversion: 1.0.0\napi: "1"\nmain: dist/Main.mjs\npermissions:\n  - discord.message.reply\n`,
     "package.json": JSON.stringify({
@@ -18,7 +22,8 @@ export async function initPlugin(root: string, name: string): Promise<string> {
       private: true,
       type: "module",
       scripts: { build: "dison build", validate: "dison validate" },
-      dependencies: { "@dison/sdk": "0.1.0" },
+      dependencies: { "@dison/sdk": version },
+      devDependencies: { "@dison/cli": version },
     }, null, 2) + "\n",
     "src/Main.ts": [
       'import { Event, EventType, Listener, PluginBase } from "@dison/sdk";',

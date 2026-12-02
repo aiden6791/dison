@@ -1,0 +1,5 @@
+# ADR 0011 — npm and pnpm consumer compatibility
+
+Keep pnpm as the repository workspace manager. Distribution uses pnpm-packed tarballs, with workspace dependencies converted to ordinary versions. Use one CLI bin owner and declare @dison/cli directly where a consumer invokes dison. This avoids assuming npm-style bin hoisting in pnpm. Generated plugin projects declare the matching CLI as a development dependency. All four runtime packages remain private until release approval.
+
+Add separate npm and pnpm consumer jobs using an ephemeral scoped local registry that serves unmodified tarballs. No @dison package is fetched from the public registry, and no registry publish or credentials are required. External dependencies still use the public npm registry. Tests exercise clean installed packages, not workspace symlinks. Initial verification targets Linux/Node 22; live Discord, other operating systems, package scope ownership and actual release readiness are separate gates. The source repository itself remains pnpm-only.
