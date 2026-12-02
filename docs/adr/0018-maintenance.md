@@ -1,0 +1,5 @@
+# ADR 0018 — Runtime maintenance
+
+Reply deliveries within a scope are serialized, including concurrent SDK replies. Stop accepting new reverse replies at the end of dispatch and drain accepted replies before releasing the scope. Each delivery has a request-timeout budget; already issued external side effects cannot be canceled or undone. A revoked scope rejects queued work. A transport disconnect during an active invocation is eligible for the same bounded recovery as an idle worker exit. Ordinary handler errors remain non-retryable. Recovery scheduled during startup waits until enable has finished; duplicate recovery reservations do not consume extra budget. A failed worker waiting for a required dependency becomes blocked rather than losing its recovery opportunity.
+
+Discovery rejects more than 128 eligible candidates before compiling or extracting any plugin. Tests cover concurrent reply ordering, crash during dispatch, quarantine and pre-compilation limits. No public SDK or distribution scope changes.

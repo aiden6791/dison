@@ -31,7 +31,16 @@ export class PluginLoader {
     const archiveCache =
       this.options.archiveCacheDirectory ?? resolve(this.directory, "../cache/archives");
 
-    for (const entry of await readdir(this.directory, { withFileTypes: true })) {
+    const candidates = (await readdir(this.directory, { withFileTypes: true })).filter((entry) =>
+      (entry.isDirectory() && this.options.directory !== false) ||
+      (entry.isFile() && this.options.script !== false && isScriptFile(entry.name)) ||
+      (entry.isFile() && this.options.archive !== false && entry.name.endsWith(".dison")),
+    );
+    if (candidates.length > 128) {
+      throw new Error("Plugin count exceeds 128");
+    }
+
+    for (const entry of candidates) {
       const path = resolve(this.directory, entry.name);
 
       try {
@@ -66,10 +75,6 @@ export class PluginLoader {
       } else {
         unique.push(manifest);
       }
-    }
-
-    if (unique.length > 128) {
-      throw new Error("Plugin count exceeds 128");
     }
 
     const { ordered, rejected } = resolveDependencies(unique);

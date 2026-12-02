@@ -25,6 +25,8 @@ interface ReplyScope {
   readonly send: (content: string) => Promise<void>;
   readonly method: "message.reply" | "interaction.reply";
   count: number;
+  tail: Promise<void>;
+  accepting: boolean;
 }
 
 interface PluginRecord {
@@ -153,6 +155,7 @@ export class PluginManager {
       await this.enableRecord(record);
     }
     this.ready = true;
+    this.startRecovery();
   }
 
   private async enableRecord(record: PluginRecord): Promise<void> {
@@ -201,15 +204,15 @@ export class PluginManager {
   }
 
   private scheduleRecovery(record: PluginRecord): void {
-    if (!this.ready || this.stopping || this.recovery.maxRestarts === 0) {
+    if (this.stopping || this.recovery.maxRestarts === 0) {
       return;
     }
     const key = record.manifest.name.toLowerCase();
-    if (this.history.record(key)) {
-      record.state = "quarantined";
+    if (this.timers.has(key) || this.pendingRecovery.has(key)) {
       return;
     }
-    if (this.timers.has(key) || this.pendingRecovery.has(key)) {
+    if (this.history.record(key)) {
+      record.state = "quarantined";
       return;
     }
     const timer = setTimeout(() => {
@@ -222,7 +225,7 @@ export class PluginManager {
   }
 
   private startRecovery(): void {
-    if (this.stopping || this.maintenance || this.pendingRecovery.size === 0) {
+    if (!this.ready || this.stopping || this.maintenance || this.pendingRecovery.size === 0) {
       return;
     }
     this.maintenance = this.recover()
@@ -247,7 +250,11 @@ export class PluginManager {
         return;
       }
       const record = this.plugins.get(key);
-      if (!record || record.state !== "failed" || !this.dependenciesReady(record)) {
+      if (!record || record.state !== "failed") {
+        continue;
+      }
+      if (!this.dependenciesReady(record)) {
+        record.state = "blocked";
         continue;
       }
       await record.runtime?.stop(false).catch(() => {});
@@ -294,19 +301,34 @@ export class PluginManager {
     ) {
       return;
     }
-    const scope = { id: randomUUID(), count: 0, method: replyMethod, send: deliver };
+    const scope: ReplyScope = {
+      id: randomUUID(),
+      count: 0,
+      method: replyMethod,
+      send: deliver,
+      tail: Promise.resolve(),
+      accepting: true,
+    };
     record.reply = scope;
     try {
       await record.runtime.invoke(method, {
         [method === "plugin.message" ? "message" : "action"]: payload,
         scope: scope.id,
       });
-    } catch {
+    } catch (error) {
       if (record.state === "enabled") {
+        const disconnected = error instanceof RpcError && error.code === ErrorCode.Unavailable;
         await this.fail(record, method);
+        if (disconnected) {
+          this.scheduleRecovery(record);
+        }
       }
     } finally {
-      record.reply = undefined;
+      scope.accepting = false;
+      await scope.tail;
+      if (record.reply === scope) {
+        record.reply = undefined;
+      }
     }
   }
 
@@ -431,6 +453,7 @@ export class PluginManager {
       record.state !== "enabled" ||
       !record.owner ||
       !scope ||
+      !scope.accepting ||
       request.params.scope !== scope.id ||
       request.method !== scope.method ||
       !this.dependenciesReady(record)
@@ -452,11 +475,32 @@ export class PluginManager {
       throw new RpcError(ErrorCode.InvalidParams, "Invalid reply or reply limit");
     }
     scope.count += 1;
-    await scope.send(content);
+    // Serialize replies within one invocation, including parallel SDK calls.
+    const delivery = scope.tail.then(async () => {
+      if (record.reply !== scope || record.state !== "enabled") {
+        throw new RpcError(ErrorCode.Unavailable, "Reply scope revoked");
+      }
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        await Promise.race([
+          scope.send(content),
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(() => reject(new RpcError(ErrorCode.Timeout, "Reply timed out")), this.timeout);
+          }),
+        ]);
+      } finally {
+        clearTimeout(timer);
+      }
+    });
+    scope.tail = delivery.catch(() => {});
+    await delivery;
     return null;
   }
 
   private revoke(record: PluginRecord): void {
+    if (record.reply) {
+      record.reply.accepting = false;
+    }
     record.reply = undefined;
     if (record.owner) {
       this.capabilities.revoke(record.owner.generation);
