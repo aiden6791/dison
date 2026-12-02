@@ -27,7 +27,8 @@ export class PluginLoader {
     const manifests: PluginManifest[] = [];
     const cache = this.options.cacheDirectory ?? resolve(this.directory, "../cache/scripts");
 
-    const archiveCache = this.options.archiveCacheDirectory ?? resolve(this.directory, "../cache/archives");
+    const archiveCache =
+      this.options.archiveCacheDirectory ?? resolve(this.directory, "../cache/archives");
 
     for (const entry of await readdir(this.directory, { withFileTypes: true })) {
       const path = resolve(this.directory, entry.name);
@@ -37,7 +38,11 @@ export class PluginLoader {
           manifests.push(await this.load(path));
         } else if (entry.isFile() && this.options.script !== false && isScriptFile(entry.name)) {
           manifests.push(await loadScript(path, cache));
-        } else if (entry.isFile() && this.options.archive !== false && entry.name.endsWith(".dison")) {
+        } else if (
+          entry.isFile() &&
+          this.options.archive !== false &&
+          entry.name.endsWith(".dison")
+        ) {
           manifests.push(await loadArchive(path, archiveCache));
         }
       } catch (error) {

@@ -13,8 +13,22 @@ test("ZIP limits and portable paths", () => {
   for (const name of ["../escape", "/absolute", "C:/test", "a\\b", "CON.txt"]) {
     assert.throws(() => encodeZip(new Map([[name, Buffer.from("x")]])));
   }
-  assert.throws(() => encodeZip(new Map([["A", Buffer.alloc(0)], ["a", Buffer.alloc(0)]])));
-  assert.throws(() => encodeZip(new Map([["a", Buffer.alloc(0)], ["a/b", Buffer.alloc(0)]])));
+  assert.throws(() =>
+    encodeZip(
+      new Map([
+        ["A", Buffer.alloc(0)],
+        ["a", Buffer.alloc(0)],
+      ]),
+    ),
+  );
+  assert.throws(() =>
+    encodeZip(
+      new Map([
+        ["a", Buffer.alloc(0)],
+        ["a/b", Buffer.alloc(0)],
+      ]),
+    ),
+  );
   const good = encodeZip(new Map([["safe", Buffer.from("test")]]));
   assert.equal(decodeZip(good).get("safe").toString(), "test");
   const corrupt = Buffer.from(good);
@@ -33,8 +47,14 @@ test("archive packs, validates, loads and rejects modified payload/cache", async
   const source = join(root, "source");
   await mkdir(join(source, "dist"), { recursive: true });
   await mkdir(join(source, "resources"));
-  await writeFile(join(source, "plugin.yml"), "name: Packed\nversion: 1.0.0\napi: '1'\nmain: dist/Main.mjs\n");
-  await writeFile(join(source, "dist", "Main.mjs"), 'import { PluginBase } from "@dison/sdk"; export default class Main extends PluginBase {}');
+  await writeFile(
+    join(source, "plugin.yml"),
+    "name: Packed\nversion: 1.0.0\napi: '1'\nmain: dist/Main.mjs\n",
+  );
+  await writeFile(
+    join(source, "dist", "Main.mjs"),
+    'import { PluginBase } from "@dison/sdk"; export default class Main extends PluginBase {}',
+  );
   await writeFile(join(source, "resources", "text.txt"), "resource");
   const archive = join(root, "plugins", "Packed.dison");
   await packPlugin(source, archive);
@@ -50,12 +70,19 @@ test("archive packs, validates, loads and rejects modified payload/cache", async
   await assert.rejects(readArchive(invalid), /index mismatch/);
 
   const loader = new PluginLoader(join(root, "plugins"));
-  const [plugin] = await loader.discover(async (_, error) => { throw error; });
+  const [plugin] = await loader.discover(async (_, error) => {
+    throw error;
+  });
   await server.start();
   assert.equal(server.getPluginStates().get("Packed"), "enabled");
   await server.stop();
   await writeFile(plugin.entry, "bad cache");
   const errors = [];
-  assert.deepEqual(await loader.discover(async (name) => { errors.push(name); }), []);
+  assert.deepEqual(
+    await loader.discover(async (name) => {
+      errors.push(name);
+    }),
+    [],
+  );
   assert.deepEqual(errors, ["Packed.dison"]);
 });

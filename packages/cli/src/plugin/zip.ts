@@ -19,11 +19,14 @@ function crc32(bytes: Uint8Array): number {
 export function checkArchivePath(path: string): void {
   if (
     path.length > 240 ||
-    !path.split("/").every((part) =>
-      /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,79}$/.test(part) &&
-      !part.endsWith(".") &&
-      !/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(part),
-    )
+    !path
+      .split("/")
+      .every(
+        (part) =>
+          /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,79}$/.test(part) &&
+          !part.endsWith(".") &&
+          !/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(part),
+      )
   ) {
     throw new Error("Unsafe archive path");
   }
@@ -114,7 +117,9 @@ export function decodeZip(bytes: Buffer): Map<string, Buffer> {
     bytes.readUInt32LE(end + 4) !== 0 ||
     bytes.readUInt16LE(end + 8) !== count ||
     bytes.readUInt16LE(end + 20) !== 0 ||
-    count < 1 || count > MAX_ENTRIES || start + size !== end
+    count < 1 ||
+    count > MAX_ENTRIES ||
+    start + size !== end
   ) {
     throw new Error("Unsupported ZIP directory");
   }
@@ -144,10 +149,13 @@ export function decodeZip(bytes: Buffer): Map<string, Buffer> {
       bytes.readUInt16LE(cursor + 30) !== 0 ||
       bytes.readUInt16LE(cursor + 32) !== 0 ||
       bytes.readUInt16LE(cursor + 34) !== 0 ||
-      nameLength < 1 || cursor + 46 + nameLength > end ||
-      plain > MAX_FILE_BYTES || total > MAX_ARCHIVE_BYTES ||
+      nameLength < 1 ||
+      cursor + 46 + nameLength > end ||
+      plain > MAX_FILE_BYTES ||
+      total > MAX_ARCHIVE_BYTES ||
       plain > Math.max(compressed, 1) * 100 ||
-      local + 30 > start || bytes.readUInt32LE(local) !== 0x04034b50
+      local + 30 > start ||
+      bytes.readUInt32LE(local) !== 0x04034b50
     ) {
       throw new Error("Unsafe or unsupported ZIP entry");
     }
@@ -173,7 +181,10 @@ export function decodeZip(bytes: Buffer): Map<string, Buffer> {
       throw new Error("ZIP local header mismatch");
     }
     const raw = bytes.subarray(dataStart, dataEnd);
-    const output = method === 0 ? Buffer.from(raw) : inflateRawSync(raw, { maxOutputLength: Math.max(plain, 1) });
+    const output =
+      method === 0
+        ? Buffer.from(raw)
+        : inflateRawSync(raw, { maxOutputLength: Math.max(plain, 1) });
     if (output.length !== plain || crc32(output) !== crc) {
       throw new Error("ZIP content integrity mismatch");
     }

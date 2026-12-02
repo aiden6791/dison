@@ -19,17 +19,25 @@ function hash(bytes: Buffer): string {
 }
 
 function indexBytes(entries: ReadonlyMap<string, Buffer>): Buffer {
-  return Buffer.from(JSON.stringify({
-    format: 1,
-    files: Object.fromEntries([...entries].sort(([a], [b]) => a.localeCompare(b, "en")).map(
-      ([path, bytes]) => [path, hash(bytes)],
-    )),
-  }) + "\n");
+  return Buffer.from(
+    JSON.stringify({
+      format: 1,
+      files: Object.fromEntries(
+        [...entries]
+          .sort(([a], [b]) => a.localeCompare(b, "en"))
+          .map(([path, bytes]) => [path, hash(bytes)]),
+      ),
+    }) + "\n",
+  );
 }
 
 function permitted(path: string, main: string): boolean {
-  return path === "plugin.yml" || path === main ||
-    path.startsWith("resources/") || path.startsWith("LICENSES/");
+  return (
+    path === "plugin.yml" ||
+    path === main ||
+    path.startsWith("resources/") ||
+    path.startsWith("LICENSES/")
+  );
 }
 
 export async function readArchive(path: string): Promise<PluginArchive> {
@@ -47,8 +55,11 @@ export async function readArchive(path: string): Promise<PluginArchive> {
   const manifest = parseManifest(parse(metadata.toString("utf8"), { maxAliasCount: 0 }));
   const payload = new Map(entries);
   payload.delete("manifest.json");
-  if (!manifest.main.startsWith("dist/") || !payload.has(manifest.main) ||
-      [...payload.keys()].some((name) => !permitted(name, manifest.main))) {
+  if (
+    !manifest.main.startsWith("dist/") ||
+    !payload.has(manifest.main) ||
+    [...payload.keys()].some((name) => !permitted(name, manifest.main))
+  ) {
     throw new Error("Invalid archive payload");
   }
   const supplied: unknown = JSON.parse(index.toString("utf8"));
@@ -83,8 +94,12 @@ async function collect(
     }
     return;
   }
-  if (!info.isFile() || info.size > 8 * 1024 * 1024 || entries.size >= 511 ||
-      await realpath(target) !== target) {
+  if (
+    !info.isFile() ||
+    info.size > 8 * 1024 * 1024 ||
+    entries.size >= 511 ||
+    (await realpath(target)) !== target
+  ) {
     throw new Error("Invalid pack input file");
   }
   const bytes = await readFile(target);
@@ -107,7 +122,9 @@ export async function packPlugin(directory: string, output?: string): Promise<st
   await collect(root, "resources", entries, false);
   await collect(root, "LICENSES", entries, false);
   entries.set("manifest.json", indexBytes(entries));
-  const destination = resolve(output ?? join(root, manifest.name + "-" + manifest.version + ".dison"));
+  const destination = resolve(
+    output ?? join(root, manifest.name + "-" + manifest.version + ".dison"),
+  );
   if (extname(destination) !== ".dison") {
     throw new Error("Output must have .dison extension");
   }

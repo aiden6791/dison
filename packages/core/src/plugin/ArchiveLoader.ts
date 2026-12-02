@@ -1,4 +1,14 @@
-import { lstat, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, writeFile } from "node:fs/promises";
+import {
+  lstat,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  realpath,
+  rename,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 import { readArchive } from "@dison/cli/plugin";
@@ -21,8 +31,12 @@ async function verify(root: string, entries: ReadonlyMap<string, Buffer>): Promi
         await visit(path);
       } else {
         const expected = entries.get(path);
-        if (!info.isFile() || !expected || info.size !== expected.length ||
-            !expected.equals(await readFile(join(root, path)))) {
+        if (
+          !info.isFile() ||
+          !expected ||
+          info.size !== expected.length ||
+          !expected.equals(await readFile(join(root, path)))
+        ) {
           throw new Error("Archive cache integrity mismatch");
         }
         found.add(path);

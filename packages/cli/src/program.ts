@@ -97,7 +97,12 @@ export function createProgram(): Command {
     .option("-o, --output <file>", "archive output")
     .description("Pack a compiled directory into a .dison archive")
     .action(async (directory: string, options: { output?: string }) => {
-      console.log(await packPlugin(resolve(root(), directory), options.output ? resolve(root(), options.output) : undefined));
+      console.log(
+        await packPlugin(
+          resolve(root(), directory),
+          options.output ? resolve(root(), options.output) : undefined,
+        ),
+      );
     });
 
   program
