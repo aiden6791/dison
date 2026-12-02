@@ -16,6 +16,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: pnpm --filter "./packages/**" install --no-frozen-lockfile
+      - run: pnpm --filter . --filter "./packages/**" install --no-frozen-lockfile
       - run: pnpm --filter "./packages/**" -r build
       - run: pnpm test:consumer ${{ matrix.manager }}

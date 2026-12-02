@@ -117,3 +117,46 @@ test("message crosses worker IPC and returns a reply", async (t) => {
   assert.equal(manager.getStates().get("Ping"), "enabled");
   assert.deepEqual(await manager.dispatchMessage({ ...message, content: "other" }), []);
 });
+
+test("concurrent worker shutdown invokes onDisable once", { timeout: 15000 }, async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "dison-stop-"));
+  const { WorkerRuntime } = await import("../packages/core/dist/runtime/WorkerRuntime.js");
+  const { PluginLoader } = await import("../packages/core/dist/plugin/PluginLoader.js");
+  let runtime;
+
+  t.after(async () => {
+    await runtime?.stop(false).catch(() => {});
+    await rm(root, { recursive: true, force: true });
+  });
+
+  await bootstrap(root);
+  const trace = join(root, "trace");
+
+  await createPlugin(root, "Shutdown", `
+    import { appendFileSync } from "node:fs";
+    import { setTimeout as delay } from "node:timers/promises";
+    export default class Main extends PluginBase {
+      async onDisable() {
+        await delay(50);
+        appendFileSync(${JSON.stringify(trace)}, "disable\\n");
+      }
+    }
+  `);
+
+  const loader = new PluginLoader(join(root, "plugins"));
+  const [manifest] = await loader.discover(async (_, error) => { throw error; });
+  assert.ok(manifest);
+  let exits = 0;
+  runtime = new WorkerRuntime(manifest, 5000, () => { exits += 1; }, async () => null);
+  await runtime.load();
+  await runtime.enable();
+
+  const first = runtime.stop(true);
+  const second = runtime.stop(true);
+  assert.equal(first, second);
+  await Promise.all([first, second]);
+  await runtime.stop(false);
+
+  assert.equal(exits, 1);
+  assert.equal(await readFile(trace, "utf8"), "disable\n");
+});

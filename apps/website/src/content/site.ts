@@ -1,3 +1,5 @@
+export const fullName = "Discord Integration and Service Orchestration Network";
+
 export const repository = "https://github.com/aiden6791/dison";
 export const source = `${repository}/blob/main`;
 

@@ -3,15 +3,26 @@ import type { ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
-import { RequestTracker, PROTOCOL_VERSION, parseEnvelope, ErrorCode, RpcError } from "@dison/protocol";
-import type { Json, Params, Request } from "@dison/protocol";
+import {
+  ErrorCode,
+  PROTOCOL_VERSION,
+  RequestTracker,
+  RpcError,
+  parseEnvelope,
+} from "@dison/protocol";
+import type { Envelope, Json, Params, Request } from "@dison/protocol";
+
 import type { PluginManifest } from "../plugin/PluginManifest.js";
+
+const MAX_REVERSE_REQUESTS = 16;
 
 export class WorkerRuntime {
   private readonly child: ChildProcess;
   private readonly requests: RequestTracker;
   private readonly exited: Promise<void>;
   private readonly generation = randomUUID();
+  private readonly reverseRequests = new Set<string>();
+  private shutdown?: Promise<void>;
 
   public constructor(
     manifest: PluginManifest,
@@ -30,56 +41,90 @@ export class WorkerRuntime {
     );
 
     this.requests = new RequestTracker((message) => {
-      this.child.send(message, (error) => {
-        if (error) {
-          this.requests.close();
-        }
-      });
+      this.transmit(message);
     }, timeout);
 
     this.exited = new Promise((resolve) => {
       this.child.once("close", () => {
         this.requests.close();
-        onExit();
-        resolve();
+        this.reverseRequests.clear();
+        try {
+          onExit();
+        } finally {
+          resolve();
+        }
       });
     });
 
-    this.child.on("error", () => this.requests.close());
+    this.child.on("error", () => this.terminate());
+    this.child.on("disconnect", () => this.requests.close());
 
     this.child.on("message", (input) => {
       try {
         const message = parseEnvelope(input);
+
         if ("method" in message) {
-          if (!("id" in message)) {
-            throw new Error("Unexpected notification");
+          if (
+            !("id" in message) ||
+            this.reverseRequests.has(message.id) ||
+            this.reverseRequests.size >= MAX_REVERSE_REQUESTS
+          ) {
+            throw new Error("Invalid or excessive reverse requests");
           }
+
+          this.reverseRequests.add(message.id);
           void this.respond(message, onRequest);
           return;
         }
+
         this.requests.receive(message);
       } catch {
-        this.requests.close();
-        this.child.kill("SIGKILL");
+        this.terminate();
       }
     });
   }
 
-  private async respond(request: Request, handler: (request: Request) => Promise<Json>): Promise<void> {
+  private terminate(): void {
+    this.requests.close();
+
+    if (this.child.exitCode === null && this.child.signalCode === null) {
+      this.child.kill("SIGKILL");
+    }
+  }
+
+  private transmit(message: Envelope): void {
+    if (!this.child.connected) {
+      this.terminate();
+      return;
+    }
+
+    try {
+      this.child.send(message, (error) => {
+        if (error) {
+          this.terminate();
+        }
+      });
+    } catch {
+      this.terminate();
+    }
+  }
+
+  private async respond(
+    request: Request,
+    handler: (request: Request) => Promise<Json>,
+  ): Promise<void> {
     try {
       const result = await handler(request);
-      if (this.child.connected) {
-        this.child.send({ jsonrpc: "2.0", id: request.id, result }, () => {});
-      }
+      this.transmit({ jsonrpc: "2.0", id: request.id, result });
     } catch (error) {
-      if (this.child.connected) {
-        const code = error instanceof RpcError ? error.code : ErrorCode.Internal;
-        this.child.send({
-          jsonrpc: "2.0",
-          id: request.id,
-          error: { code, message: "Core request rejected" },
-        }, () => {});
-      }
+      const code = error instanceof RpcError ? error.code : ErrorCode.Internal;
+      this.transmit({
+        jsonrpc: "2.0",
+        id: request.id,
+        error: { code, message: "Core request rejected" },
+      });
+    } finally {
+      this.reverseRequests.delete(request.id);
     }
   }
 
@@ -108,14 +153,25 @@ export class WorkerRuntime {
     return result;
   }
 
-  public async stop(graceful: boolean): Promise<void> {
+  public stop(graceful: boolean): Promise<void> {
+    if (this.shutdown) {
+      if (!graceful) {
+        this.terminate();
+      }
+      return this.shutdown;
+    }
+
+    this.shutdown = this.shutdownWorker(graceful);
+    return this.shutdown;
+  }
+
+  private async shutdownWorker(graceful: boolean): Promise<void> {
     try {
       if (graceful && this.child.connected) {
         await this.requests.request("plugin.disable", {});
       }
     } finally {
-      this.requests.close();
-      this.child.kill("SIGKILL");
+      this.terminate();
       await this.exited;
     }
   }
