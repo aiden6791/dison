@@ -1,0 +1,25 @@
+{
+  "name": "dison-workspace",
+  "private": true,
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "packageManager": "pnpm@10.11.0",
+  "engines": {
+    "node": ">=22 <23"
+  },
+  "scripts": {
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint .",
+    "test": "vitest run && node --test tests/protocol.contract.mjs",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "typescript": "5.8.3",
+    "eslint": "9.28.0",
+    "typescript-eslint": "8.33.1",
+    "prettier": "3.5.3",
+    "vitest": "3.2.0",
+    "@types/node": "22.15.30"
+  }
+}
