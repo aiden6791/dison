@@ -11,7 +11,7 @@
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
-    "test": "vitest run && node --test tests/protocol.contract.mjs",
+    "test": "vitest run && node --test tests/*.contract.mjs",
     "format:check": "prettier --check ."
   },
   "devDependencies": {
