@@ -117,7 +117,9 @@ export class ControlServer {
       return;
     }
 
-    const management = request.url?.match(/^\/plugin\/(enable|disable|reload)\/([A-Za-z][A-Za-z0-9_-]{0,63})$/);
+    const management = request.url?.match(
+      /^\/plugin\/(enable|disable|reload)\/([A-Za-z][A-Za-z0-9_-]{0,63})$/,
+    );
     if (request.method === "POST" && management) {
       const operation = management[1] as "enable" | "disable" | "reload";
       void this.core.managePlugin(operation, management[2]!).then(
@@ -128,7 +130,13 @@ export class ControlServer {
         },
         () => {
           if (!response.destroyed) {
-            response.writeHead(409).end(JSON.stringify({ error: "Plugin management rejected or failed; check status and logs" }));
+            response
+              .writeHead(409)
+              .end(
+                JSON.stringify({
+                  error: "Plugin management rejected or failed; check status and logs",
+                }),
+              );
           }
         },
       );

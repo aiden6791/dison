@@ -167,7 +167,13 @@ export class Server {
       }
       this.bot?.suspend();
       try {
-        await manager.manage(operation, key, replacement, (names) => this.disabledPolicy.write(names), config.shutdownTimeoutMs);
+        await manager.manage(
+          operation,
+          key,
+          replacement,
+          (names) => this.disabledPolicy.write(names),
+          config.shutdownTimeoutMs,
+        );
         await this.bot?.syncCommands(config.commandGuildId);
         await this.logger.write("info", "Plugin " + operation + ": " + key);
         return Object.fromEntries(manager.getStates());
@@ -215,7 +221,11 @@ export class Server {
         throw new Error("Core is stopping");
       }
       await this.bot?.syncCommands(config.commandGuildId);
-      if ([...next.getStates().values()].some((state) => state === "failed" || state === "quarantined")) {
+      if (
+        [...next.getStates().values()].some(
+          (state) => state === "failed" || state === "quarantined",
+        )
+      ) {
         throw new Error("Reload completed with failed plugins");
       }
       await this.logger.write("info", "DISON plugins reloaded");

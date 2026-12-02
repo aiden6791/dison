@@ -147,35 +147,60 @@ export function createProgram(): Command {
     });
 
   for (const operation of ["enable", "disable"] as const) {
-    plugin.command(operation).argument("<name>").description(operation + " a live plugin")
+    plugin
+      .command(operation)
+      .argument("<name>")
+      .description(operation + " a live plugin")
       .action(async (name: string) => {
         console.log(JSON.stringify(await control(root(), operation, name), null, 2));
       });
   }
 
-  plugin.command("info").argument("<name>").description("Inspect live plugin metadata")
+  plugin
+    .command("info")
+    .argument("<name>")
+    .description("Inspect live plugin metadata")
     .action(async (name: string) => {
       console.log(JSON.stringify(await pluginInfo(root(), name), null, 2));
     });
 
   for (const operation of ["install", "update", "rollback", "uninstall", "backups"] as const) {
-    const command = plugin.command(operation).argument(operation === "install" || operation === "update" ? "<archive>" : "<name>")
+    const command = plugin
+      .command(operation)
+      .argument(operation === "install" || operation === "update" ? "<archive>" : "<name>")
       .description(operation + " a managed archive (Core must be stopped)");
     if (operation === "rollback") {
       command.argument("<digest>");
     }
     command.action(async (argument: string, digest?: string) => {
       const core = await import(pathToFileURL(resolveCore(root())).href);
-      const input = operation === "install" || operation === "update" ? resolve(root(), argument) : argument;
-      console.log(JSON.stringify(await core.managePackage(root(), operation, input, operation === "rollback" ? digest : undefined), null, 2));
+      const input =
+        operation === "install" || operation === "update" ? resolve(root(), argument) : argument;
+      console.log(
+        JSON.stringify(
+          await core.managePackage(
+            root(),
+            operation,
+            input,
+            operation === "rollback" ? digest : undefined,
+          ),
+          null,
+          2,
+        ),
+      );
     });
   }
 
-  program.command("console").description("Connect an interactive console to running Core")
+  program
+    .command("console")
+    .description("Connect an interactive console to running Core")
     .action(async () => runConsole(root()));
 
-  program.command("logs").argument("[count]", "recent lines", "30")
-    .description("Read recent Core logs").action(async (count: string) => {
+  program
+    .command("logs")
+    .argument("[count]", "recent lines", "30")
+    .description("Read recent Core logs")
+    .action(async (count: string) => {
       console.log((await recentLogs(root(), Number(count))).join("\n"));
     });
 

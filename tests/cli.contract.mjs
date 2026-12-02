@@ -72,6 +72,30 @@ test(
     assert.equal(response.status, 401);
 
     assert.equal(JSON.parse((await run(root, "plugin", "list")).stdout).Example, "enabled");
+    const info = JSON.parse((await run(root, "plugin", "info", "Example")).stdout);
+    assert.equal(info.version, "1.0.0");
+    await run(root, "plugin", "disable", "Example");
+    assert.equal(JSON.parse((await run(root, "plugin", "list")).stdout).Example, "disabled");
+    await run(root, "plugin", "enable", "Example");
+    await run(root, "plugin", "reload", "Example");
+    assert.match((await run(root, "logs", "10")).stdout, /Plugin reload: example/);
+
+    const session = spawn(process.execPath, [cli, "--root", root, "console"], {
+      stdio: ["pipe", "pipe", "pipe"],
+    });
+    let output = "";
+    session.stdout.on("data", (bytes) => {
+      output += bytes.toString();
+    });
+    session.stderr.on("data", (bytes) => {
+      output += bytes.toString();
+    });
+    const consoleExit = new Promise((resolve) => session.once("close", resolve));
+    session.stdin.end("plugin info Example\nexit\n");
+    assert.equal(await Promise.race([consoleExit, delay(10000, -1, { ref: false })]), 0);
+    assert.match(output, /Runtime console/);
+    assert.match(output, /"name": "Example"/);
+    assert.equal(JSON.parse((await run(root, "status")).stdout).state, "initialized");
     await run(root, "stop");
     assert.equal(await exited, 0);
     await assert.rejects(run(root, "status"));

@@ -1,4 +1,15 @@
-import { link, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, unlink, writeFile } from "node:fs/promises";
+import {
+  link,
+  lstat,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rename,
+  rm,
+  unlink,
+  writeFile,
+} from "node:fs/promises";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 
@@ -30,7 +41,12 @@ function digest(bytes: Buffer): string {
 export type PackageOperation = "install" | "update" | "rollback" | "uninstall" | "backups";
 
 /** Offline, lock-protected archive management. Loose scripts/directories remain operator-owned. */
-export async function managePackage(root: string, operation: PackageOperation, argument: string, revision?: string) {
+export async function managePackage(
+  root: string,
+  operation: PackageOperation,
+  argument: string,
+  revision?: string,
+) {
   await bootstrap(root);
   const lock = new InstanceLock(root);
   await lock.acquire();
@@ -46,7 +62,8 @@ export async function managePackage(root: string, operation: PackageOperation, a
       cacheDirectory: join(root, "cache", "scripts"),
       archiveCacheDirectory: cache,
     });
-    const incoming = operation === "install" || operation === "update" ? await readArchive(argument) : undefined;
+    const incoming =
+      operation === "install" || operation === "update" ? await readArchive(argument) : undefined;
     const key = pluginKey(incoming?.manifest.name ?? argument);
     const target = join(directory, key + ".dison");
     const backups = join(root, "backups", "plugins", key);
@@ -89,8 +106,11 @@ export async function managePackage(root: string, operation: PackageOperation, a
         const input = operation === "rollback" ? join(backups, revision + ".dison") : argument;
         const parsed = operation === "rollback" ? await readArchive(input) : incoming!;
         const bytes = await readFile(input);
-        if (digest(bytes) !== parsed.digest || (operation === "rollback" && parsed.digest !== revision) ||
-            pluginKey(parsed.manifest.name) !== key) {
+        if (
+          digest(bytes) !== parsed.digest ||
+          (operation === "rollback" && parsed.digest !== revision) ||
+          pluginKey(parsed.manifest.name) !== key
+        ) {
           throw new Error("Candidate archive changed or has wrong identity");
         }
         if (old?.digest === parsed.digest) {
@@ -112,11 +132,15 @@ export async function managePackage(root: string, operation: PackageOperation, a
           throw new Error("Installed archive changed");
         }
         const backup = join(backups, old.digest + ".dison");
+        const stagedBackup = join(stage, "previous.dison");
+        await writeFile(stagedBackup, bytes, { flag: "wx", mode: 0o600 });
         try {
-          await writeFile(backup, bytes, { flag: "wx", mode: 0o600 });
+          await link(stagedBackup, backup);
         } catch (error) {
-          if ((error as NodeJS.ErrnoException).code !== "EEXIST" ||
-              (await readArchive(backup)).digest !== old.digest) {
+          if (
+            (error as NodeJS.ErrnoException).code !== "EEXIST" ||
+            (await readArchive(backup)).digest !== old.digest
+          ) {
             throw error;
           }
         }
@@ -128,7 +152,12 @@ export async function managePackage(root: string, operation: PackageOperation, a
       } else {
         await rename(staged, target);
       }
-      return { name: key, operation, version: candidate?.version ?? null, previous: old?.digest ?? null };
+      return {
+        name: key,
+        operation,
+        version: candidate?.version ?? null,
+        previous: old?.digest ?? null,
+      };
     } finally {
       await rm(stage, { recursive: true, force: true });
     }

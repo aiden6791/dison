@@ -25,7 +25,11 @@ export async function control(
     throw new Error("No valid Core control endpoint. Is DISON running?");
   }
 
-  if (name !== undefined && (!/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(name) || !["enable", "disable", "reload"].includes(command))) {
+  if (
+    name !== undefined &&
+    (!/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(name) ||
+      !["enable", "disable", "reload"].includes(command))
+  ) {
     throw new Error("Invalid plugin management request");
   }
   if (name === undefined && (command === "enable" || command === "disable")) {

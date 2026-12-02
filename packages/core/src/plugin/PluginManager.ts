@@ -273,7 +273,11 @@ export class PluginManager {
   }
 
   private scheduleRecovery(record: PluginRecord): void {
-    if (this.stopping || this.disabled.has(record.manifest.name.toLowerCase()) || this.recovery.maxRestarts === 0) {
+    if (
+      this.stopping ||
+      this.disabled.has(record.manifest.name.toLowerCase()) ||
+      this.recovery.maxRestarts === 0
+    ) {
       return;
     }
     const key = record.manifest.name.toLowerCase();
@@ -360,19 +364,27 @@ export class PluginManager {
     if (!record) {
       throw new Error("Unknown plugin");
     }
-    if (operation !== "enable" && [...this.plugins.values()].some((other) =>
-      ["enabled", "loaded", "loading"].includes(other.state) &&
-      (other.manifest.depend ?? []).some((dependency) => dependency.toLowerCase() === key),
-    )) {
+    if (
+      operation !== "enable" &&
+      [...this.plugins.values()].some(
+        (other) =>
+          ["enabled", "loaded", "loading"].includes(other.state) &&
+          (other.manifest.depend ?? []).some((dependency) => dependency.toLowerCase() === key),
+      )
+    ) {
       throw new Error("Active required dependents; disable them first");
     }
     if (operation !== "disable" && !this.dependenciesReady(record)) {
       throw new Error("Required dependencies are not enabled");
     }
     if (operation === "reload") {
-      if (!replacement || replacement.name !== record.manifest.name ||
-          JSON.stringify(replacement.depend ?? []) !== JSON.stringify(record.manifest.depend ?? []) ||
-          JSON.stringify(replacement.softdepend ?? []) !== JSON.stringify(record.manifest.softdepend ?? [])) {
+      if (
+        !replacement ||
+        replacement.name !== record.manifest.name ||
+        JSON.stringify(replacement.depend ?? []) !== JSON.stringify(record.manifest.depend ?? []) ||
+        JSON.stringify(replacement.softdepend ?? []) !==
+          JSON.stringify(record.manifest.softdepend ?? [])
+      ) {
         throw new Error("Plugin identity or dependencies changed; use full reload");
       }
       if (this.disabled.has(key)) {

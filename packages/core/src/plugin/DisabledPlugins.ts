@@ -23,9 +23,12 @@ export class DisabledPlugins {
         throw new Error("Invalid disabled plugin policy");
       }
       const values: unknown = JSON.parse(await readFile(this.file, "utf8"));
-      if (!Array.isArray(values) || values.length > 1024 ||
-          !values.every((name) => typeof name === "string" && pluginKey(name) === name) ||
-          new Set(values).size !== values.length) {
+      if (
+        !Array.isArray(values) ||
+        values.length > 1024 ||
+        !values.every((name) => typeof name === "string" && pluginKey(name) === name) ||
+        new Set(values).size !== values.length
+      ) {
         throw new Error("Invalid disabled plugin policy");
       }
       return new Set(values);
@@ -43,7 +46,10 @@ export class DisabledPlugins {
     }
     const temporary = this.file + "." + randomUUID();
     try {
-      await writeFile(temporary, JSON.stringify([...names].sort()) + "\n", { flag: "wx", mode: 0o600 });
+      await writeFile(temporary, JSON.stringify([...names].sort()) + "\n", {
+        flag: "wx",
+        mode: 0o600,
+      });
       await rename(temporary, this.file);
     } finally {
       await rm(temporary, { force: true });

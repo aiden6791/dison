@@ -18,15 +18,23 @@ export async function recentLogs(root: string, count = 30): Promise<string[]> {
     if (size > length) {
       lines.shift();
     }
-    return lines.filter(Boolean).slice(-count).map((line) => {
-      try {
-        const entry = JSON.parse(line);
-        return (String(entry.time) + " [" + String(entry.level).toUpperCase() + "] " + String(entry.message))
-          .replace(/[\u0000-\u001f\u007f-\u009f]/g, " ");
-      } catch {
-        return "[Invalid log entry]";
-      }
-    });
+    return lines
+      .filter(Boolean)
+      .slice(-count)
+      .map((line) => {
+        try {
+          const entry = JSON.parse(line);
+          return (
+            String(entry.time) +
+            " [" +
+            String(entry.level).toUpperCase() +
+            "] " +
+            String(entry.message)
+          ).replace(/[\u0000-\u001f\u007f-\u009f]/g, " ");
+        } catch {
+          return "[Invalid log entry]";
+        }
+      });
   } finally {
     await file.close();
   }
@@ -39,7 +47,7 @@ interface PluginDetails {
 }
 
 export async function pluginInfo(root: string, name?: string): Promise<unknown> {
-  const status = await control(root, "status") as { details: PluginDetails[] };
+  const status = (await control(root, "status")) as { details: PluginDetails[] };
   if (name === undefined) {
     return status.details;
   }
@@ -50,7 +58,18 @@ export async function pluginInfo(root: string, name?: string): Promise<unknown> 
   return plugin;
 }
 
-const commands = ["help", "status", "plugin list", "plugin info", "plugin enable", "plugin disable", "plugin reload", "logs", "stop", "exit"];
+const commands = [
+  "help",
+  "status",
+  "plugin list",
+  "plugin info",
+  "plugin enable",
+  "plugin disable",
+  "plugin reload",
+  "logs",
+  "stop",
+  "exit",
+];
 
 export async function runConsole(root: string): Promise<void> {
   await control(root, "status");
@@ -85,7 +104,12 @@ export async function runConsole(root: string): Promise<void> {
           console.table(await pluginInfo(root));
         } else if (command === "plugin" && action === "info" && name && !rest.length) {
           console.log(JSON.stringify(await pluginInfo(root, name), null, 2));
-        } else if (command === "plugin" && (action === "enable" || action === "disable" || action === "reload") && name && !rest.length) {
+        } else if (
+          command === "plugin" &&
+          (action === "enable" || action === "disable" || action === "reload") &&
+          name &&
+          !rest.length
+        ) {
           console.log(JSON.stringify(await control(root, action, name), null, 2));
         } else if (line.trim()) {
           console.log("Unknown command. Type help.");
