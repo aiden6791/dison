@@ -1,0 +1,44 @@
+import { z } from "zod";
+
+const gatewayIntent = z.enum([
+  "Guilds",
+  "GuildMembers",
+  "GuildModeration",
+  "GuildExpressions",
+  "GuildIntegrations",
+  "GuildWebhooks",
+  "GuildInvites",
+  "GuildVoiceStates",
+  "GuildPresences",
+  "GuildMessages",
+  "GuildMessageReactions",
+  "GuildMessageTyping",
+  "DirectMessages",
+  "DirectMessageReactions",
+  "DirectMessageTyping",
+  "MessageContent",
+  "GuildScheduledEvents",
+  "AutoModerationConfiguration",
+  "AutoModerationExecution",
+  "GuildMessagePolls",
+  "DirectMessagePolls",
+]);
+
+const timeout = z.number().int().positive().max(300000);
+
+export const configSchema = z
+  .object({
+    version: z.literal(1),
+    startupTimeoutMs: timeout,
+    shutdownTimeoutMs: timeout,
+    requestTimeoutMs: timeout,
+    maxRestarts: z.number().int().nonnegative().max(100),
+    restartWindowMs: z.number().int().positive(),
+    logRetentionDays: z.number().int().positive(),
+    intents: z
+      .array(gatewayIntent)
+      .refine((intents) => new Set(intents).size === intents.length),
+  })
+  .strict();
+
+export type CoreConfig = z.infer<typeof configSchema>;
