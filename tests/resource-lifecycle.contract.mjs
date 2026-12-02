@@ -46,8 +46,10 @@ test("repeated reloads release workers and preserve SQL state", { timeout: 60000
     `,
   );
   await server.start();
-  const workerPids = async () =>
-    (await readFile(trace, "utf8")).trim().split("\n").map(Number);
+  const workerPids = async () => {
+    const source = await readFile(trace, "utf8");
+    return source.trim().split("\n").map(Number);
+  };
   for (let cycle = 0; cycle < 12; cycle += 1) {
     const before = await workerPids();
     assert.equal(before.length, cycle + 1);
