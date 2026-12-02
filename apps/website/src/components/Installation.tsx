@@ -12,17 +12,31 @@ export function Installation() {
     <section className="guide" id="install" aria-labelledby="install-title">
       <div className="guide-intro">
         <h2 id="install-title">Installation</h2>
-        <p>Build from source using the included installer. Requires Node.js 22.12+ within Node 22, npm and Git.</p>
+        <p>
+          Build from source using the included installer. Requires Node.js 22.12+ within Node 22,
+          npm and Git.
+        </p>
         <div className="guide-links">
-          <a className="text-link" href={`${repository}/archive/refs/heads/main.zip`}>Download source ↓</a>
-          <a className="text-link" href={`${source}/docs/INSTALLATION.md`}>Installation guide ↗</a>
+          <a className="text-link" href={`${repository}/archive/refs/heads/main.zip`}>
+            Download source ↓
+          </a>
+          <a className="text-link" href={`${source}/docs/INSTALLATION.md`}>
+            Installation guide ↗
+          </a>
         </div>
-        <p className="small-note">No global pnpm installation required. npm packages are not published yet.</p>
+        <p className="small-note">
+          No global pnpm installation required. npm packages are not published yet.
+        </p>
       </div>
       <div className="install-body">
         <div className="platforms" role="group" aria-label="Operating system">
           {installers.map((item) => (
-            <button key={item.id} type="button" aria-pressed={platform === item.id} onClick={() => setPlatform(item.id)}>
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={platform === item.id}
+              onClick={() => setPlatform(item.id)}
+            >
               {item.label}
             </button>
           ))}
@@ -32,14 +46,19 @@ export function Installation() {
             <span>{installer.shell}</span>
             <CopyButton key={platform} value={installer.code} label="Copy installation commands" />
           </header>
-          <pre tabIndex={0}><code>{installer.code}</code></pre>
+          <pre tabIndex={0}>
+            <code>{installer.code}</code>
+          </pre>
         </div>
         <div className="terminal-note">
           <span>In another terminal</span>
           <code>{installer.status}</code>
           <code>{installer.stop}</code>
         </div>
-        <p className="small-note">Mock mode needs no Discord token. For live mode, configure <code>.runtime/.env</code> and <code>dison.yml</code>. <a href={`${source}/docs/LIVE-QA.md`}>Live setup ↗</a></p>
+        <p className="small-note">
+          Mock mode needs no Discord token. For live mode, configure <code>.runtime/.env</code> and{" "}
+          <code>dison.yml</code>. <a href={`${source}/docs/LIVE-QA.md`}>Live setup ↗</a>
+        </p>
       </div>
     </section>
   );

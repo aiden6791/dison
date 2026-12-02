@@ -6,7 +6,8 @@ export function Architecture() {
       <div>
         <h2>Architecture</h2>
         <p>
-          One Core owns the discord.js client and token. Plugin workers use the SDK and scoped IPC. Process isolation is not a security sandbox.
+          One Core owns the discord.js client and token. Plugin workers use the SDK and scoped IPC.
+          Process isolation is not a security sandbox.
         </p>
         <a className="text-link" href={`${source}/docs/ARCHITECTURE.md`}>
           Read the architecture ↗

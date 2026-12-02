@@ -94,7 +94,12 @@ export function CodeExample() {
           </pre>
         ))}
       </div>
-      <p className="example-note">Native discord.js builders, with DISON handling the plugin lifecycle. <a href="https://github.com/aiden6791/dison/blob/main/examples/NativeDiscord.ts">View example ↗</a></p>
+      <p className="example-note">
+        Native discord.js builders, with DISON handling the plugin lifecycle.{" "}
+        <a href="https://github.com/aiden6791/dison/blob/main/examples/NativeDiscord.ts">
+          View example ↗
+        </a>
+      </p>
     </div>
   );
 }

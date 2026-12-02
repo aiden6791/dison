@@ -3,14 +3,18 @@ import panel from "../../../../examples/ControlPanel.ts?raw";
 
 export const examples = [
   { id: "native", title: "NativeDiscord.ts", code: native.trimEnd() },
-  { id: "config", title: "dison.yml", code: `# Merge into the existing .runtime/dison.yml.
+  {
+    id: "config",
+    title: "dison.yml",
+    code: `# Merge into the existing .runtime/dison.yml.
 # Replace the guild ID with your test guild.
 commandGuildId: "123456789012345678"
 pluginGrants:
   NativeDiscord:
     - discord.interaction.reply
   ControlPanel:
-    - discord.interaction.reply` },
+    - discord.interaction.reply`,
+  },
   { id: "panel", title: "ControlPanel.ts", code: panel.trimEnd() },
 ] as const;
 
