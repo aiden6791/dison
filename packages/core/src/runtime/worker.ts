@@ -1,9 +1,9 @@
 import { register } from "node:module";
 import { pathToFileURL } from "node:url";
 
-import type { MessageSnapshot } from "@dison/sdk";
-import { PluginBase } from "@dison/sdk";
-import { parseEnvelope, validateHandshake, ErrorCode } from "@dison/protocol";
+import { Message, MessageCreateEvent, PluginBase } from "@dison/sdk";
+import { ErrorCode, RequestTracker, parseEnvelope, validateHandshake } from "@dison/protocol";
+import type { Envelope, Json } from "@dison/protocol";
 
 const entry = process.argv[2];
 const generation = process.argv[3];
@@ -16,34 +16,55 @@ register("./sdk-loader.js", import.meta.url, {
   data: { sdkUrl: import.meta.resolve("@dison/sdk") },
 });
 
+function send(message: Envelope): void {
+  if (!process.connected || !process.send) {
+    throw new Error("Worker disconnected");
+  }
+
+  process.send(message);
+}
+
+const requests = new RequestTracker(send);
 let plugin: PluginBase | undefined;
 let state: "new" | "ready" | "loaded" | "enabled" | "disabled" = "new";
 let busy = false;
 
-process.on("disconnect", () => process.exit(0));
+process.on("disconnect", () => {
+  requests.close();
+  process.exit(0);
+});
 
 process.on("message", async (input: unknown) => {
   try {
     const request = parseEnvelope(input);
 
-    if (!("method" in request) || !("id" in request) || busy) {
+    if (!("method" in request)) {
+      requests.receive(request);
+      return;
+    }
+
+    if (!("id" in request) || busy) {
       process.exit(1);
     }
 
     busy = true;
 
     try {
-      let result: string | null = null;
+      let result: Json = null;
 
       switch (request.method) {
         case "runtime.handshake":
-          if (state !== "new") throw new Error("Invalid state");
+          if (state !== "new") {
+            throw new Error("Invalid state");
+          }
           validateHandshake(request.params, generation);
           state = "ready";
           break;
 
         case "plugin.load": {
-          if (state !== "ready") throw new Error("Invalid state");
+          if (state !== "ready") {
+            throw new Error("Invalid state");
+          }
 
           const module = await import(pathToFileURL(entry).href);
           const instance: unknown = new module.default();
@@ -59,13 +80,18 @@ process.on("message", async (input: unknown) => {
         }
 
         case "plugin.enable":
-          if (state !== "loaded" || !plugin) throw new Error("Invalid state");
+          if (state !== "loaded" || !plugin) {
+            throw new Error("Invalid state");
+          }
           await plugin.invokeLifecycle("enable");
+          result = plugin.getEventManager().hasListeners();
           state = "enabled";
           break;
 
         case "plugin.disable":
-          if (state !== "enabled" || !plugin) throw new Error("Invalid state");
+          if (state !== "enabled" || !plugin) {
+            throw new Error("Invalid state");
+          }
           await plugin.invokeLifecycle("disable");
           state = "disabled";
           break;
@@ -75,18 +101,29 @@ process.on("message", async (input: unknown) => {
             throw new Error("Invalid state");
           }
 
-          const message = request.params.message;
-          if (!message || typeof message !== "object" || Array.isArray(message) ||
-              typeof message.id !== "string" || typeof message.channelId !== "string" ||
-              typeof message.content !== "string" || typeof message.authorId !== "string") {
+          const snapshot = request.params.message;
+          const scope = request.params.scope;
+
+          if (
+            !snapshot || typeof snapshot !== "object" || Array.isArray(snapshot) ||
+            typeof snapshot.id !== "string" || typeof snapshot.channelId !== "string" ||
+            typeof snapshot.content !== "string" || typeof snapshot.authorId !== "string" ||
+            typeof snapshot.authorBot !== "boolean" || typeof scope !== "string"
+          ) {
             throw new Error("Invalid message");
           }
 
-          result = await plugin.dispatchMessage(message as unknown as MessageSnapshot);
+          const message = new Message({
+            id: snapshot.id,
+            channelId: snapshot.channelId,
+            authorId: snapshot.authorId,
+            authorBot: snapshot.authorBot,
+            content: snapshot.content,
+          }, async (content) => {
+            await requests.request("message.reply", { scope, content });
+          });
 
-          if (result !== null && (typeof result !== "string" || result.length > 2000)) {
-            throw new Error("Invalid reply");
-          }
+          await plugin.getEventManager().dispatch(new MessageCreateEvent(message));
           break;
         }
 
@@ -94,12 +131,12 @@ process.on("message", async (input: unknown) => {
           throw new Error("Unsupported method");
       }
 
-      process.send?.({ jsonrpc: "2.0", id: request.id, result });
+      send({ jsonrpc: "2.0", id: request.id, result });
     } catch {
-      process.send?.({
+      send({
         jsonrpc: "2.0",
         id: request.id,
-        error: { code: ErrorCode.Internal, message: "Worker lifecycle failed" },
+        error: { code: ErrorCode.Internal, message: "Worker operation failed" },
       });
     } finally {
       busy = false;

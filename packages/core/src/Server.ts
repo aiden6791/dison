@@ -67,7 +67,7 @@ export class Server {
       await this.lock.acquire();
 
       this.config = await this.configManager.load();
-      this.plugins = new PluginManager(this.logger, this.config.requestTimeoutMs);
+      this.plugins = new PluginManager(this.logger, this.config.requestTimeoutMs, this.config.pluginGrants);
 
       const loader = new PluginLoader(resolve(this.root, "plugins"));
       const manifests = await loader.discover(async (name) => {

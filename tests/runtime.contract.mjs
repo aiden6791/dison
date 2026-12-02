@@ -8,16 +8,16 @@ import { Server, bootstrap } from "../packages/core/dist/index.js";
 
 const sdk = new URL("../packages/sdk/dist/index.js", import.meta.url).href;
 
-async function createPlugin(root, name, body) {
+async function createPlugin(root, name, body, permission = false) {
   const directory = join(root, "plugins", name);
   await mkdir(directory, { recursive: true });
   await writeFile(
     join(directory, "plugin.yml"),
-    `name: ${name}\nversion: 1.0.0\napi: "1"\nmain: Main.mjs\n`,
+    `name: ${name}\nversion: 1.0.0\napi: "1"\nmain: Main.mjs\n${permission ? "permissions: [discord.message.reply]\n" : ""}`,
   );
   await writeFile(
     join(directory, "Main.mjs"),
-    `import { PluginBase } from ${JSON.stringify(sdk)};\n${body}`,
+    `import { Event, EventType, Listener, PluginBase } from ${JSON.stringify(sdk)};\n${body}`,
   );
 }
 
@@ -67,7 +67,7 @@ test("message crosses worker IPC and returns a reply", async (t) => {
   const { Logger } = await import("../packages/core/dist/logger/Logger.js");
 
   await bootstrap(root);
-  const manager = new PluginManager(new Logger(root), 2000);
+  const manager = new PluginManager(new Logger(root), 5000, { Ping: ["discord.message.reply"] });
 
   t.after(async () => {
     await manager.stop();
@@ -75,18 +75,45 @@ test("message crosses worker IPC and returns a reply", async (t) => {
   });
 
   await createPlugin(root, "Ping", `
-    export default class Main extends PluginBase {
-      onMessage(message) {
-        return message.content === "!ping" ? "Pong!" : null;
+    class PingListener extends Listener {
+      async onMessage(event) {
+        if (event.getMessage().getContent() === "!ping") {
+          await event.getMessage().reply("Pong!");
+        }
       }
     }
-  `);
+    Event({ type: EventType.MessageCreate })(PingListener.prototype.onMessage, {
+      static: false, private: false
+    });
+    export default class Main extends PluginBase {
+      onEnable() { this.getEventManager().registerListener(new PingListener()); }
+    }
+  `, true);
+  await createPlugin(root, "Denied", `
+    class DeniedListener extends Listener {
+      async onMessage(event) {
+        await event.getMessage().reply("not authorized");
+      }
+    }
+    Event({ type: EventType.MessageCreate })(DeniedListener.prototype.onMessage, {
+      static: false, private: false
+    });
+    export default class Main extends PluginBase {
+      onEnable() { this.getEventManager().registerListener(new DeniedListener()); }
+    }
+  `, true);
 
   const loader = new PluginLoader(join(root, "plugins"));
   await manager.load(await loader.discover(async (_, error) => { throw error; }));
   await manager.enable();
 
   const message = { id: "1", channelId: "2", authorId: "3", content: "!ping" };
-  assert.deepEqual(await manager.dispatchMessage(message), ["Pong!"]);
+  const delivered = [];
+  assert.deepEqual(await manager.dispatchMessage(message, async (content) => {
+    delivered.push(content);
+  }), ["Pong!"]);
+  assert.deepEqual(delivered, ["Pong!"]);
+  assert.equal(manager.getStates().get("Denied"), "failed");
+  assert.equal(manager.getStates().get("Ping"), "enabled");
   assert.deepEqual(await manager.dispatchMessage({ ...message, content: "other" }), []);
 });

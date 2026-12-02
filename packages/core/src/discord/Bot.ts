@@ -1,11 +1,12 @@
 import { Client, Events, GatewayIntentBits } from "discord.js";
 import type { Message } from "discord.js";
 
-import type { PluginManager } from "../plugin/PluginManager.js";
 import type { Logger } from "../logger/Logger.js";
+import type { PluginManager } from "../plugin/PluginManager.js";
 
 export class Bot {
   private readonly client: Client;
+  private readonly queue: Message[] = [];
   private active = false;
   private processing = false;
 
@@ -22,22 +23,22 @@ export class Bot {
         if (typeof value !== "number") {
           throw new Error("Unsupported gateway intent");
         }
-
         return value;
       }),
     });
 
     this.client.on(Events.MessageCreate, (message) => {
-      if (!this.active || this.processing || message.author.bot) {
+      if (!this.active || message.author.bot) {
         return;
       }
 
-      this.processing = true;
-      void this.handleMessage(message).catch(() => {
-        return this.logger.write("error", "Discord message dispatch failed").catch(() => {});
-      }).finally(() => {
-        this.processing = false;
-      });
+      if (this.queue.length >= 128) {
+        void this.logger.write("warn", "Message queue capacity exceeded").catch(() => {});
+        return;
+      }
+
+      this.queue.push(message);
+      void this.drain();
     });
 
     this.client.on(Events.Error, () => {
@@ -72,23 +73,44 @@ export class Bot {
 
   public close(): void {
     this.active = false;
+    this.queue.length = 0;
     this.client.destroy();
   }
 
-  private async handleMessage(message: Message): Promise<void> {
-    const replies = await this.plugins.dispatchMessage({
-      id: message.id,
-      channelId: message.channelId,
-      authorId: message.author.id,
-      content: message.content,
-    });
+  private async drain(): Promise<void> {
+    if (this.processing) {
+      return;
+    }
 
-    for (const content of replies) {
-      if (!this.active) {
-        return;
+    this.processing = true;
+
+    try {
+      while (this.active && this.queue.length > 0) {
+        const message = this.queue.shift();
+        if (!message) {
+          break;
+        }
+
+        try {
+          await this.plugins.dispatchMessage({
+            id: message.id,
+            channelId: message.channelId,
+            authorId: message.author.id,
+            authorBot: message.author.bot,
+            content: message.content,
+          }, async (content) => {
+            if (!this.active) {
+              throw new Error("Gateway stopping");
+            }
+
+            await message.reply({ content, allowedMentions: { parse: [], repliedUser: false } });
+          });
+        } catch {
+          await this.logger.write("error", "Discord message dispatch failed").catch(() => {});
+        }
       }
-
-      await message.reply({ content, allowedMentions: { parse: [], repliedUser: false } });
+    } finally {
+      this.processing = false;
     }
   }
 }

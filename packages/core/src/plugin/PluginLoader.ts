@@ -13,7 +13,7 @@ const manifestSchema = z.object({
   main: z.string().min(1),
   depend: z.array(z.string()).max(0).optional(),
   softdepend: z.array(z.string()).max(0).optional(),
-  permissions: z.array(z.string()).max(0).optional(),
+  permissions: z.array(z.literal("discord.message.reply")).max(1).optional(),
 });
 
 export class PluginLoader {
@@ -79,6 +79,6 @@ export class PluginLoader {
       throw new Error("Invalid compiled plugin entry point");
     }
 
-    return { name: manifest.name, version: manifest.version, entry };
+    return { name: manifest.name, version: manifest.version, entry, permissions: manifest.permissions ?? [] };
   }
 }

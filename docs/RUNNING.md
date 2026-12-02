@@ -23,6 +23,14 @@ node packages/cli/dist/main.js plugin list
 node packages/cli/dist/main.js stop
 ```
 
-Use `--root <directory>` for a different operating directory. For live mode, set DISCORD_TOKEN in .env, enable GuildMessages and MessageContent in dison.yml and the Discord developer portal, then start without --mock. The example replies Pong! to !ping. Use only trusted plugins. Live Discord testing remains pending.
+Use `--root <directory>` for a different operating directory. For live mode, set DISCORD_TOKEN in .env, enable GuildMessages and MessageContent in dison.yml and the Discord developer portal, then start without --mock. To allow HelloWorld replies, add the following operator grant to dison.yml (the manifest also requests it):
+
+```yaml
+pluginGrants:
+  HelloWorld:
+    - discord.message.reply
+```
+
+The example replies Pong! to !ping. The old onMessage return hook is replaced by Listener/Event registration. Use only trusted plugins. Live Discord testing remains pending.
 
 The CLI currently supports init, build, validate, start, stop, status, version, doctor and plugin list. The directory build bundles JavaScript dependencies and externalizes @dison/sdk. Other formats and hot plugin operations remain pending. No npm publication or automatic dependency installation.

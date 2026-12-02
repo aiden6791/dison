@@ -11,7 +11,7 @@ export async function initPlugin(root: string, name: string): Promise<string> {
   await mkdir(join(directory, "src"));
 
   const files = {
-    "plugin.yml": `name: ${name}\nversion: 1.0.0\napi: "1"\nmain: dist/Main.mjs\n`,
+    "plugin.yml": `name: ${name}\nversion: 1.0.0\napi: "1"\nmain: dist/Main.mjs\npermissions:\n  - discord.message.reply\n`,
     "package.json": JSON.stringify({
       name: name.toLowerCase(),
       version: "1.0.0",
@@ -21,12 +21,22 @@ export async function initPlugin(root: string, name: string): Promise<string> {
       dependencies: { "@dison/sdk": "0.1.0" },
     }, null, 2) + "\n",
     "src/Main.ts": [
-      'import { PluginBase } from "@dison/sdk";',
-      'import type { MessageSnapshot } from "@dison/sdk";',
+      'import { Event, EventType, Listener, PluginBase } from "@dison/sdk";',
+      'import type { MessageCreateEvent } from "@dison/sdk";',
+      "",
+      "class MessageListener extends Listener {",
+      "  @Event({ type: EventType.MessageCreate })",
+      "  public async onMessage(event: MessageCreateEvent): Promise<void> {",
+      "    const message = event.getMessage();",
+      '    if (message.getContent() === "!ping") {',
+      '      await message.reply("Pong!");',
+      "    }",
+      "  }",
+      "}",
       "",
       "export default class Main extends PluginBase {",
-      "  protected onMessage(message: MessageSnapshot): string | null {",
-      '    return message.content === "!ping" ? "Pong!" : null;',
+      "  protected onEnable(): void {",
+      "    this.getEventManager().registerListener(new MessageListener());",
       "  }",
       "}",
       "",

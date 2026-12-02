@@ -1,14 +1,10 @@
-import type { MessageSnapshot } from "./MessageSnapshot.js";
+import { EventManager } from "./event/EventManager.js";
 
 export abstract class PluginBase {
-  protected onMessage(_message: MessageSnapshot): string | null | Promise<string | null> {
-    void _message;
-    return null;
-  }
+  private readonly events = new EventManager();
 
-  /** @internal */
-  public async dispatchMessage(message: MessageSnapshot): Promise<string | null> {
-    return this.onMessage(message);
+  public getEventManager(): EventManager {
+    return this.events;
   }
 
   protected onLoad(): void | Promise<void> {}
@@ -16,18 +12,30 @@ export abstract class PluginBase {
   protected onDisable(): void | Promise<void> {}
 
   /** @internal Worker lifecycle entry point. */
-  public async invokeLifecycle(
-    phase: "load" | "enable" | "disable",
-  ): Promise<void> {
+  public async invokeLifecycle(phase: "load" | "enable" | "disable"): Promise<void> {
     switch (phase) {
       case "load":
         await this.onLoad();
         break;
+
       case "enable":
-        await this.onEnable();
+        this.events.beginRegistration();
+        try {
+          await this.onEnable();
+        } catch (error) {
+          this.events.clear();
+          throw error;
+        } finally {
+          this.events.endRegistration();
+        }
         break;
+
       case "disable":
-        await this.onDisable();
+        try {
+          await this.onDisable();
+        } finally {
+          this.events.clear();
+        }
         break;
     }
   }
