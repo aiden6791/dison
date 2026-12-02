@@ -16,19 +16,28 @@ test("reload preserves running generations on invalid preflight and replaces val
   await bootstrap(root);
   const source = join(root, "plugins", "Reload.ts");
   const trace = join(root, "trace");
-  const plugin = (version) => [
-    "/**",
-    " * @name Reload",
-    " * @version 1.0.0",
-    " * @api 1",
-    " */",
-    'import { PluginBase } from "@dison/sdk";',
-    'import { appendFileSync } from "node:fs";',
-    "export default class Main extends PluginBase {",
-    "  onEnable() { appendFileSync(" + JSON.stringify(trace) + ", " + JSON.stringify(version + "+\n") + "); }",
-    "  onDisable() { appendFileSync(" + JSON.stringify(trace) + ", " + JSON.stringify(version + "-\n") + "); }",
-    "}",
-  ].join("\n");
+  const plugin = (version) =>
+    [
+      "/**",
+      " * @name Reload",
+      " * @version 1.0.0",
+      " * @api 1",
+      " */",
+      'import { PluginBase } from "@dison/sdk";',
+      'import { appendFileSync } from "node:fs";',
+      "export default class Main extends PluginBase {",
+      "  onEnable() { appendFileSync(" +
+        JSON.stringify(trace) +
+        ", " +
+        JSON.stringify(version + "+\n") +
+        "); }",
+      "  onDisable() { appendFileSync(" +
+        JSON.stringify(trace) +
+        ", " +
+        JSON.stringify(version + "-\n") +
+        "); }",
+      "}",
+    ].join("\n");
   await writeFile(source, plugin("old"));
   await server.start();
   await writeFile(source, "invalid script");
@@ -53,16 +62,22 @@ test("configured shutdown deadline terminates a hung worker", { timeout: 10000 }
   });
   await bootstrap(root);
   const config = join(root, "dison.yml");
-  await writeFile(config, (await readFile(config, "utf8")).replace("shutdownTimeoutMs: 10000", "shutdownTimeoutMs: 200"));
-  await writeFile(join(root, "plugins", "Hung.mjs"), [
-    "/**",
-    " * @name Hung",
-    " * @version 1.0.0",
-    " * @api 1",
-    " */",
-    'import { PluginBase } from "@dison/sdk";',
-    "export default class Main extends PluginBase { onDisable() { while (true) {} } }",
-  ].join("\n"));
+  await writeFile(
+    config,
+    (await readFile(config, "utf8")).replace("shutdownTimeoutMs: 10000", "shutdownTimeoutMs: 200"),
+  );
+  await writeFile(
+    join(root, "plugins", "Hung.mjs"),
+    [
+      "/**",
+      " * @name Hung",
+      " * @version 1.0.0",
+      " * @api 1",
+      " */",
+      'import { PluginBase } from "@dison/sdk";',
+      "export default class Main extends PluginBase { onDisable() { while (true) {} } }",
+    ].join("\n"),
+  );
   await server.start();
   const start = Date.now();
   await server.stop();

@@ -25,7 +25,10 @@ export class CommandManager {
     }
   }
 
-  public find(kind: ActionKind, name: string): { owner: ResourceOwner; value: ActionDefinition } | undefined {
+  public find(
+    kind: ActionKind,
+    name: string,
+  ): { owner: ResourceOwner; value: ActionDefinition } | undefined {
     return this.actions.get(kind + ":" + name);
   }
 

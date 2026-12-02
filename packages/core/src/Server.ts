@@ -55,13 +55,10 @@ export class Server {
   }
 
   private createManager(config: CoreConfig): PluginManager {
-    return new PluginManager(
-      this.logger,
-      config.requestTimeoutMs,
-      config.pluginGrants,
-      undefined,
-      { maxRestarts: config.maxRestarts, restartWindowMs: config.restartWindowMs },
-    );
+    return new PluginManager(this.logger, config.requestTimeoutMs, config.pluginGrants, undefined, {
+      maxRestarts: config.maxRestarts,
+      restartWindowMs: config.restartWindowMs,
+    });
   }
 
   private createLoader(config: CoreConfig): PluginLoader {
@@ -131,7 +128,10 @@ export class Server {
     }
   }
 
-  private async performReload(config: CoreConfig, old: PluginManager): Promise<Record<string, string>> {
+  private async performReload(
+    config: CoreConfig,
+    old: PluginManager,
+  ): Promise<Record<string, string>> {
     let invalid = false;
     const manifests = await this.createLoader(config).discover(async (name) => {
       invalid = true;

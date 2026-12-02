@@ -108,7 +108,9 @@ export class ControlServer {
         },
         () => {
           if (!response.destroyed) {
-            response.writeHead(409).end('{"error":"Reload rejected or completed with failures; check status and logs"}');
+            response
+              .writeHead(409)
+              .end('{"error":"Reload rejected or completed with failures; check status and logs"}');
           }
         },
       );

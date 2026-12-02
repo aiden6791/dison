@@ -10,7 +10,10 @@ const endpointSchema = z
   })
   .strict();
 
-export async function control(root: string, command: "status" | "stop" | "reload"): Promise<unknown> {
+export async function control(
+  root: string,
+  command: "status" | "stop" | "reload",
+): Promise<unknown> {
   let endpoint: z.infer<typeof endpointSchema>;
 
   try {

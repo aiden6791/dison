@@ -241,7 +241,10 @@ try {
   assert.equal(status.plugins.Single, "enabled");
   assert.equal(status.plugins.ArchiveExample, "enabled");
   assert.equal(JSON.parse((await cli(server, "plugin", "list")).stdout).Example, "enabled");
-  assert.equal(JSON.parse((await cli(server, "plugin", "reload")).stdout).plugins.ArchiveExample, "enabled");
+  assert.equal(
+    JSON.parse((await cli(server, "plugin", "reload")).stdout).plugins.ArchiveExample,
+    "enabled",
+  );
   await cli(server, "stop");
   const exitCode = await Promise.race([coreClosed, delay(15000, null, { ref: false })]);
   assert.equal(exitCode, 0);
