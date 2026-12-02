@@ -14,11 +14,7 @@ export function Installation() {
     <section className="guide" id="install" aria-labelledby="install-title">
       <div className="guide-intro">
         <h2 id="install-title">{t("install.title")}</h2>
-        <p>
-          {t(
-            "install.prerequisites",
-          )}
-        </p>
+        <p>{t("install.prerequisites")}</p>
         <div className="guide-links">
           <a className="text-link" href={`${repository}/archive/refs/heads/main.zip`}>
             {t("install.download")} ↓
@@ -27,9 +23,7 @@ export function Installation() {
             {t("install.guide")} ↗
           </a>
         </div>
-        <p className="small-note">
-          {t("install.note")}
-        </p>
+        <p className="small-note">{t("install.note")}</p>
       </div>
       <div className="install-body">
         <div className="platforms" role="group" aria-label={t("install.os")}>
@@ -47,11 +41,7 @@ export function Installation() {
         <div className="terminal">
           <header>
             <span>{t(installer.shell)}</span>
-            <CopyButton
-              key={platform}
-              value={installer.code}
-              label={t("install.copy")}
-            />
+            <CopyButton key={platform} value={installer.code} label={t("install.copy")} />
           </header>
           <pre tabIndex={0}>
             <code>{installer.code}</code>
@@ -63,9 +53,7 @@ export function Installation() {
           <code>{installer.stop}</code>
         </div>
         <p className="small-note">
-          {t(
-            "install.liveNote",
-          )}{" "}
+          {t("install.liveNote")}{" "}
           <a href={`${source}/docs/LIVE-QA.md`}>{t("install.liveSetup")} ↗</a>
         </p>
       </div>

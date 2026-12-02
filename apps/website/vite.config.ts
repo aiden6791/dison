@@ -8,7 +8,10 @@ export default defineConfig({
   base: "./",
   resolve: {
     alias: [
-      { find: "@/examples", replacement: fileURLToPath(new URL("../../examples", import.meta.url)) },
+      {
+        find: "@/examples",
+        replacement: fileURLToPath(new URL("../../examples", import.meta.url)),
+      },
       { find: "@", replacement: fileURLToPath(new URL("./src", import.meta.url)) },
     ],
   },

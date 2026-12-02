@@ -32,11 +32,7 @@ export function ApiReference({ section }: { section: string }) {
       <div className="api-heading">
         <p className="api-kicker">@dison/sdk</p>
         <h1>{t("nav.api")}</h1>
-        <p>
-          {t(
-            "api.lead",
-          )}
-        </p>
+        <p>{t("api.lead")}</p>
       </div>
       <div className="api-layout">
         <aside className="api-sidebar">
@@ -83,11 +79,7 @@ export function ApiReference({ section }: { section: string }) {
             </div>
           </div>
           <p className="api-description">{copy.description}</p>
-          <p className="api-note">
-            {t(
-              "api.note",
-            )}
-          </p>
+          <p className="api-note">{t("api.note")}</p>
           <h3>{t("api.methods")}</h3>
           {selected.methods.map((method) => (
             <section className="api-method" key={method.id}>

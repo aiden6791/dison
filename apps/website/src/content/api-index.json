@@ -6,21 +6,15 @@
     "methods": [
       {
         "id": "PluginBase.onLoad",
-        "symbols": [
-          "PluginBase.onLoad"
-        ]
+        "symbols": ["PluginBase.onLoad"]
       },
       {
         "id": "PluginBase.onEnable",
-        "symbols": [
-          "PluginBase.onEnable"
-        ]
+        "symbols": ["PluginBase.onEnable"]
       },
       {
         "id": "PluginBase.onDisable",
-        "symbols": [
-          "PluginBase.onDisable"
-        ]
+        "symbols": ["PluginBase.onDisable"]
       },
       {
         "id": "PluginBase.getEventManager",
@@ -49,16 +43,11 @@
     "methods": [
       {
         "id": "Event",
-        "symbols": [
-          "Event",
-          "EventOptions"
-        ]
+        "symbols": ["Event", "EventOptions"]
       },
       {
         "id": "EventManager.registerListener",
-        "symbols": [
-          "EventManager.registerListener"
-        ]
+        "symbols": ["EventManager.registerListener"]
       }
     ]
   },
@@ -69,11 +58,7 @@
     "methods": [
       {
         "id": "EventType",
-        "symbols": [
-          "EventType",
-          "MessageCreateEvent.getType",
-          "MessageCreateEvent.getMessage"
-        ]
+        "symbols": ["EventType", "MessageCreateEvent.getType", "MessageCreateEvent.getMessage"]
       },
       {
         "id": "MessageDeleteEvent.getType",
@@ -122,16 +107,11 @@
     "methods": [
       {
         "id": "Command.constructor",
-        "symbols": [
-          "Command.constructor",
-          "CommandOption"
-        ]
+        "symbols": ["Command.constructor", "CommandOption"]
       },
       {
         "id": "InteractionHandler.constructor",
-        "symbols": [
-          "InteractionHandler.constructor"
-        ]
+        "symbols": ["InteractionHandler.constructor"]
       },
       {
         "id": "Command.execute",
@@ -144,10 +124,7 @@
       },
       {
         "id": "ActionManager.register",
-        "symbols": [
-          "ActionManager.register",
-          "ActionManager.registerAll"
-        ]
+        "symbols": ["ActionManager.register", "ActionManager.registerAll"]
       }
     ]
   },
@@ -178,10 +155,7 @@
       },
       {
         "id": "ActionContext.reply",
-        "symbols": [
-          "ActionContext.reply",
-          "ActionContext.showModal"
-        ]
+        "symbols": ["ActionContext.reply", "ActionContext.showModal"]
       }
     ]
   },
@@ -192,9 +166,7 @@
     "methods": [
       {
         "id": "Dison.getDiscord",
-        "symbols": [
-          "Dison.getDiscord"
-        ]
+        "symbols": ["Dison.getDiscord"]
       },
       {
         "id": "Dison.getGuild",
@@ -208,23 +180,15 @@
       },
       {
         "id": "DiscordAdapter.getResource",
-        "symbols": [
-          "DiscordAdapter.getResource",
-          "ResourceKind"
-        ]
+        "symbols": ["DiscordAdapter.getResource", "ResourceKind"]
       },
       {
         "id": "DiscordAdapter.channels.send",
-        "symbols": [
-          "DiscordAdapter.channels.send"
-        ]
+        "symbols": ["DiscordAdapter.channels.send"]
       },
       {
         "id": "DiscordAdapter.messages.fetch",
-        "symbols": [
-          "DiscordAdapter.messages.fetch",
-          "FetchedMessage"
-        ]
+        "symbols": ["DiscordAdapter.messages.fetch", "FetchedMessage"]
       }
     ]
   },
@@ -235,10 +199,7 @@
     "methods": [
       {
         "id": "Guild.getId",
-        "symbols": [
-          "Guild.getId",
-          "Guild.getName"
-        ]
+        "symbols": ["Guild.getId", "Guild.getName"]
       },
       {
         "id": "GuildMember.getId",
@@ -263,11 +224,7 @@
       },
       {
         "id": "User.getId",
-        "symbols": [
-          "User.getId",
-          "User.isBot",
-          "User.getUsername"
-        ]
+        "symbols": ["User.getId", "User.isBot", "User.getUsername"]
       }
     ]
   },
@@ -278,18 +235,11 @@
     "methods": [
       {
         "id": "Channel.getId",
-        "symbols": [
-          "Channel.getId",
-          "Channel.getName",
-          "Channel.getGuildId",
-          "Channel.getType"
-        ]
+        "symbols": ["Channel.getId", "Channel.getName", "Channel.getGuildId", "Channel.getType"]
       },
       {
         "id": "TextChannel.sendMessage",
-        "symbols": [
-          "TextChannel.sendMessage"
-        ]
+        "symbols": ["TextChannel.sendMessage"]
       }
     ]
   },
@@ -300,17 +250,11 @@
     "methods": [
       {
         "id": "PermissionSet.constructor",
-        "symbols": [
-          "PermissionSet.constructor",
-          "PermissionSet.has",
-          "PermissionSet.toString"
-        ]
+        "symbols": ["PermissionSet.constructor", "PermissionSet.has", "PermissionSet.toString"]
       },
       {
         "id": "Permission",
-        "symbols": [
-          "Permission"
-        ]
+        "symbols": ["Permission"]
       }
     ]
   },
@@ -331,11 +275,7 @@
       },
       {
         "id": "Message.reply",
-        "symbols": [
-          "Message.reply",
-          "MessageInput",
-          "JsonBuilder"
-        ]
+        "symbols": ["Message.reply", "MessageInput", "JsonBuilder"]
       },
       {
         "id": "MessageBuilder.setContent",
@@ -386,10 +326,7 @@
       },
       {
         "id": "ActionRowBuilder.add",
-        "symbols": [
-          "ActionRowBuilder.add",
-          "ActionRowBuilder.toJSON"
-        ]
+        "symbols": ["ActionRowBuilder.add", "ActionRowBuilder.toJSON"]
       },
       {
         "id": "TextInputBuilder.constructor",
@@ -403,11 +340,7 @@
       },
       {
         "id": "ModalBuilder.constructor",
-        "symbols": [
-          "ModalBuilder.constructor",
-          "ModalBuilder.addInput",
-          "ModalBuilder.toJSON"
-        ]
+        "symbols": ["ModalBuilder.constructor", "ModalBuilder.addInput", "ModalBuilder.toJSON"]
       }
     ]
   },
@@ -418,22 +351,15 @@
     "methods": [
       {
         "id": "Task.run",
-        "symbols": [
-          "Task.run"
-        ]
+        "symbols": ["Task.run"]
       },
       {
         "id": "TaskScheduler.schedule",
-        "symbols": [
-          "TaskScheduler.schedule"
-        ]
+        "symbols": ["TaskScheduler.schedule"]
       },
       {
         "id": "TaskHandler.cancel",
-        "symbols": [
-          "TaskHandler.cancel",
-          "TaskHandler.isActive"
-        ]
+        "symbols": ["TaskHandler.cancel", "TaskHandler.isActive"]
       }
     ]
   },
@@ -444,22 +370,15 @@
     "methods": [
       {
         "id": "PluginData.get",
-        "symbols": [
-          "PluginData.get"
-        ]
+        "symbols": ["PluginData.get"]
       },
       {
         "id": "PluginData.set",
-        "symbols": [
-          "PluginData.set",
-          "PluginData.delete"
-        ]
+        "symbols": ["PluginData.set", "PluginData.delete"]
       },
       {
         "id": "PluginData.setDefault",
-        "symbols": [
-          "PluginData.setDefault"
-        ]
+        "symbols": ["PluginData.setDefault"]
       }
     ]
   },
@@ -470,24 +389,15 @@
     "methods": [
       {
         "id": "ServiceManager.register",
-        "symbols": [
-          "ServiceManager.register",
-          "ServiceManager.get",
-          "ServiceManager.unregister"
-        ]
+        "symbols": ["ServiceManager.register", "ServiceManager.get", "ServiceManager.unregister"]
       },
       {
         "id": "ServiceManager.provide",
-        "symbols": [
-          "ServiceManager.provide",
-          "ServiceHandler"
-        ]
+        "symbols": ["ServiceManager.provide", "ServiceHandler"]
       },
       {
         "id": "ServiceManager.call",
-        "symbols": [
-          "ServiceManager.call"
-        ]
+        "symbols": ["ServiceManager.call"]
       }
     ]
   },
@@ -498,18 +408,11 @@
     "methods": [
       {
         "id": "PluginLogger.info",
-        "symbols": [
-          "PluginLogger.info",
-          "PluginLogger.warn",
-          "PluginLogger.error"
-        ]
+        "symbols": ["PluginLogger.info", "PluginLogger.warn", "PluginLogger.error"]
       },
       {
         "id": "RpcError",
-        "symbols": [
-          "RpcError",
-          "ErrorCode"
-        ]
+        "symbols": ["RpcError", "ErrorCode"]
       }
     ]
   }

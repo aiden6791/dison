@@ -20,9 +20,7 @@ function Layout() {
   const hash = useSyncExternalStore(subscribe, getHash, () => "");
   const api = hash === "#api" || hash.startsWith("#api/");
   useEffect(() => {
-    document.title = api
-      ? `DISON — ${t("nav.api")}`
-      : `DISON — ${t("home.title")}`;
+    document.title = api ? `DISON — ${t("nav.api")}` : `DISON — ${t("home.title")}`;
   }, [api, t]);
   useEffect(() => {
     if (api) {

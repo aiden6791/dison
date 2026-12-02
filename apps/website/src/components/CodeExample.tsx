@@ -99,9 +99,7 @@ export function CodeExample() {
       </div>
       <p className="example-note">
         {t("example.note")}{" "}
-        <a href={`${source}/examples/NativeDiscord.ts`}>
-          {t("example.view")} ↗
-        </a>
+        <a href={`${source}/examples/NativeDiscord.ts`}>{t("example.view")} ↗</a>
       </p>
     </div>
   );

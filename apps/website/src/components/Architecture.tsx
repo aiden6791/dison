@@ -7,11 +7,7 @@ export function Architecture() {
     <section className="arch" id="architecture">
       <div>
         <h2>{t("architecture.title")}</h2>
-        <p>
-          {t(
-            "architecture.note",
-          )}
-        </p>
+        <p>{t("architecture.note")}</p>
         <a className="text-link" href={`${source}/docs/ARCHITECTURE.md`}>
           {t("architecture.read")} ↗
         </a>

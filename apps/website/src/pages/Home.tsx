@@ -11,11 +11,7 @@ export function Home() {
       <div className="start">
         <div className="hero-intro">
           <h1>{t("home.title")}</h1>
-          <p className="lead">
-            {t(
-              "home.lead",
-            )}
-          </p>
+          <p className="lead">{t("home.lead")}</p>
           <div className="buttons">
             <a className="btn primary" href="#install">
               {t("home.start")} <span aria-hidden="true">→</span>
@@ -76,11 +72,7 @@ export function Home() {
       <section className="release" id="releases">
         <div>
           <h3>{t("release.title")}</h3>
-          <p>
-            {t(
-              "release.note",
-            )}
-          </p>
+          <p>{t("release.note")}</p>
         </div>
         <div className="release-links">
           <a className="text-link" href={`${repository}/releases`}>

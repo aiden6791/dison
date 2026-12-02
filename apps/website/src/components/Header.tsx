@@ -50,11 +50,7 @@ export function Header() {
             <i />
           </span>
         </button>
-        <nav
-          id="primary-nav"
-          className={open ? "nav open" : "nav"}
-          aria-label={t("nav.primary")}
-        >
+        <nav id="primary-nav" className={open ? "nav open" : "nav"} aria-label={t("nav.primary")}>
           {navigation.map(({ label, href }) => (
             <a key={label} href={href} onClick={() => setOpen(false)}>
               {t(label)}
