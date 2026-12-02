@@ -97,7 +97,7 @@ pluginGrants:
     - discord.message.reply
 ```
 
-Configure `DISCORD_TOKEN` in `.runtime/.env` and enable the GuildMessages and MessageContent intents in both the runtime configuration and Discord developer portal. Keep the Guilds intent enabled. Stop the mock runtime, then start without `--mock` and send `!hello` in the test guild. Live Discord verification remains pending; use a dedicated test bot.
+Configure `DISCORD_TOKEN` in `.runtime/.env` and enable the Guilds, GuildMessages and MessageContent intents in the runtime configuration. Enable the privileged Message Content intent in the Discord developer portal. Stop the mock runtime, then start without `--mock` and send `!hello` in the test guild. Live Discord verification remains pending; use a dedicated test bot.
 
 <details>
 <summary>Runtime commands</summary>
