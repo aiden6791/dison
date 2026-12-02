@@ -1,0 +1,5 @@
+# ADR 0014 — Archive format 1
+
+The CLI packs a compiled directory with a dist/ entrypoint, plugin.yml, optional resources/ and LICENSES/, and a canonical manifest.json SHA-256 index. ZIP format 1 writes stored regular files and accepts stored or bounded raw-deflate entries with matching local/central headers. Reject extras, comments, descriptors, ZIP64, symlinks, nonportable paths, duplicate/case-conflicting names, overlapping data and unexpected payload files. Limits: 512 files, 8 MiB per file, 32 MiB archive and expanded total, 100:1 compression ratio. Cache extraction uses a temporary sibling directory and verifies every file before execution. Hashes detect corruption, not authenticity. This intentionally restricted ZIP profile is not a general ZIP extractor. Pack does not automatically build or typecheck; build separately. Existing archives are not overwritten.
+
+Core and CLI share validation. Archive loading can be disabled with pluginFormats.archive. Trusted local plugin code only. Dependency graph, reload and runtime command APIs remain separate work.

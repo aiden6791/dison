@@ -4,11 +4,14 @@ import { resolve } from "node:path";
 import { isScriptFile, validatePlugin } from "@dison/cli/plugin";
 
 import type { PluginManifest } from "./PluginManifest.js";
+import { loadArchive } from "./ArchiveLoader.js";
 import { loadScript } from "./ScriptLoader.js";
 
 interface LoaderOptions {
   readonly directory?: boolean;
   readonly script?: boolean;
+  readonly archive?: boolean;
+  readonly archiveCacheDirectory?: string;
   readonly cacheDirectory?: string;
 }
 
@@ -24,6 +27,8 @@ export class PluginLoader {
     const manifests: PluginManifest[] = [];
     const cache = this.options.cacheDirectory ?? resolve(this.directory, "../cache/scripts");
 
+    const archiveCache = this.options.archiveCacheDirectory ?? resolve(this.directory, "../cache/archives");
+
     for (const entry of await readdir(this.directory, { withFileTypes: true })) {
       const path = resolve(this.directory, entry.name);
 
@@ -32,6 +37,8 @@ export class PluginLoader {
           manifests.push(await this.load(path));
         } else if (entry.isFile() && this.options.script !== false && isScriptFile(entry.name)) {
           manifests.push(await loadScript(path, cache));
+        } else if (entry.isFile() && this.options.archive !== false && entry.name.endsWith(".dison")) {
+          manifests.push(await loadArchive(path, archiveCache));
         }
       } catch (error) {
         await onError(entry.name, error);

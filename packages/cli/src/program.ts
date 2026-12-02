@@ -1,5 +1,5 @@
 import { lstat, readFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import { extname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { Command } from "commander";
@@ -7,6 +7,7 @@ import { Command } from "commander";
 import { control } from "./core/control.js";
 import { resolveCore } from "./core/resolveCore.js";
 import { startCore } from "./core/start.js";
+import { packPlugin, readArchive } from "./plugin/archive.js";
 import { buildPlugin } from "./plugin/build.js";
 import { initPlugin } from "./plugin/init.js";
 import { validatePlugin } from "./plugin/manifest.js";
@@ -91,14 +92,29 @@ export function createProgram(): Command {
     });
 
   program
+    .command("pack")
+    .argument("[directory]", "compiled plugin project", ".")
+    .option("-o, --output <file>", "archive output")
+    .description("Pack a compiled directory into a .dison archive")
+    .action(async (directory: string, options: { output?: string }) => {
+      console.log(await packPlugin(resolve(root(), directory), options.output ? resolve(root(), options.output) : undefined));
+    });
+
+  program
     .command("validate")
     .argument("[directory]", "compiled plugin", ".")
-    .description("Validate a compiled directory or script plugin")
+    .description("Validate a directory, archive or script plugin")
     .action(async (directory: string) => {
       const path = resolve(root(), directory);
       if ((await lstat(path)).isFile() && isScriptFile(path)) {
         const { manifest } = await compileScript(path);
         console.log(`${manifest.name} ${manifest.version}: valid script`);
+        return;
+      }
+
+      if (extname(path) === ".dison") {
+        const { manifest } = await readArchive(path);
+        console.log(`${manifest.name} ${manifest.version}: valid archive`);
         return;
       }
 

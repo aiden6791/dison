@@ -40,6 +40,7 @@ export const configSchema = z
       .object({
         directory: z.boolean().default(true),
         script: z.boolean().default(true),
+        archive: z.boolean().default(true),
       })
       .strict()
       .default({}),

@@ -70,6 +70,7 @@ export class Server {
       const loader = new PluginLoader(resolve(this.root, "plugins"), {
         ...this.config.pluginFormats,
         cacheDirectory: resolve(this.root, "cache", "scripts"),
+        archiveCacheDirectory: resolve(this.root, "cache", "archives"),
       });
       const manifests = await loader.discover(async (name) => {
         await this.logger.write("error", `Plugin rejected: ${name}`);

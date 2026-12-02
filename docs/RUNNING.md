@@ -33,7 +33,7 @@ pluginGrants:
 
 The example replies Pong! to !ping. The old onMessage return hook is replaced by Listener/Event registration. Use only trusted plugins. Live Discord testing remains pending.
 
-The CLI currently supports init, build, validate, start, stop, status, version, doctor and plugin list. The directory build bundles JavaScript dependencies and externalizes @dison/sdk. Archive format and hot plugin operations remain pending. No npm publication or automatic dependency installation.
+The CLI currently supports init, build, validate, start, stop, status, version, doctor and plugin list. The directory build bundles JavaScript dependencies and externalizes @dison/sdk. Hot plugin operations remain pending. No npm publication or automatic dependency installation.
 
 ## Consumer installation (after publication)
 
@@ -66,4 +66,16 @@ export default class Main extends PluginBase {}
 
 The loader compiles and bundles the script without modifying its source. It uses `cache/scripts/` for verified compiled output and the worker's canonical SDK mapping. Required dependencies must already be installed by the developer. No automatic installation occurs. Use `pnpm dison validate plugins/Simple.ts` in the source workspace to validate without executing. Set `pluginFormats: { directory: true, script: false }` in dison.yml to disable scripts. For the HelloWorldScript reply example, grant discord.message.reply under its exact plugin name.
 
-Archive loading and nonempty depend/softdepend declarations remain pending.
+Nonempty depend/softdepend declarations remain pending.
+
+## Archive plugins
+
+Build a directory plugin, then pack and validate it:
+
+```sh
+pnpm dison build HelloWorld
+pnpm dison pack HelloWorld
+pnpm dison validate HelloWorld/HelloWorld-1.0.0.dison
+```
+
+Copy the archive into plugins/ instead of the source directory. Do not install both copies with the same name. The runtime verifies hashes and extracts a content-addressed cache. Set pluginFormats.archive to false to disable this format. See ADR 0014 for the supported ZIP profile and limits.

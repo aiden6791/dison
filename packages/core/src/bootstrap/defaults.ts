@@ -17,7 +17,7 @@ export const defaultFiles = {
     "maxRestarts: 3",
     "restartWindowMs: 60000",
     "logRetentionDays: 30",
-    "pluginFormats: { directory: true, script: true }",
+    "pluginFormats: { directory: true, script: true, archive: true }",
     "intents: [Guilds]",
     "",
   ].join("\n"),
