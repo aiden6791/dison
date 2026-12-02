@@ -17,7 +17,8 @@
     "website:dev": "pnpm --filter @dison/website dev",
     "website:build": "pnpm --filter @dison/website build",
     "website:preview": "pnpm --filter @dison/website preview",
-    "test:consumer": "node scripts/test-consumer.mjs"
+    "test:consumer": "node scripts/test-consumer.mjs",
+    "qa:soak": "node scripts/soak.mjs"
   },
   "devDependencies": {
     "typescript": "5.8.3",

@@ -15,3 +15,5 @@ Current scope: pre-alpha, Node.js 22, npm/pnpm consumer packages. Public release
 SDK coverage is intentionally narrower than discord.js. Live verification and unimplemented operations remain separate gates; passing mock CI does not prove production readiness.
 
 Feature freeze: stabilize the TypeScript SDK, run security regression tests and complete dedicated live Discord QA before introducing new features or Python support. No public package release until the gates above pass.
+
+Mock soak smoke is included in CI. A completed 24-hour evidence run and dedicated Discord Live QA remain explicit release gates; a smoke result cannot close them.

@@ -24,6 +24,9 @@ jobs:
       - name: Test
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: pnpm test
+      - name: Mock soak smoke
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: pnpm qa:soak 30
       - name: Format check
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: pnpm format:check
