@@ -147,7 +147,12 @@
         "Dison.getGuild": "Cached snapshots; missing or inaccessible resources return null. Text channels use TextChannel.",
         "DiscordAdapter.getResource": "Kind: guild, channel, user, member or role. Requires discord.resource.read.",
         "DiscordAdapter.channels.send": "Send to a cached guild text/announcement channel; returns message ID. Requires discord.channel.send.",
-        "DiscordAdapter.messages.fetch": "Fetch message metadata and content through Discord; requires discord.message.read and bot view/history permissions. REST errors can reject."
+        "DiscordAdapter.messages.fetch": "Fetch message metadata and content through Discord; requires discord.message.read and bot view/history permissions. REST errors can reject.",
+        "DiscordAdapter.messages.edit": "Edit bot-authored messages or delete manageable messages; discord.message.manage is required.",
+        "DiscordAdapter.channels.create": "Create text/voice channels or rename/delete existing channels; requires discord.channel.manage.",
+        "DiscordAdapter.roles.create": "Create roles without permissions, rename or delete roles; requires discord.role.manage and hierarchy checks.",
+        "DiscordAdapter.members.addRole": "Assign/remove roles or kick/ban members. Role and member capabilities are separate; actor and bot permissions are checked.",
+        "DiscordAdapter.webhooks.create": "Create webhooks and delete bot-owned webhooks; IDs only, no token access. Requires discord.webhook.manage."
       }
     },
     "guild-resources": {
@@ -212,7 +217,10 @@
       "methods": {
         "PluginData.get": "Read a value; absent keys return null.",
         "PluginData.set": "Persist or remove one key.",
-        "PluginData.setDefault": "Set only if absent, returning the existing or newly stored value."
+        "PluginData.setDefault": "Set only if absent, returning the existing or newly stored value.",
+        "PluginData.has": "Test whether a key exists and read a snapshot or its keys.",
+        "PluginData.setAll": "Replace the namespace, fill missing defaults recursively, or remove a key. Existing defaults are preserved.",
+        "PluginData.getNested": "Read, write or remove a nested dotted path. Ordinary get/set still use literal keys."
       }
     },
     "services": {
@@ -230,6 +238,15 @@
       "methods": {
         "PluginLogger.info": "Write a plugin-prefixed log at the specified level.",
         "RpcError": "Inspect error.code for permission, validation, timeout or transport errors. Ordinary local validation may throw Error."
+      }
+    },
+    "sql-storage": {
+      "description": "Plugin-local SQL-backed key-value storage, separate from JSON configuration.",
+      "requirements": "Operator selects SQLite (Node 22.13+) or PostgreSQL via storage in dison.yml and DISON_POSTGRES_URL. Values up to 64 KiB; no raw SQL or automatic migration.",
+      "methods": {
+        "SqlStorage.get": "Read a JSON value or check whether its key exists.",
+        "SqlStorage.set": "Write, delete or set an initial value atomically if absent.",
+        "SqlStorage.importData": "Copy absent keys from legacy JSON data in a transaction; the original is retained."
       }
     }
   }

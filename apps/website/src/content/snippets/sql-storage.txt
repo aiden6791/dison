@@ -1,0 +1,5 @@
+const storage = this.getStorage();
+await storage.importData();
+await storage.setDefault("starts", 0);
+await storage.set("profile", { theme: "dark" });
+const profile = await storage.get("profile");

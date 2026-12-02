@@ -147,7 +147,12 @@
         "Dison.getGuild": "Снимки из кеша; недоступный ресурс возвращает null. Текстовые каналы — TextChannel.",
         "DiscordAdapter.getResource": "Тип guild, channel, user, member или role. Требуется discord.resource.read.",
         "DiscordAdapter.channels.send": "Отправка в кешированный текстовый канал или канал объявлений. Возвращает ID сообщения. Требуется discord.channel.send.",
-        "DiscordAdapter.messages.fetch": "Получение метаданных и текста через Discord. Нужны discord.message.read и права просмотра/истории. Ошибки REST могут отклонить Promise."
+        "DiscordAdapter.messages.fetch": "Получение метаданных и текста через Discord. Нужны discord.message.read и права просмотра/истории. Ошибки REST могут отклонить Promise.",
+        "DiscordAdapter.messages.edit": "Редактирование сообщений бота или удаление управляемых сообщений. Требуется discord.message.manage.",
+        "DiscordAdapter.channels.create": "Создание, переименование или удаление текстовых/голосовых каналов. Требуется discord.channel.manage.",
+        "DiscordAdapter.roles.create": "Создание ролей без разрешений, переименование или удаление. Требуются discord.role.manage и проверка иерархии.",
+        "DiscordAdapter.members.addRole": "Назначение/снятие ролей, кик/бан. Разрешения ролей и участников отдельны; проверяются права пользователя и бота.",
+        "DiscordAdapter.webhooks.create": "Создание вебхуков и удаление принадлежащих боту. Только ID, без токена. Требуется discord.webhook.manage."
       }
     },
     "guild-resources": {
@@ -212,7 +217,10 @@
       "methods": {
         "PluginData.get": "Читает значение; отсутствующий ключ — null.",
         "PluginData.set": "Сохраняет или удаляет ключ.",
-        "PluginData.setDefault": "Устанавливает только при отсутствии; возвращает сохранённое значение."
+        "PluginData.setDefault": "Устанавливает только при отсутствии; возвращает сохранённое значение.",
+        "PluginData.has": "Проверка ключа и чтение снимка или списка ключей.",
+        "PluginData.setAll": "Замена пространства имён, рекурсивное заполнение отсутствующих значений или удаление ключа.",
+        "PluginData.getNested": "Чтение, запись или удаление вложенного пути. Обычные get/set используют буквальные ключи."
       }
     },
     "services": {
@@ -230,6 +238,15 @@
       "methods": {
         "PluginLogger.info": "Запись с префиксом имени плагина на указанном уровне.",
         "RpcError": "error.code различает ошибки разрешений, проверки, тайм-аута и транспорта. Локальная проверка может бросать Error."
+      }
+    },
+    "sql-storage": {
+      "description": "SQL-хранилище ключ-значение плагина, отдельное от JSON-настроек.",
+      "requirements": "Оператор выбирает SQLite (Node 22.13+) или PostgreSQL через storage и DISON_POSTGRES_URL. Значения до 64 КиБ; без произвольного SQL и автомиграции.",
+      "methods": {
+        "SqlStorage.get": "Чтение JSON-значения или проверка ключа.",
+        "SqlStorage.set": "Запись, удаление или атомарная установка значения при отсутствии.",
+        "SqlStorage.importData": "Транзакционное копирование отсутствующих ключей из JSON; оригинал сохраняется."
       }
     }
   }

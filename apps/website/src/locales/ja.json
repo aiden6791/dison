@@ -147,7 +147,12 @@
         "Dison.getGuild": "キャッシュのスナップショット。未取得・アクセス不可なら null。テキストは TextChannel。",
         "DiscordAdapter.getResource": "種類は guild、channel、user、member、role。discord.resource.read が必要。",
         "DiscordAdapter.channels.send": "ギルドのキャッシュ済みテキスト・アナウンスチャンネルへ送信。メッセージIDを返す。discord.channel.send が必要。",
-        "DiscordAdapter.messages.fetch": "Discord からメタデータと内容を取得。discord.message.read と閲覧・履歴権限が必要。REST エラーは reject する場合があります。"
+        "DiscordAdapter.messages.fetch": "Discord からメタデータと内容を取得。discord.message.read と閲覧・履歴権限が必要。REST エラーは reject する場合があります。",
+        "DiscordAdapter.messages.edit": "ボット自身のメッセージ編集または管理可能なメッセージ削除。discord.message.manage が必要です。",
+        "DiscordAdapter.channels.create": "テキスト・ボイスチャンネルを作成・改名・削除。discord.channel.manage が必要です。",
+        "DiscordAdapter.roles.create": "権限なしのロール作成、改名・削除。discord.role.manage と階層確認が必要です。",
+        "DiscordAdapter.members.addRole": "ロール付与・解除、キック・BAN。ロールとメンバー権限は別で、実行者とボットの権限を確認します。",
+        "DiscordAdapter.webhooks.create": "Webhook を作成し、ボット所有のものを削除。ID のみ、トークンは非公開。discord.webhook.manage が必要です。"
       }
     },
     "guild-resources": {
@@ -212,7 +217,10 @@
       "methods": {
         "PluginData.get": "値を取得。未設定キーは null。",
         "PluginData.set": "キーを保存または削除。",
-        "PluginData.setDefault": "未設定時のみ保存し、既存または新しい値を返します。"
+        "PluginData.setDefault": "未設定時のみ保存し、既存または新しい値を返します。",
+        "PluginData.has": "キーの有無を確認し、スナップショットまたはキー一覧を取得します。",
+        "PluginData.setAll": "名前空間の全置換、未設定の既定値の再帰的補完、キーの削除。既存値は保持されます。",
+        "PluginData.getNested": "ドット区切りの階層パスを読み書き・削除。通常の get/set はリテラルキーを使用します。"
       }
     },
     "services": {
@@ -230,6 +238,15 @@
       "methods": {
         "PluginLogger.info": "指定レベルでプラグイン名付きログを記録。",
         "RpcError": "error.code で権限・検証・タイムアウト・通信エラーを確認。ローカル検証は Error を投げる場合があります。"
+      }
+    },
+    "sql-storage": {
+      "description": "JSON 設定とは別のプラグイン固有 SQL キー・バリューストレージ。",
+      "requirements": "運用者が dison.yml の storage と DISON_POSTGRES_URL で SQLite（Node 22.13+）または PostgreSQL を選択。値は64 KiBまで。生SQL・自動移行なし。",
+      "methods": {
+        "SqlStorage.get": "JSON 値を取得し、キーの有無を確認します。",
+        "SqlStorage.set": "値の保存・削除、または未設定時のみ初期値を原子的に設定。",
+        "SqlStorage.importData": "既存 JSON データの未登録キーをトランザクションでコピー。元ファイルは保持します。"
       }
     }
   }

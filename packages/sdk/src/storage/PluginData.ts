@@ -8,12 +8,20 @@ export class PluginData {
     private readonly namespace: "config" | "data",
   ) {}
 
-  public async get(key: string): Promise<Json> {
-    return this.invoke("plugin.data.get", { namespace: this.namespace, key });
+  public async get(key: string, fallback: Json = null): Promise<Json> {
+    return this.invoke("plugin.data.get", { namespace: this.namespace, key, value: fallback });
   }
 
   public async has(key: string): Promise<boolean> {
     return (await this.invoke("plugin.data.has", { namespace: this.namespace, key })) === true;
+  }
+
+  public async exists(key: string): Promise<boolean> {
+    return this.has(key);
+  }
+
+  public async getKeys(): Promise<string[]> {
+    return Object.keys(await this.getAll());
   }
 
   public async getAll(): Promise<Record<string, Json>> {
@@ -22,6 +30,14 @@ export class PluginData {
       throw new Error("Invalid data response");
     }
     return { ...value };
+  }
+
+  public async setAll(values: Record<string, Json>): Promise<void> {
+    await this.invoke("plugin.data.replaceAll", { namespace: this.namespace, value: values });
+  }
+
+  public async setDefaults(values: Record<string, Json>): Promise<void> {
+    await this.invoke("plugin.data.defaults", { namespace: this.namespace, value: values });
   }
 
   public async getNested(path: string, fallback: Json = null): Promise<Json> {
@@ -46,6 +62,10 @@ export class PluginData {
 
   public async delete(key: string): Promise<void> {
     await this.invoke("plugin.data.delete", { namespace: this.namespace, key });
+  }
+
+  public async remove(key: string): Promise<void> {
+    await this.delete(key);
   }
 
   public async setDefault(key: string, value: Json): Promise<Json> {

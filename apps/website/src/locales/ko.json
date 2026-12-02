@@ -147,7 +147,12 @@
         "Dison.getGuild": "캐시 스냅샷이며 없거나 접근 불가하면 null. 텍스트 채널은 TextChannel입니다.",
         "DiscordAdapter.getResource": "종류: guild, channel, user, member, role. discord.resource.read 필요.",
         "DiscordAdapter.channels.send": "캐시된 Guild 텍스트·공지 채널에 전송하고 메시지 ID를 반환. discord.channel.send 필요.",
-        "DiscordAdapter.messages.fetch": "Discord에서 메시지 정보와 내용을 조회. discord.message.read 및 봇의 보기·기록 권한 필요. REST 오류는 reject될 수 있습니다."
+        "DiscordAdapter.messages.fetch": "Discord에서 메시지 정보와 내용을 조회. discord.message.read 및 봇의 보기·기록 권한 필요. REST 오류는 reject될 수 있습니다.",
+        "DiscordAdapter.messages.edit": "봇이 작성한 메시지 수정 또는 관리 가능한 메시지 삭제. discord.message.manage 필요.",
+        "DiscordAdapter.channels.create": "텍스트·음성 채널 생성·이름 변경·삭제. discord.channel.manage 필요.",
+        "DiscordAdapter.roles.create": "권한 없는 역할 생성, 이름 변경 또는 삭제. discord.role.manage 및 계층 검사 필요.",
+        "DiscordAdapter.members.addRole": "역할 부여·제거 또는 멤버 추방·차단. 역할·멤버 권한은 분리되며 호출자와 봇의 권한을 검사합니다.",
+        "DiscordAdapter.webhooks.create": "웹훅 생성 및 봇 소유 웹훅 삭제. ID만 반환하며 토큰은 비공개. discord.webhook.manage 필요."
       }
     },
     "guild-resources": {
@@ -212,7 +217,10 @@
       "methods": {
         "PluginData.get": "값을 조회하며 없는 키는 null.",
         "PluginData.set": "한 키를 저장 또는 삭제합니다.",
-        "PluginData.setDefault": "값이 없을 때만 설정하고 기존 또는 새 값을 반환합니다."
+        "PluginData.setDefault": "값이 없을 때만 설정하고 기존 또는 새 값을 반환합니다.",
+        "PluginData.has": "키의 존재 여부를 확인하고 전체 스냅샷 또는 키 목록을 읽습니다.",
+        "PluginData.setAll": "전체 네임스페이스 교체, 누락 기본값 재귀 보완 또는 키 삭제. 기존 기본값은 유지합니다.",
+        "PluginData.getNested": "점으로 구분한 중첩 경로를 읽고 쓰거나 삭제합니다. 일반 get/set은 리터럴 키를 사용합니다."
       }
     },
     "services": {
@@ -230,6 +238,15 @@
       "methods": {
         "PluginLogger.info": "지정 레벨에 플러그인 이름이 붙은 로그를 기록합니다.",
         "RpcError": "error.code로 권한, 검증, 시간 초과, 전송 오류를 구분. 로컬 검증은 Error를 던질 수 있습니다."
+      }
+    },
+    "sql-storage": {
+      "description": "JSON 설정과 분리된 플러그인별 SQL 키-값 저장소.",
+      "requirements": "운영자가 dison.yml의 storage 및 DISON_POSTGRES_URL로 SQLite(Node 22.13+) 또는 PostgreSQL 선택. 값 최대 64 KiB, 원본 SQL 및 자동 이전 없음.",
+      "methods": {
+        "SqlStorage.get": "JSON 값을 읽거나 키 존재 여부를 확인합니다.",
+        "SqlStorage.set": "값 저장·삭제 또는 값이 없을 때 초기값을 원자적으로 설정합니다.",
+        "SqlStorage.importData": "기존 JSON 데이터 중 없는 키를 트랜잭션으로 복사. 원본 유지."
       }
     }
   }

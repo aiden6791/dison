@@ -13,6 +13,8 @@ const methods = [
   "default",
   "has",
   "all",
+  "replaceAll",
+  "defaults",
   "nestedGet",
   "nestedSet",
   "nestedDelete",
@@ -20,6 +22,24 @@ const methods = [
 
 function isObject(value: Json | undefined): value is Record<string, Json> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function fillDefaults(target: Record<string, Json>, defaults: Record<string, Json>): void {
+  for (const [key, value] of Object.entries(defaults)) {
+    if (!Object.hasOwn(target, key)) {
+      Object.defineProperty(target, key, {
+        value,
+        enumerable: true,
+        configurable: true,
+        writable: true,
+      });
+      continue;
+    }
+    const current = target[key];
+    if (isObject(current) && isObject(value)) {
+      fillDefaults(current, value);
+    }
+  }
 }
 
 export class PluginDataStore {
@@ -30,12 +50,14 @@ export class PluginDataStore {
   public async execute(name: string, method: string, params: Params): Promise<Json> {
     const namespace = params.namespace;
     const all = method === "plugin.data.all";
-    const key = all ? "" : params.key;
+    const bulk = method === "plugin.data.replaceAll" || method === "plugin.data.defaults";
+    const fallback = method === "plugin.data.get" && Object.hasOwn(params, "value");
+    const key = all || bulk ? "" : params.key;
     if (
       !/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(name) ||
       (namespace !== "config" && namespace !== "data") ||
       typeof key !== "string" ||
-      (!all && !/^[A-Za-z0-9_.-]{1,128}$/.test(key)) ||
+      (!all && !bulk && !/^[A-Za-z0-9_.-]{1,128}$/.test(key)) ||
       !methods.includes(method)
     ) {
       throw new RpcError(ErrorCode.InvalidParams, "Invalid plugin data operation");
@@ -47,8 +69,9 @@ export class PluginDataStore {
       "plugin.data.nestedSet",
     ].includes(method);
     if (
-      Object.keys(params).length !== (all ? 1 : writes ? 3 : 2) ||
-      (writes && !Object.hasOwn(params, "value"))
+      Object.keys(params).length !== (all ? 1 : bulk ? 2 : writes || fallback ? 3 : 2) ||
+      (writes && !Object.hasOwn(params, "value")) ||
+      (bulk && (!isObject(params.value) || Object.keys(params.value).some((name) => !/^[A-Za-z0-9_.-]{1,128}$/.test(name))))
     ) {
       throw new RpcError(ErrorCode.InvalidParams, "Invalid data parameters");
     }
@@ -90,7 +113,14 @@ export class PluginDataStore {
         if (method === "plugin.data.has") {
           return Object.hasOwn(stored, key);
         }
-        if (method.startsWith("plugin.data.nested")) {
+        if (bulk) {
+          const values = params.value as Record<string, Json>;
+          if (method === "plugin.data.replaceAll") {
+            stored = Object.assign(Object.create(null), values);
+          } else {
+            fillDefaults(stored, values);
+          }
+        } else if (method.startsWith("plugin.data.nested")) {
           const parts = key.split(".");
           if (
             parts.length > 16 ||
@@ -128,7 +158,7 @@ export class PluginDataStore {
           method === "plugin.data.get" ||
           (method === "plugin.data.default" && Object.hasOwn(stored, key))
         ) {
-          return stored[key] ?? null;
+          return Object.hasOwn(stored, key) ? (stored[key] ?? null) : (params.value ?? null);
         } else if (writes) {
           stored[key] = params.value ?? null;
         } else {

@@ -147,7 +147,12 @@
         "Dison.getGuild": "Snapshots de caché; recursos ausentes o inaccesibles devuelven null. Canales de texto: TextChannel.",
         "DiscordAdapter.getResource": "Tipo guild, channel, user, member o role. Requiere discord.resource.read.",
         "DiscordAdapter.channels.send": "Envía a un canal de texto o anuncios en caché; devuelve ID del mensaje. Requiere discord.channel.send.",
-        "DiscordAdapter.messages.fetch": "Consulta metadatos y contenido en Discord. Requiere discord.message.read y permisos de vista/historial. Errores REST pueden rechazar la promesa."
+        "DiscordAdapter.messages.fetch": "Consulta metadatos y contenido en Discord. Requiere discord.message.read y permisos de vista/historial. Errores REST pueden rechazar la promesa.",
+        "DiscordAdapter.messages.edit": "Edita mensajes del bot o elimina mensajes gestionables. Requiere discord.message.manage.",
+        "DiscordAdapter.channels.create": "Crea, renombra o elimina canales de texto/voz. Requiere discord.channel.manage.",
+        "DiscordAdapter.roles.create": "Crea roles sin permisos, renombra o elimina. Requiere discord.role.manage y comprobaciones de jerarquía.",
+        "DiscordAdapter.members.addRole": "Asigna o retira roles, expulsa o banea miembros. Capacidades separadas y permisos del actor y bot comprobados.",
+        "DiscordAdapter.webhooks.create": "Crea webhooks y elimina los del bot. Solo IDs, sin token. Requiere discord.webhook.manage."
       }
     },
     "guild-resources": {
@@ -212,7 +217,10 @@
       "methods": {
         "PluginData.get": "Lee un valor; las claves ausentes devuelven null.",
         "PluginData.set": "Persiste o elimina una clave.",
-        "PluginData.setDefault": "Establece solo si falta y devuelve el valor existente o nuevo."
+        "PluginData.setDefault": "Establece solo si falta y devuelve el valor existente o nuevo.",
+        "PluginData.has": "Comprueba la existencia de una clave y lee el snapshot o sus claves.",
+        "PluginData.setAll": "Reemplaza el espacio de nombres, completa valores ausentes recursivamente o elimina una clave.",
+        "PluginData.getNested": "Lee, escribe o elimina una ruta anidada. get/set normales usan claves literales."
       }
     },
     "services": {
@@ -230,6 +238,15 @@
       "methods": {
         "PluginLogger.info": "Escribe un registro con prefijo del plugin y nivel indicado.",
         "RpcError": "error.code distingue permisos, validación, timeout y transporte. La validación local puede lanzar Error."
+      }
+    },
+    "sql-storage": {
+      "description": "Almacenamiento SQL clave-valor por plugin, separado de la configuración JSON.",
+      "requirements": "El operador elige SQLite (Node 22.13+) o PostgreSQL con storage y DISON_POSTGRES_URL. Valores hasta 64 KiB; sin SQL arbitrario ni migración automática.",
+      "methods": {
+        "SqlStorage.get": "Lee un valor JSON o comprueba la clave.",
+        "SqlStorage.set": "Escribe, elimina o establece un valor inicial atómicamente si falta.",
+        "SqlStorage.importData": "Copia claves ausentes desde JSON en una transacción y conserva el original."
       }
     }
   }
