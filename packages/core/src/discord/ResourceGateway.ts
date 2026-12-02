@@ -30,15 +30,23 @@ export class DiscordResourceGateway implements ResourceGateway {
     if (isMutationMethod(operation.method)) {
       return executeMutation(guild, context.userId, operation as MutationOperation);
     }
+    const actor = guild?.members.cache.get(context.userId);
+    const bot = guild?.members.me;
     if (operation.method === "message.fetch") {
       const channel = guild?.channels.cache.get(operation.channelId);
       if (
         !channel ||
         (channel.type !== ChannelType.GuildText &&
           channel.type !== ChannelType.GuildAnnouncement) ||
-        !guild?.members.me ||
+        !guild ||
+        !actor ||
+        actor.user.bot ||
+        !bot ||
         !channel
-          .permissionsFor(guild.members.me)
+          .permissionsFor(actor)
+          ?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory]) ||
+        !channel
+          .permissionsFor(bot)
           ?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory])
       ) {
         throw new RpcError(ErrorCode.PermissionDenied, "Message history unavailable");
@@ -63,9 +71,14 @@ export class DiscordResourceGateway implements ResourceGateway {
         !channel ||
         (channel.type !== ChannelType.GuildText &&
           channel.type !== ChannelType.GuildAnnouncement) ||
-        !guild?.members.me ||
+        !actor ||
+        actor.user.bot ||
+        !bot ||
         !channel
-          .permissionsFor(guild.members.me)
+          .permissionsFor(actor)
+          ?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages]) ||
+        !channel
+          .permissionsFor(bot)
           ?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages])
       ) {
         throw new RpcError(ErrorCode.PermissionDenied, "Channel unavailable or not writable");
@@ -119,8 +132,11 @@ export class DiscordResourceGateway implements ResourceGateway {
     const channel = guild?.channels.cache.get(operation.id);
     if (
       !channel ||
-      !guild?.members.me ||
-      !channel.permissionsFor(guild.members.me)?.has(PermissionFlagsBits.ViewChannel)
+      !actor ||
+      actor.user.bot ||
+      !bot ||
+      !channel.permissionsFor(actor)?.has(PermissionFlagsBits.ViewChannel) ||
+      !channel.permissionsFor(bot)?.has(PermissionFlagsBits.ViewChannel)
     ) {
       return null;
     }

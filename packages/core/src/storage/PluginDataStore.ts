@@ -155,7 +155,7 @@ export class PluginDataStore {
           }
           stored = Object.assign(Object.create(null), parsed);
         } catch (error) {
-          if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+          if (yaml || (error as NodeJS.ErrnoException).code !== "ENOENT") {
             throw error;
           }
         }

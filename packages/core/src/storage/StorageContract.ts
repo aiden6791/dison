@@ -80,12 +80,8 @@ export function checkStep(step: Step, exists: boolean, actual: Json): void {
 }
 
 export function storageVersion(value: unknown): number {
-  if (
-    typeof value !== "number" ||
-    !Number.isSafeInteger(value) ||
-    value < 0 ||
-    value > 2147483647
-  ) {
+  const maximum = 2147483647;
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0 || value > maximum) {
     throw new RpcError(ErrorCode.InvalidParams, "Invalid storage version");
   }
   return value;

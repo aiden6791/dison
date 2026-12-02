@@ -13,3 +13,5 @@ Current scope: pre-alpha, Node.js 22, npm/pnpm consumer packages. Public release
 | Release               | Dedicated live Discord QA, wider OS coverage, package scope ownership and approval pending |
 
 SDK coverage is intentionally narrower than discord.js. Live verification and unimplemented operations remain separate gates; passing mock CI does not prove production readiness.
+
+Feature freeze: stabilize the TypeScript SDK, run security regression tests and complete dedicated live Discord QA before introducing new features or Python support. No public package release until the gates above pass.
