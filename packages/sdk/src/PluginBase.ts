@@ -1,4 +1,15 @@
+import type { MessageSnapshot } from "./MessageSnapshot.js";
+
 export abstract class PluginBase {
+  protected onMessage(_message: MessageSnapshot): string | null | Promise<string | null> {
+    return null;
+  }
+
+  /** @internal */
+  public async dispatchMessage(message: MessageSnapshot): Promise<string | null> {
+    return this.onMessage(message);
+  }
+
   protected onLoad(): void | Promise<void> {}
   protected onEnable(): void | Promise<void> {}
   protected onDisable(): void | Promise<void> {}

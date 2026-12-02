@@ -1,0 +1,3 @@
+# ADR 0007 — Initial Discord message path
+
+Add discord.js gateway and a temporary onMessage hook returning a reply string or null. Core owns the token. Workers receive snapshots only. This is a trusted-plugin development path, not the final capability-controlled SDK; live use must be limited to operator-reviewed plugins. One message is processed at a time; overlapping messages are dropped until a bounded queue is implemented. No arbitrary REST calls are exposed. Live credentials, installed SDK resolution, full build and tests remain unverified. The hook is provisional and does not replace the planned decorator API.

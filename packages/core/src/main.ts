@@ -3,11 +3,14 @@ import { resolve } from "node:path";
 import { Server } from "./Server.js";
 
 async function main(): Promise<void> {
-  if (!process.argv.includes("--mock")) {
-    throw new Error("Discord gateway is not implemented; use --mock");
+  const mock = process.argv.includes("--mock");
+  const token = mock ? undefined : process.env.DISCORD_TOKEN;
+
+  if (!mock && !token) {
+    throw new Error("Set DISCORD_TOKEN or use --mock");
   }
 
-  const server = new Server(resolve(process.cwd()));
+  const server = new Server(resolve(process.cwd()), token ? [token] : [], token);
   let shutdownRequested = false;
   let finish: () => void = () => {};
 

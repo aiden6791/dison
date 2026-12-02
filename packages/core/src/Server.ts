@@ -1,3 +1,4 @@
+import { Bot } from "./discord/Bot.js";
 import { resolve } from "node:path";
 
 import { bootstrap } from "./bootstrap/bootstrap.js";
@@ -22,6 +23,7 @@ export class Server {
   private state: ServerState = "idle";
   private config?: CoreConfig;
   private plugins?: PluginManager;
+  private bot?: Bot;
 
   private readonly lock: InstanceLock;
   private readonly logger: Logger;
@@ -30,6 +32,7 @@ export class Server {
   public constructor(
     private readonly root: string,
     secrets: readonly string[] = [],
+    private readonly token?: string,
   ) {
     this.lock = new InstanceLock(root);
     this.logger = new Logger(root, secrets);
@@ -72,13 +75,19 @@ export class Server {
       });
 
       await this.plugins.load(manifests);
-      // Mock mode: no Discord gateway or external credentials.
-      await this.plugins.enable();
+      if (this.token) {
+        this.bot = new Bot(this.token, this.config.intents, this.plugins, this.logger);
+        await this.bot.connect(this.config.startupTimeoutMs);
+      }
 
-      await this.logger.write("info", "DISON runtime initialized (mock mode)");
+      await this.plugins.enable();
+      this.bot?.activate();
+
+      await this.logger.write("info", "DISON runtime initialized");
       this.state = "initialized";
     } catch (error) {
       this.state = "failed";
+      this.bot?.close();
 
       try {
         await this.plugins?.stop();
@@ -96,6 +105,7 @@ export class Server {
     }
 
     this.state = "stopping";
+    this.bot?.close();
 
     try {
       await this.plugins?.stop();

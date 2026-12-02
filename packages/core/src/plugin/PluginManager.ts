@@ -82,6 +82,35 @@ export class PluginManager {
     return record.runtime.invoke("plugin.invoke", { handler, payload });
   }
 
+  public async dispatchMessage(message: {
+    id: string;
+    channelId: string;
+    content: string;
+    authorId: string;
+  }): Promise<string[]> {
+    const replies: string[] = [];
+
+    for (const [name, record] of this.plugins) {
+      if (record.state !== "enabled") {
+        continue;
+      }
+
+      try {
+        const reply = await record.runtime.invoke("plugin.message", { message });
+
+        if (typeof reply === "string" && reply.length > 0 && reply.length <= 2000) {
+          replies.push(reply);
+        }
+      } catch {
+        record.state = "failed";
+        await record.runtime.stop(false);
+        await this.logger.write("error", `Plugin message handler failed: ${name}`);
+      }
+    }
+
+    return replies;
+  }
+
   public async stop(): Promise<void> {
     const records = Array.from(this.plugins.entries()).reverse();
 

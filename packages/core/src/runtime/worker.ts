@@ -1,5 +1,6 @@
 import { pathToFileURL } from "node:url";
 
+import type { MessageSnapshot } from "@dison/sdk";
 import { PluginBase } from "@dison/sdk";
 import { parseEnvelope, validateHandshake, ErrorCode } from "@dison/protocol";
 
@@ -27,6 +28,8 @@ process.on("message", async (input: unknown) => {
     busy = true;
 
     try {
+      let result: string | null = null;
+
       switch (request.method) {
         case "runtime.handshake":
           if (state !== "new") throw new Error("Invalid state");
@@ -62,11 +65,31 @@ process.on("message", async (input: unknown) => {
           state = "disabled";
           break;
 
+        case "plugin.message": {
+          if (state !== "enabled" || !plugin) {
+            throw new Error("Invalid state");
+          }
+
+          const message = request.params.message;
+          if (!message || typeof message !== "object" || Array.isArray(message) ||
+              typeof message.id !== "string" || typeof message.channelId !== "string" ||
+              typeof message.content !== "string" || typeof message.authorId !== "string") {
+            throw new Error("Invalid message");
+          }
+
+          result = await plugin.dispatchMessage(message as unknown as MessageSnapshot);
+
+          if (result !== null && (typeof result !== "string" || result.length > 2000)) {
+            throw new Error("Invalid reply");
+          }
+          break;
+        }
+
         default:
           throw new Error("Unsupported method");
       }
 
-      process.send?.({ jsonrpc: "2.0", id: request.id, result: null });
+      process.send?.({ jsonrpc: "2.0", id: request.id, result });
     } catch {
       process.send?.({
         jsonrpc: "2.0",
