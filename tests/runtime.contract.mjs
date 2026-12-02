@@ -33,20 +33,28 @@ test("worker lifecycle and crash isolation", async (t) => {
   await bootstrap(root);
 
   const trace = join(root, "trace");
-  await createPlugin(root, "Healthy", `
+  await createPlugin(
+    root,
+    "Healthy",
+    `
     import { appendFileSync } from "node:fs";
     export default class Main extends PluginBase {
       onLoad() { appendFileSync(${JSON.stringify(trace)}, "load\\n"); }
       onEnable() { appendFileSync(${JSON.stringify(trace)}, "enable\\n"); }
       onDisable() { appendFileSync(${JSON.stringify(trace)}, "disable\\n"); }
     }
-  `);
+  `,
+  );
 
-  await createPlugin(root, "Broken", `
+  await createPlugin(
+    root,
+    "Broken",
+    `
     export default class Main extends PluginBase {
       onLoad() { process.exit(2); }
     }
-  `);
+  `,
+  );
 
   await server.start();
 
@@ -74,7 +82,10 @@ test("message crosses worker IPC and returns a reply", async (t) => {
     await rm(root, { recursive: true, force: true });
   });
 
-  await createPlugin(root, "Ping", `
+  await createPlugin(
+    root,
+    "Ping",
+    `
     class PingListener extends Listener {
       async onMessage(event) {
         if (event.getMessage().getContent() === "!ping") {
@@ -88,8 +99,13 @@ test("message crosses worker IPC and returns a reply", async (t) => {
     export default class Main extends PluginBase {
       onEnable() { this.getEventManager().registerListener(new PingListener()); }
     }
-  `, true);
-  await createPlugin(root, "Denied", `
+  `,
+    true,
+  );
+  await createPlugin(
+    root,
+    "Denied",
+    `
     class DeniedListener extends Listener {
       async onMessage(event) {
         await event.getMessage().reply("not authorized");
@@ -101,17 +117,26 @@ test("message crosses worker IPC and returns a reply", async (t) => {
     export default class Main extends PluginBase {
       onEnable() { this.getEventManager().registerListener(new DeniedListener()); }
     }
-  `, true);
+  `,
+    true,
+  );
 
   const loader = new PluginLoader(join(root, "plugins"));
-  await manager.load(await loader.discover(async (_, error) => { throw error; }));
+  await manager.load(
+    await loader.discover(async (_, error) => {
+      throw error;
+    }),
+  );
   await manager.enable();
 
   const message = { id: "1", channelId: "2", authorId: "3", content: "!ping" };
   const delivered = [];
-  assert.deepEqual(await manager.dispatchMessage(message, async (content) => {
-    delivered.push(content);
-  }), ["Pong!"]);
+  assert.deepEqual(
+    await manager.dispatchMessage(message, async (content) => {
+      delivered.push(content);
+    }),
+    ["Pong!"],
+  );
   assert.deepEqual(delivered, ["Pong!"]);
   assert.equal(manager.getStates().get("Denied"), "failed");
   assert.equal(manager.getStates().get("Ping"), "enabled");
@@ -132,7 +157,10 @@ test("concurrent worker shutdown invokes onDisable once", { timeout: 15000 }, as
   await bootstrap(root);
   const trace = join(root, "trace");
 
-  await createPlugin(root, "Shutdown", `
+  await createPlugin(
+    root,
+    "Shutdown",
+    `
     import { appendFileSync } from "node:fs";
     import { setTimeout as delay } from "node:timers/promises";
     export default class Main extends PluginBase {
@@ -141,13 +169,23 @@ test("concurrent worker shutdown invokes onDisable once", { timeout: 15000 }, as
         appendFileSync(${JSON.stringify(trace)}, "disable\\n");
       }
     }
-  `);
+  `,
+  );
 
   const loader = new PluginLoader(join(root, "plugins"));
-  const [manifest] = await loader.discover(async (_, error) => { throw error; });
+  const [manifest] = await loader.discover(async (_, error) => {
+    throw error;
+  });
   assert.ok(manifest);
   let exits = 0;
-  runtime = new WorkerRuntime(manifest, 5000, () => { exits += 1; }, async () => null);
+  runtime = new WorkerRuntime(
+    manifest,
+    5000,
+    () => {
+      exits += 1;
+    },
+    async () => null,
+  );
   await runtime.load();
   await runtime.enable();
 

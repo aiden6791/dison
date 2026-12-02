@@ -10,10 +10,10 @@ class MessageListener extends Listener {
 }
 
 // JavaScript equivalent of the TypeScript method decorator.
-Event({ type: EventType.MessageCreate })(
-  MessageListener.prototype.onMessage,
-  { static: false, private: false },
-);
+Event({ type: EventType.MessageCreate })(MessageListener.prototype.onMessage, {
+  static: false,
+  private: false,
+});
 
 export default class Main extends PluginBase {
   onEnable() {

@@ -33,43 +33,47 @@ async function waitForStatus(root, child) {
   throw new Error("Core readiness timeout");
 }
 
-test("CLI scaffolds and builds a plugin, controls Core and stops it", { timeout: 45000 }, async (t) => {
-  const root = await mkdtemp(join(tmpdir(), "dison-cli-"));
-  let child;
-  let exited;
+test(
+  "CLI scaffolds and builds a plugin, controls Core and stops it",
+  { timeout: 45000 },
+  async (t) => {
+    const root = await mkdtemp(join(tmpdir(), "dison-cli-"));
+    let child;
+    let exited;
 
-  t.after(async () => {
-    if (child && child.exitCode === null && child.signalCode === null) {
-      child.kill("SIGTERM");
-      await exited;
-    }
+    t.after(async () => {
+      if (child && child.exitCode === null && child.signalCode === null) {
+        child.kill("SIGTERM");
+        await exited;
+      }
 
-    await rm(root, { recursive: true, force: true });
-  });
+      await rm(root, { recursive: true, force: true });
+    });
 
-  await run(root, "init");
-  await run(root, "init", "Example");
-  await assert.rejects(run(root, "init", "Example"));
-  await run(root, "build", "Example");
-  assert.match((await run(root, "validate", "Example")).stdout, /Example 1.0.0/);
-  await rename(join(root, "Example"), join(root, "plugins", "Example"));
+    await run(root, "init");
+    await run(root, "init", "Example");
+    await assert.rejects(run(root, "init", "Example"));
+    await run(root, "build", "Example");
+    assert.match((await run(root, "validate", "Example")).stdout, /Example 1.0.0/);
+    await rename(join(root, "Example"), join(root, "plugins", "Example"));
 
-  child = spawn(process.execPath, [cli, "--root", root, "start", "--mock"], {
-    stdio: "ignore",
-  });
+    child = spawn(process.execPath, [cli, "--root", root, "start", "--mock"], {
+      stdio: "ignore",
+    });
 
-  exited = new Promise((resolve) => child.once("close", resolve));
+    exited = new Promise((resolve) => child.once("close", resolve));
 
-  const status = await waitForStatus(root, child);
-  assert.equal(status.state, "initialized");
-  assert.equal(status.plugins.Example, "enabled");
+    const status = await waitForStatus(root, child);
+    assert.equal(status.state, "initialized");
+    assert.equal(status.plugins.Example, "enabled");
 
-  const endpoint = JSON.parse(await readFile(join(root, "runtime", "control.json"), "utf8"));
-  const response = await fetch(`http://127.0.0.1:${endpoint.port}/stop`, { method: "POST" });
-  assert.equal(response.status, 401);
+    const endpoint = JSON.parse(await readFile(join(root, "runtime", "control.json"), "utf8"));
+    const response = await fetch(`http://127.0.0.1:${endpoint.port}/stop`, { method: "POST" });
+    assert.equal(response.status, 401);
 
-  assert.equal(JSON.parse((await run(root, "plugin", "list")).stdout).Example, "enabled");
-  await run(root, "stop");
-  assert.equal(await exited, 0);
-  await assert.rejects(run(root, "status"));
-});
+    assert.equal(JSON.parse((await run(root, "plugin", "list")).stdout).Example, "enabled");
+    await run(root, "stop");
+    assert.equal(await exited, 0);
+    await assert.rejects(run(root, "status"));
+  },
+);

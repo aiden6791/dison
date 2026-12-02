@@ -8,18 +8,13 @@ describe("workspace dependency boundaries", () => {
   it("has only backward workspace dependencies", () => {
     for (const [index, name] of names.entries()) {
       const manifest = JSON.parse(
-        readFileSync(
-          new URL(`../packages/${name}/package.json`, import.meta.url),
-          "utf8",
-        ),
+        readFileSync(new URL(`../packages/${name}/package.json`, import.meta.url), "utf8"),
       );
 
       expect(manifest.license).toBe("Apache-2.0");
       expect(manifest.name).toBe(`@dison/${name}`);
 
-      for (const [dependency, version] of Object.entries(
-        manifest.dependencies ?? {},
-      )) {
+      for (const [dependency, version] of Object.entries(manifest.dependencies ?? {})) {
         if (dependency.startsWith("@dison/")) {
           expect(names.slice(0, index)).toContain(dependency.slice(7));
           expect(version).toBe("workspace:*");

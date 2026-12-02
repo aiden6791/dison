@@ -1,4 +1,5 @@
 # Roadmap
+
 00/01 Architecture and Foundation: draft; full pnpm checks blocked.
 02 Protocol: initial implementation and six local contract tests.
 03 Runtime: worker lifecycle and resource cleanup.

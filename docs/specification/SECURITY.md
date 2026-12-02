@@ -1,2 +1,3 @@
 # Security model
+
 Plugins are trusted local code. Child processes isolate crashes and event loops, not filesystem/network access. Removing environment secrets does not stop a plugin reading .env under same OS user. Untrusted code requires OS sandbox/container and separate credentials/filesystem permissions. Core capability checks protect SDK operations only. Default deny undeclared capabilities; operator grants must be distinct from requested permissions. Validate archives, IPC and config; bound queues, archive sizes, timeouts and worker count. Do not log secrets. No automatic dependency installation or remote code downloads.

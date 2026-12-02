@@ -54,20 +54,22 @@ const registry = createServer((request, response) => {
 
   const version = entry.manifest.version;
   response.writeHead(200, { "Content-Type": "application/json" });
-  response.end(JSON.stringify({
-    name,
-    "dist-tags": { latest: version },
-    versions: {
-      [version]: {
-        ...entry.manifest,
-        dist: {
-          tarball: origin + "/tarballs/" + encodeURIComponent(name),
-          integrity: "sha512-" + createHash("sha512").update(entry.tarball).digest("base64"),
-          shasum: createHash("sha1").update(entry.tarball).digest("hex"),
+  response.end(
+    JSON.stringify({
+      name,
+      "dist-tags": { latest: version },
+      versions: {
+        [version]: {
+          ...entry.manifest,
+          dist: {
+            tarball: origin + "/tarballs/" + encodeURIComponent(name),
+            integrity: "sha512-" + createHash("sha512").update(entry.tarball).digest("base64"),
+            shasum: createHash("sha1").update(entry.tarball).digest("hex"),
+          },
         },
       },
-    },
-  }));
+    }),
+  );
 });
 
 function run(command, args, cwd = temporary) {
@@ -86,20 +88,27 @@ async function cli(root, ...args) {
 }
 
 async function install(root) {
-  await run(manager, manager === "npm"
-    ? ["install", "--no-audit", "--no-fund"]
-    : ["install", "--no-frozen-lockfile"], root);
+  await run(
+    manager,
+    manager === "npm"
+      ? ["install", "--no-audit", "--no-fund"]
+      : ["install", "--no-frozen-lockfile"],
+    root,
+  );
   await access(join(root, manager === "npm" ? "package-lock.json" : "pnpm-lock.yaml"));
 }
 
 async function configure(root) {
-  await writeFile(join(root, ".npmrc"), [
-    "registry=https://registry.npmjs.org/",
-    "@dison:registry=" + origin + "/",
-    "audit=false",
-    "fund=false",
-    "",
-  ].join("\n"));
+  await writeFile(
+    join(root, ".npmrc"),
+    [
+      "registry=https://registry.npmjs.org/",
+      "@dison:registry=" + origin + "/",
+      "audit=false",
+      "fund=false",
+      "",
+    ].join("\n"),
+  );
 }
 
 async function waitForStatus(root) {
@@ -141,7 +150,10 @@ try {
       assert.equal(manifest.bin, undefined, "CLI must have one bin owner");
     }
     for (const dependency of Object.values(manifest.dependencies ?? {})) {
-      assert.ok(!/^(workspace:|link:|file:)/.test(dependency), "Local dependency leaked into tarball");
+      assert.ok(
+        !/^(workspace:|link:|file:)/.test(dependency),
+        "Local dependency leaked into tarball",
+      );
     }
     registryPackages.set(manifest.name, { manifest, tarball: await readFile(file) });
     versions.set(manifest.name, manifest.version);
@@ -162,11 +174,14 @@ try {
   await mkdir(server);
   await mkdir(developer);
   await configure(server);
-  await writeFile(join(server, "package.json"), JSON.stringify({
-    name: "dison-server-test",
-    private: true,
-    dependencies: { "@dison/core": version, "@dison/cli": version },
-  }));
+  await writeFile(
+    join(server, "package.json"),
+    JSON.stringify({
+      name: "dison-server-test",
+      private: true,
+      dependencies: { "@dison/core": version, "@dison/cli": version },
+    }),
+  );
   await install(server);
   assert.equal((await cli(server, "version")).stdout.trim(), version);
   await cli(server, "init");
@@ -199,10 +214,7 @@ try {
   assert.equal(status.plugins.Example, "enabled");
   assert.equal(JSON.parse((await cli(server, "plugin", "list")).stdout).Example, "enabled");
   await cli(server, "stop");
-  const exitCode = await Promise.race([
-    coreClosed,
-    delay(15000, null, { ref: false }),
-  ]);
+  const exitCode = await Promise.race([coreClosed, delay(15000, null, { ref: false })]);
   assert.equal(exitCode, 0);
   await assert.rejects(access(join(server, "runtime", "core.lock")));
   await assert.rejects(access(join(server, "runtime", "control.json")));

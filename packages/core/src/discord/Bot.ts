@@ -92,19 +92,22 @@ export class Bot {
         }
 
         try {
-          await this.plugins.dispatchMessage({
-            id: message.id,
-            channelId: message.channelId,
-            authorId: message.author.id,
-            authorBot: message.author.bot,
-            content: message.content,
-          }, async (content) => {
-            if (!this.active) {
-              throw new Error("Gateway stopping");
-            }
+          await this.plugins.dispatchMessage(
+            {
+              id: message.id,
+              channelId: message.channelId,
+              authorId: message.author.id,
+              authorBot: message.author.bot,
+              content: message.content,
+            },
+            async (content) => {
+              if (!this.active) {
+                throw new Error("Gateway stopping");
+              }
 
-            await message.reply({ content, allowedMentions: { parse: [], repliedUser: false } });
-          });
+              await message.reply({ content, allowedMentions: { parse: [], repliedUser: false } });
+            },
+          );
         } catch {
           await this.logger.write("error", "Discord message dispatch failed").catch(() => {});
         }

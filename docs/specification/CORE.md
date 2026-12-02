@@ -1,4 +1,5 @@
 # Core specification
+
 First run creates dison.yml, .env (empty token template), .gitignore, plugins/, plugin-data/, logs/, cache/, backups/, crash-reports/, runtime/. Never overwrite existing files. Missing token: explain configuration and exit without connecting. Invalid config: nonzero exit. Use atomic lock with stale-lock verification. Resolve paths relative to operating directory.
 
 Configuration defaults (proposed): startup 30s, shutdown 10s, request 10s, 3 restarts per 60s, log retention 30 days. Explicit gateway intents; privileged intents opt-in. Validate configuration with schema. Redact secrets. Strip token and sensitive environment variables from worker environment; do not claim filesystem isolation.

@@ -7,8 +7,7 @@ export class CrashHistory {
   ) {}
 
   public record(name: string, now = Date.now()): boolean {
-    const recent = (this.failures.get(name) ?? [])
-      .filter((time) => now - time < this.windowMs);
+    const recent = (this.failures.get(name) ?? []).filter((time) => now - time < this.windowMs);
 
     recent.push(now);
     this.failures.set(name, recent);

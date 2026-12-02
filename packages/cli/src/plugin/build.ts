@@ -14,8 +14,13 @@ export async function buildPlugin(root: string): Promise<string> {
 
   for (const candidate of [source, output]) {
     const location = relative(directory, candidate);
-    if (!location || location === ".." || location.startsWith("../") ||
-        location.startsWith("..\\") || isAbsolute(location)) {
+    if (
+      !location ||
+      location === ".." ||
+      location.startsWith("../") ||
+      location.startsWith("..\\") ||
+      isAbsolute(location)
+    ) {
       throw new Error("Build path escapes plugin directory");
     }
   }
@@ -23,8 +28,12 @@ export async function buildPlugin(root: string): Promise<string> {
   await mkdir(dirname(output), { recursive: true });
   const outputDirectory = await realpath(dirname(output));
   const outputLocation = relative(directory, outputDirectory);
-  if (outputLocation === ".." || outputLocation.startsWith("../") ||
-      outputLocation.startsWith("..\\") || isAbsolute(outputLocation)) {
+  if (
+    outputLocation === ".." ||
+    outputLocation.startsWith("../") ||
+    outputLocation.startsWith("..\\") ||
+    isAbsolute(outputLocation)
+  ) {
     throw new Error("Output directory escapes plugin root");
   }
 

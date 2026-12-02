@@ -5,14 +5,22 @@ import { resolveCore } from "./resolveCore.js";
 
 export async function startCore(root: string, mock: boolean): Promise<void> {
   const entry = resolveCore(root);
-  const child = spawn(process.execPath, [join(dirname(entry), "main.js"), ...(mock ? ["--mock"] : [])], {
-    cwd: root,
-    stdio: "inherit",
-    env: process.env,
-  });
+  const child = spawn(
+    process.execPath,
+    [join(dirname(entry), "main.js"), ...(mock ? ["--mock"] : [])],
+    {
+      cwd: root,
+      stdio: "inherit",
+      env: process.env,
+    },
+  );
 
-  const interrupt = (): void => { child.kill("SIGINT"); };
-  const terminate = (): void => { child.kill("SIGTERM"); };
+  const interrupt = (): void => {
+    child.kill("SIGINT");
+  };
+  const terminate = (): void => {
+    child.kill("SIGTERM");
+  };
 
   process.on("SIGINT", interrupt);
   process.on("SIGTERM", terminate);

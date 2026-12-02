@@ -1,4 +1,5 @@
 # DISON — Agent instructions
+
 Discord Integration and Service Orchestration Network / NEWLINES / Apache-2.0 / TypeScript / Node.js / pnpm workspace.
 Read docs/ARCHITECTURE.md, ROADMAP.md and relevant specifications before editing. Follow the current task only. Preserve existing work; inspect git status and repository contents first. No empty managers, fake tests, unapproved publishing, destructive git operations or secrets in commits. Public SDK is OOP; internal implementation may use functions. Record contract changes in ADRs. Run build, typecheck, lint and tests; report actual results, commit hashes and blockers. Push only when authorized. Never describe process isolation as a security sandbox.
 

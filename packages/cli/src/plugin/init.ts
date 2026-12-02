@@ -16,15 +16,20 @@ export async function initPlugin(root: string, name: string): Promise<string> {
 
   const files = {
     "plugin.yml": `name: ${name}\nversion: 1.0.0\napi: "1"\nmain: dist/Main.mjs\npermissions:\n  - discord.message.reply\n`,
-    "package.json": JSON.stringify({
-      name: name.toLowerCase(),
-      version: "1.0.0",
-      private: true,
-      type: "module",
-      scripts: { build: "dison build", validate: "dison validate" },
-      dependencies: { "@dison/sdk": version },
-      devDependencies: { "@dison/cli": version },
-    }, null, 2) + "\n",
+    "package.json":
+      JSON.stringify(
+        {
+          name: name.toLowerCase(),
+          version: "1.0.0",
+          private: true,
+          type: "module",
+          scripts: { build: "dison build", validate: "dison validate" },
+          dependencies: { "@dison/sdk": version },
+          devDependencies: { "@dison/cli": version },
+        },
+        null,
+        2,
+      ) + "\n",
     "src/Main.ts": [
       'import { Event, EventType, Listener, PluginBase } from "@dison/sdk";',
       'import type { MessageCreateEvent } from "@dison/sdk";',
@@ -46,10 +51,21 @@ export async function initPlugin(root: string, name: string): Promise<string> {
       "}",
       "",
     ].join("\n"),
-    "tsconfig.json": JSON.stringify({
-      compilerOptions: { target: "ES2022", module: "NodeNext", moduleResolution: "NodeNext", strict: true, noEmit: true },
-      include: ["src/**/*.ts"],
-    }, null, 2) + "\n",
+    "tsconfig.json":
+      JSON.stringify(
+        {
+          compilerOptions: {
+            target: "ES2022",
+            module: "NodeNext",
+            moduleResolution: "NodeNext",
+            strict: true,
+            noEmit: true,
+          },
+          include: ["src/**/*.ts"],
+        },
+        null,
+        2,
+      ) + "\n",
     ".gitignore": "node_modules/\ndist/\n.env\n",
   };
 

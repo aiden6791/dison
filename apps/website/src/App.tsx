@@ -5,7 +5,9 @@ import { Home } from "./pages/Home.js";
 export function App() {
   return (
     <>
-      <a className="skip-link" href="#main">Skip to content</a>
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
       <Header />
       <Home />
       <Footer />

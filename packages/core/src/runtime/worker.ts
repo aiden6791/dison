@@ -105,23 +105,31 @@ process.on("message", async (input: unknown) => {
           const scope = request.params.scope;
 
           if (
-            !snapshot || typeof snapshot !== "object" || Array.isArray(snapshot) ||
-            typeof snapshot.id !== "string" || typeof snapshot.channelId !== "string" ||
-            typeof snapshot.content !== "string" || typeof snapshot.authorId !== "string" ||
-            typeof snapshot.authorBot !== "boolean" || typeof scope !== "string"
+            !snapshot ||
+            typeof snapshot !== "object" ||
+            Array.isArray(snapshot) ||
+            typeof snapshot.id !== "string" ||
+            typeof snapshot.channelId !== "string" ||
+            typeof snapshot.content !== "string" ||
+            typeof snapshot.authorId !== "string" ||
+            typeof snapshot.authorBot !== "boolean" ||
+            typeof scope !== "string"
           ) {
             throw new Error("Invalid message");
           }
 
-          const message = new Message({
-            id: snapshot.id,
-            channelId: snapshot.channelId,
-            authorId: snapshot.authorId,
-            authorBot: snapshot.authorBot,
-            content: snapshot.content,
-          }, async (content) => {
-            await requests.request("message.reply", { scope, content });
-          });
+          const message = new Message(
+            {
+              id: snapshot.id,
+              channelId: snapshot.channelId,
+              authorId: snapshot.authorId,
+              authorBot: snapshot.authorBot,
+              content: snapshot.content,
+            },
+            async (content) => {
+              await requests.request("message.reply", { scope, content });
+            },
+          );
 
           await plugin.getEventManager().dispatch(new MessageCreateEvent(message));
           break;

@@ -36,9 +36,7 @@ export const configSchema = z
     restartWindowMs: z.number().int().positive(),
     logRetentionDays: z.number().int().positive(),
     pluginGrants: z.record(z.array(z.literal("discord.message.reply")).max(1)).default({}),
-    intents: z
-      .array(gatewayIntent)
-      .refine((intents) => new Set(intents).size === intents.length),
+    intents: z.array(gatewayIntent).refine((intents) => new Set(intents).size === intents.length),
   })
   .strict();
 

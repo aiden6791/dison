@@ -79,6 +79,11 @@ export class PluginLoader {
       throw new Error("Invalid compiled plugin entry point");
     }
 
-    return { name: manifest.name, version: manifest.version, entry, permissions: manifest.permissions ?? [] };
+    return {
+      name: manifest.name,
+      version: manifest.version,
+      entry,
+      permissions: manifest.permissions ?? [],
+    };
   }
 }

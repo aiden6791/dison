@@ -1,4 +1,5 @@
 # Compatibility
+
 Separate Core, SDK, Plugin API and IPC protocol versions. Reject incompatible plugins without crashing Core. Use explicit SemVer ranges; document any shorthand. Patch fixes, minor additive changes, major breaking changes; publish migration guide and deprecation notices. Pre-1.0 contracts may change with documented migration. Test old fixture plugins against new Core. No npm publication without approval.
 
 ## Package-manager compatibility

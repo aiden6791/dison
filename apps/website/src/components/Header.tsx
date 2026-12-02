@@ -43,12 +43,16 @@ export function Header() {
           onClick={() => setOpen(!open)}
         >
           {open ? "Close" : "Menu"}
-          <span className="menu-icon" aria-hidden="true"><i /><i /></span>
+          <span className="menu-icon" aria-hidden="true">
+            <i />
+            <i />
+          </span>
         </button>
         <nav id="primary-nav" className={open ? "nav open" : "nav"} aria-label="Primary">
           {navigation.map(({ label, href }) => (
             <a key={label} href={href} onClick={() => setOpen(false)}>
-              {label}{label === "GitHub" ? " ↗" : ""}
+              {label}
+              {label === "GitHub" ? " ↗" : ""}
             </a>
           ))}
         </nav>

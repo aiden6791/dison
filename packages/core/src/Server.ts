@@ -10,13 +10,7 @@ import { PluginManager } from "./plugin/PluginManager.js";
 import { HealthMonitor } from "./diagnostics/HealthMonitor.js";
 import { InstanceLock } from "./runtime/InstanceLock.js";
 
-export type ServerState =
-  | "idle"
-  | "starting"
-  | "initialized"
-  | "stopping"
-  | "stopped"
-  | "failed";
+export type ServerState = "idle" | "starting" | "initialized" | "stopping" | "stopped" | "failed";
 
 export class Server {
   private readonly health = new HealthMonitor();
@@ -67,7 +61,11 @@ export class Server {
       await this.lock.acquire();
 
       this.config = await this.configManager.load();
-      this.plugins = new PluginManager(this.logger, this.config.requestTimeoutMs, this.config.pluginGrants);
+      this.plugins = new PluginManager(
+        this.logger,
+        this.config.requestTimeoutMs,
+        this.config.pluginGrants,
+      );
 
       const loader = new PluginLoader(resolve(this.root, "plugins"));
       const manifests = await loader.discover(async (name) => {

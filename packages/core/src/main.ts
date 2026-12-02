@@ -57,8 +57,10 @@ async function main(): Promise<void> {
 
 main().catch((error: unknown) => {
   // Do not print dependency errors that could contain credentials.
-  console.error(error instanceof Error && error.message === "Set DISCORD_TOKEN or use --mock"
-    ? error.message
-    : "DISON startup or shutdown failed. Check configuration and logs.");
+  console.error(
+    error instanceof Error && error.message === "Set DISCORD_TOKEN or use --mock"
+      ? error.message
+      : "DISON startup or shutdown failed. Check configuration and logs.",
+  );
   process.exitCode = 1;
 });

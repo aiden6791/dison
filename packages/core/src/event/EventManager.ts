@@ -13,11 +13,7 @@ export class EventManager {
   private readonly subscriptions = new ResourceRegistry<Subscription>();
 
   public register(owner: ResourceOwner, subscription: Subscription): void {
-    this.subscriptions.register(
-      owner,
-      `${owner.generation}:${subscription.handler}`,
-      subscription,
-    );
+    this.subscriptions.register(owner, `${owner.generation}:${subscription.handler}`, subscription);
   }
 
   public async dispatch(
@@ -25,7 +21,8 @@ export class EventManager {
     payload: Json,
     invoke: (owner: ResourceOwner, handler: string, payload: Json) => Promise<void>,
   ): Promise<PromiseSettledResult<void>[]> {
-    const subscriptions = this.subscriptions.values()
+    const subscriptions = this.subscriptions
+      .values()
       .filter(({ value }) => value.event === event)
       .sort((a, b) => b.value.priority - a.value.priority);
 

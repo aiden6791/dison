@@ -12,8 +12,7 @@ export type MessageHandler = (event: MessageCreateEvent) => void | Promise<void>
 const metadata = new WeakMap<object, EventOptions>();
 
 export function Event(options: EventOptions) {
-  if (options.type !== EventType.MessageCreate ||
-      !Number.isSafeInteger(options.priority ?? 0)) {
+  if (options.type !== EventType.MessageCreate || !Number.isSafeInteger(options.priority ?? 0)) {
     throw new Error("Invalid event options");
   }
 

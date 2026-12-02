@@ -15,9 +15,7 @@ export function resolveCore(root: string): string {
   }
 
   // Source workspace only; installed applications resolve their own Core.
-  const workspaceEntry = fileURLToPath(
-    new URL("../../../core/dist/index.js", import.meta.url),
-  );
+  const workspaceEntry = fileURLToPath(new URL("../../../core/dist/index.js", import.meta.url));
 
   if (existsSync(workspaceEntry)) {
     return workspaceEntry;

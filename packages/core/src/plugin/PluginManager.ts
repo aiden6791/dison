@@ -55,26 +55,33 @@ export class PluginManager {
       let record: PluginRecord | undefined;
 
       try {
-        const runtime = new WorkerRuntime(manifest, this.timeout, () => {
-          if (record) {
-            this.revoke(record);
-            if (record.state !== "disabled") {
-              record.state = "failed";
+        const runtime = new WorkerRuntime(
+          manifest,
+          this.timeout,
+          () => {
+            if (record) {
+              this.revoke(record);
+              if (record.state !== "disabled") {
+                record.state = "failed";
+              }
             }
-          }
-        }, async (request) => {
-          if (!record) {
-            throw new RpcError(ErrorCode.Unavailable, "Plugin unavailable");
-          }
-          return this.handleRequest(record, request);
-        });
+          },
+          async (request) => {
+            if (!record) {
+              throw new RpcError(ErrorCode.Unavailable, "Plugin unavailable");
+            }
+            return this.handleRequest(record, request);
+          },
+        );
 
         const owner = { name: manifest.name, generation: runtime.getGeneration() };
         record = { runtime, owner, state: "loading" };
         this.plugins.set(manifest.name, record);
         this.capabilities.grant(
           owner.generation,
-          manifest.permissions.filter((permission) => this.grants[manifest.name]?.includes(permission)),
+          manifest.permissions.filter((permission) =>
+            this.grants[manifest.name]?.includes(permission),
+          ),
         );
 
         await runtime.load();
@@ -122,21 +129,22 @@ export class PluginManager {
     const replies: string[] = [];
     const payload = { ...message, authorBot: message.authorBot ?? false };
 
-    const dispatch = this.services.events.dispatch(
-      "messageCreate",
-      payload,
-      async (owner) => {
+    const dispatch = this.services.events
+      .dispatch("messageCreate", payload, async (owner) => {
         const record = this.plugins.get(owner.name);
 
-        if (!record || record.state !== "enabled" ||
-            record.owner.generation !== owner.generation) {
+        if (!record || record.state !== "enabled" || record.owner.generation !== owner.generation) {
           return;
         }
 
-        const scope = { id: randomUUID(), count: 0, send: async (content: string) => {
-          await deliver?.(content);
-          replies.push(content);
-        } };
+        const scope = {
+          id: randomUUID(),
+          count: 0,
+          send: async (content: string) => {
+            await deliver?.(content);
+            replies.push(content);
+          },
+        };
         record.reply = scope;
 
         try {
@@ -146,8 +154,8 @@ export class PluginManager {
         } finally {
           record.reply = undefined;
         }
-      },
-    ).then(() => undefined);
+      })
+      .then(() => undefined);
 
     this.activeDispatch = dispatch;
 
@@ -164,12 +172,14 @@ export class PluginManager {
     await this.activeDispatch;
 
     const records = Array.from(this.plugins.values()).reverse();
-    await Promise.allSettled(records.map(async (record) => {
-      const graceful = record.state === "enabled";
-      record.state = "disabled";
-      this.revoke(record);
-      await record.runtime.stop(graceful);
-    }));
+    await Promise.allSettled(
+      records.map(async (record) => {
+        const graceful = record.state === "enabled";
+        record.state = "disabled";
+        this.revoke(record);
+        await record.runtime.stop(graceful);
+      }),
+    );
 
     this.plugins.clear();
   }
@@ -192,8 +202,13 @@ export class PluginManager {
       throw new RpcError(ErrorCode.PermissionDenied, "Reply capability not granted");
     }
 
-    if (typeof content !== "string" || !content.trim() || content.length > 2000 ||
-        Object.keys(request.params).length !== 2 || scope.count >= 8) {
+    if (
+      typeof content !== "string" ||
+      !content.trim() ||
+      content.length > 2000 ||
+      Object.keys(request.params).length !== 2 ||
+      scope.count >= 8
+    ) {
       throw new RpcError(ErrorCode.InvalidParams, "Invalid reply or reply limit");
     }
 

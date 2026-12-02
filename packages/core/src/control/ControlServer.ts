@@ -62,7 +62,7 @@ export class ControlServer {
     try {
       if (this.http.listening) {
         const closed = new Promise<void>((resolve, reject) => {
-          this.http.close((error) => error ? reject(error) : resolve());
+          this.http.close((error) => (error ? reject(error) : resolve()));
         });
 
         this.http.closeAllConnections();
@@ -77,7 +77,7 @@ export class ControlServer {
   }
 
   private handle(request: IncomingMessage, response: ServerResponse): void {
-    const expected = Buffer.from(`Bearer ${this.token}`);
+    const expected = Buffer.from(`***;
     const supplied = Buffer.from(request.headers.authorization ?? "");
 
     response.setHeader("Content-Type", "application/json");

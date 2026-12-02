@@ -25,8 +25,11 @@ export async function readManifest(root: string): Promise<Manifest> {
 
   const manifest = schema.parse(parse(await readFile(file, "utf8"), { maxAliasCount: 0 }));
 
-  if (isAbsolute(manifest.main) || extname(manifest.main) !== ".mjs" ||
-      manifest.main.split(/[\\/]/).includes("..")) {
+  if (
+    isAbsolute(manifest.main) ||
+    extname(manifest.main) !== ".mjs" ||
+    manifest.main.split(/[\\/]/).includes("..")
+  ) {
     throw new Error("Invalid compiled entry point");
   }
 
@@ -39,9 +42,14 @@ export async function validatePlugin(root: string): Promise<Manifest> {
   const entry = await realpath(resolve(directory, manifest.main));
   const location = relative(directory, entry);
 
-  if (!location || location === ".." || location.startsWith("../") ||
-      location.startsWith("..\\") || isAbsolute(location) ||
-      !(await stat(entry)).isFile()) {
+  if (
+    !location ||
+    location === ".." ||
+    location.startsWith("../") ||
+    location.startsWith("..\\") ||
+    isAbsolute(location) ||
+    !(await stat(entry)).isFile()
+  ) {
     throw new Error("Entry point escapes plugin directory or is not a file");
   }
 

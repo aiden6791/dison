@@ -19,5 +19,9 @@ export function CopyButton({ value }: { value: string }) {
     timer.current = setTimeout(() => setLabel("Copy"), 1500);
   }
 
-  return <button className="copy" type="button" onClick={() => void copy()}>{label}</button>;
+  return (
+    <button className="copy" type="button" onClick={() => void copy()}>
+      {label}
+    </button>
+  );
 }

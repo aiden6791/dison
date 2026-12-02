@@ -20,11 +20,21 @@ function getMobile(): boolean {
 function Introduction() {
   return (
     <div className="hero-intro">
-      <h1>Discord plugin<br />framework.</h1>
-      <p className="lead">Develop and run independent plugins for a single Discord bot with TypeScript.</p>
+      <h1>
+        Discord plugin
+        <br />
+        framework.
+      </h1>
+      <p className="lead">
+        Develop and run independent plugins for a single Discord bot with TypeScript.
+      </p>
       <div className="buttons">
-        <a className="btn primary" href="#install">Get started <span>→</span></a>
-        <a className="btn secondary" href="#docs">Documentation <span>↗</span></a>
+        <a className="btn primary" href="#install">
+          Get started <span>→</span>
+        </a>
+        <a className="btn secondary" href="#docs">
+          Documentation <span>↗</span>
+        </a>
       </div>
       <p className="micro">TypeScript · Node.js · Apache-2.0</p>
     </div>
@@ -36,9 +46,18 @@ function Features() {
     <section className="principles-section" aria-labelledby="principles">
       <h2 id="principles">Core features</h2>
       <div className="features">
-        <article className="feature"><h3>Plugin SDK</h3><p>Object-oriented lifecycle, event handlers and Discord operations.</p></article>
-        <article className="feature"><h3>Independent workers</h3><p>Each plugin runs in a separate process. The core manages the Discord connection.</p></article>
-        <article className="feature"><h3>Command-line tools</h3><p>Create projects, build plugins and manage the running core from the terminal.</p></article>
+        <article className="feature">
+          <h3>Plugin SDK</h3>
+          <p>Object-oriented lifecycle, event handlers and Discord operations.</p>
+        </article>
+        <article className="feature">
+          <h3>Independent workers</h3>
+          <p>Each plugin runs in a separate process. The core manages the Discord connection.</p>
+        </article>
+        <article className="feature">
+          <h3>Command-line tools</h3>
+          <p>Create projects, build plugins and manage the running core from the terminal.</p>
+        </article>
       </div>
     </section>
   );
@@ -56,7 +75,10 @@ export function Home() {
           <CodeExample />
         </>
       ) : (
-        <section className="hero"><Introduction /><CodeExample /></section>
+        <section className="hero">
+          <Introduction />
+          <CodeExample />
+        </section>
       )}
       <Features />
       <Architecture />
@@ -64,12 +86,25 @@ export function Home() {
       <section id="docs">
         <h2>Documentation</h2>
         <div className="docslinks">
-          {documentation.map(({ label, href }) => <a key={label} href={href}>{label}<span aria-hidden="true">↗</span></a>)}
+          {documentation.map(({ label, href }) => (
+            <a key={label} href={href}>
+              {label}
+              <span aria-hidden="true">↗</span>
+            </a>
+          ))}
         </div>
       </section>
       <section className="release" id="releases">
-        <div><h3>Releases</h3><p>No stable release has been published. Follow the roadmap for development and release information.</p></div>
-        <a className="text-link" href={`${source}/docs/ROADMAP.md`}>View roadmap ↗</a>
+        <div>
+          <h3>Releases</h3>
+          <p>
+            No stable release has been published. Follow the roadmap for development and release
+            information.
+          </p>
+        </div>
+        <a className="text-link" href={`${source}/docs/ROADMAP.md`}>
+          View roadmap ↗
+        </a>
       </section>
     </main>
   );
