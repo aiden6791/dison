@@ -2,6 +2,7 @@ import type { Json, Params } from "@dison/protocol";
 
 import { TaskScheduler } from "./scheduler/TaskScheduler.js";
 import { ServiceManager } from "./service/ServiceManager.js";
+import { SqlStorage } from "./storage/SqlStorage.js";
 import { Config, PluginData } from "./storage/PluginData.js";
 import { PluginLogger } from "./logger/PluginLogger.js";
 import { ActionManager } from "./command/ActionManager.js";
@@ -17,6 +18,7 @@ export abstract class PluginBase {
   };
   private readonly config = new Config((method, params) => this.invoke(method, params));
   private readonly data = new PluginData((method, params) => this.invoke(method, params), "data");
+  private readonly storage = new SqlStorage((method, params) => this.invoke(method, params));
   private readonly logger = new PluginLogger((method, params) => this.invoke(method, params));
 
   /** @internal */
@@ -38,6 +40,10 @@ export abstract class PluginBase {
 
   public getData(): PluginData {
     return this.data;
+  }
+
+  public getStorage(): SqlStorage {
+    return this.storage;
   }
 
   public getLogger(): PluginLogger {

@@ -21,6 +21,7 @@ import type {
 } from "@dison/protocol";
 
 import type { ResourceContext, ResourceGateway } from "../discord/ResourceGateway.js";
+import { SqlDataStore } from "../storage/SqlDataStore.js";
 import { PluginDataStore } from "../storage/PluginDataStore.js";
 import type { Logger } from "../logger/Logger.js";
 import { CrashHistory } from "../recovery/CrashHistory.js";
@@ -90,6 +91,7 @@ export class PluginManager {
   private ready = false;
   private gateway?: ResourceGateway;
   private dataStore?: PluginDataStore;
+  private sqlStore?: SqlDataStore;
   private readonly disabled = new Set<string>();
 
   public setDisabled(names: ReadonlySet<string>): void {
@@ -114,8 +116,9 @@ export class PluginManager {
     }));
   }
 
-  public setDataRoot(root: string): void {
+  public setDataRoot(root: string, driver: "sqlite" | "postgresql" = "sqlite"): void {
     this.dataStore = new PluginDataStore(root);
+    this.sqlStore = new SqlDataStore(root, driver, this.dataStore);
   }
 
   public setResourceGateway(gateway: ResourceGateway): void {
@@ -685,7 +688,7 @@ export class PluginManager {
   }
 
   private async handleRequest(record: PluginRecord, request: Request): Promise<Json> {
-    if (request.method === "plugin.log" || request.method.startsWith("plugin.data.")) {
+    if (request.method === "plugin.log" || request.method.startsWith("plugin.data.") || request.method.startsWith("plugin.storage.")) {
       return this.handleLocalRequest(record, request);
     }
     const resource =
@@ -880,6 +883,12 @@ export class PluginManager {
       }
       await this.logger.write(level, "[" + record.manifest.name + "] " + message);
       return null;
+    }
+    if (request.method.startsWith("plugin.storage.")) {
+      if (!this.sqlStore) {
+        throw new RpcError(ErrorCode.Unavailable, "SQL storage unavailable");
+      }
+      return this.sqlStore.execute(record.manifest.name, request.method, request.params);
     }
     if (!this.dataStore) {
       throw new RpcError(ErrorCode.Unavailable, "Plugin data unavailable");

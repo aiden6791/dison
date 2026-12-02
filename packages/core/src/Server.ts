@@ -69,7 +69,7 @@ export class Server {
         restartWindowMs: config.restartWindowMs,
       },
     );
-    manager.setDataRoot(resolve(this.root, "plugin-data"));
+    manager.setDataRoot(resolve(this.root, "plugin-data"), config.storage);
     manager.setDisabled(await this.disabledPolicy.read());
     return manager;
   }

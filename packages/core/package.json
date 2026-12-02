@@ -16,7 +16,8 @@
     "@dison/cli": "workspace:*",
     "yaml": "2.8.2",
     "zod": "3.25.76",
-    "discord.js": "14.19.3"
+    "discord.js": "14.19.3",
+    "postgres": "3.4.7"
   },
   "devDependencies": {
     "@types/node": "22.15.30"

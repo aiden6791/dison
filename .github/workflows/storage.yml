@@ -1,0 +1,32 @@
+name: PostgreSQL storage
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  postgres:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: dison
+          POSTGRES_PASSWORD: dison_test
+          POSTGRES_DB: dison_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: node --test tests/storage.contract.mjs
+        env:
+          DISON_POSTGRES_URL: postgresql://dison:dison_test@127.0.0.1:5432/dison_test

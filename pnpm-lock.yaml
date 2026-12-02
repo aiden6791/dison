@@ -88,6 +88,9 @@ importers:
       discord.js:
         specifier: 14.19.3
         version: 14.19.3
+      postgres:
+        specifier: 3.4.7
+        version: 3.4.7
       yaml:
         specifier: 2.8.2
         version: 2.8.2
@@ -111,6 +114,10 @@ importers:
         version: link:../protocol
 
 packages:
+
+  postgres@3.4.7:
+    resolution: {integrity: sha512-Jtc2612XINuBjIl/QTWsV5UvE8UHuNblcO3vVADSrKsrc6RqGX6lOW1cEo3CM2v0XG4Nat8nI+YM7/f26VxXLw==}
+    engines: {node: '>=12'}
 
   '@babel/code-frame@7.29.7':
     resolution: {integrity: sha512-Aup7aUOfpbAUg2ROOJN6Iw5f9DMBlzu0mIkm/malLQFN/YQgO48wCj0Kxa3sEHJvPVFg7siR+qRInwXd2qhQKw==}
@@ -1449,6 +1456,8 @@ packages:
     resolution: {integrity: sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ==}
 
 snapshots:
+
+  postgres@3.4.7: {}
 
   '@babel/code-frame@7.29.7':
     dependencies:

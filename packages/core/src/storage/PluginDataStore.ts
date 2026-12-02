@@ -6,6 +6,11 @@ import { ErrorCode, RpcError } from "@dison/protocol";
 import type { Json, Params } from "@dison/protocol";
 
 const MAX_BYTES = 262144;
+const methods = ["get", "set", "delete", "default", "has", "all", "nestedGet", "nestedSet", "nestedDelete"].map((method) => "plugin.data." + method);
+
+function isObject(value: Json | undefined): value is Record<string, Json> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
 
 export class PluginDataStore {
   private readonly queues = new Map<string, Promise<unknown>>();
@@ -14,21 +19,20 @@ export class PluginDataStore {
 
   public async execute(name: string, method: string, params: Params): Promise<Json> {
     const namespace = params.namespace;
-    const key = params.key;
+    const all = method === "plugin.data.all";
+    const key = all ? "" : params.key;
     if (
       !/^[A-Za-z][A-Za-z0-9_-]{0,63}$/.test(name) ||
       (namespace !== "config" && namespace !== "data") ||
       typeof key !== "string" ||
-      !/^[A-Za-z0-9_.-]{1,128}$/.test(key) ||
-      !["plugin.data.get", "plugin.data.set", "plugin.data.delete", "plugin.data.default"].includes(
-        method,
-      )
+      (!all && !/^[A-Za-z0-9_.-]{1,128}$/.test(key)) ||
+      !methods.includes(method)
     ) {
       throw new RpcError(ErrorCode.InvalidParams, "Invalid plugin data operation");
     }
-    const writes = method === "plugin.data.set" || method === "plugin.data.default";
+    const writes = ["plugin.data.set", "plugin.data.default", "plugin.data.nestedGet", "plugin.data.nestedSet"].includes(method);
     if (
-      Object.keys(params).length !== (writes ? 3 : 2) ||
+      Object.keys(params).length !== (all ? 1 : writes ? 3 : 2) ||
       (writes && !Object.hasOwn(params, "value"))
     ) {
       throw new RpcError(ErrorCode.InvalidParams, "Invalid data parameters");
@@ -62,13 +66,52 @@ export class PluginDataStore {
             throw error;
           }
         }
-        if (
+        if (all) {
+          if (Buffer.byteLength(JSON.stringify(stored)) > MAX_BYTES - 1024) {
+            throw new RpcError(ErrorCode.Overloaded, "Data response too large");
+          }
+          return stored;
+        }
+        if (method === "plugin.data.has") {
+          return Object.hasOwn(stored, key);
+        }
+        if (method.startsWith("plugin.data.nested")) {
+          const parts = key.split(".");
+          if (parts.length > 16 || parts.some((part) => !part || ["__proto__", "constructor", "prototype"].includes(part))) {
+            throw new RpcError(ErrorCode.InvalidParams, "Invalid nested key");
+          }
+          let current = stored;
+          for (const part of parts.slice(0, -1)) {
+            const child = Object.hasOwn(current, part) ? current[part] : undefined;
+            if (!isObject(child)) {
+              if (method === "plugin.data.nestedGet") {
+                return params.value ?? null;
+              }
+              if (method === "plugin.data.nestedDelete") {
+                return null;
+              }
+              if (child !== undefined) {
+                throw new RpcError(ErrorCode.InvalidParams, "Nested key crosses a scalar");
+              }
+              current[part] = Object.create(null) as Record<string, Json>;
+            }
+            current = current[part] as Record<string, Json>;
+          }
+          const leaf = parts[parts.length - 1]!;
+          if (method === "plugin.data.nestedGet") {
+            return Object.hasOwn(current, leaf) ? current[leaf] ?? null : params.value ?? null;
+          }
+          if (method === "plugin.data.nestedSet") {
+            current[leaf] = params.value ?? null;
+          } else {
+            delete current[leaf];
+          }
+        } else if (
           method === "plugin.data.get" ||
           (method === "plugin.data.default" && Object.hasOwn(stored, key))
         ) {
           return stored[key] ?? null;
-        }
-        if (writes) {
+        } else if (writes) {
           stored[key] = params.value ?? null;
         } else {
           delete stored[key];

@@ -18,6 +18,7 @@ export const defaultFiles = {
     "restartWindowMs: 60000",
     "logRetentionDays: 30",
     "pluginFormats: { directory: true, script: true, archive: true }",
+    "storage: sqlite",
     "intents: [Guilds]",
     "",
   ].join("\n"),

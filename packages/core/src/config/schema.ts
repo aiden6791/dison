@@ -50,6 +50,7 @@ export const configSchema = z
           .max(5),
       )
       .default({}),
+    storage: z.enum(["sqlite", "postgresql"]).default("sqlite"),
     commandGuildId: z
       .string()
       .regex(/^\d{17,20}$/)

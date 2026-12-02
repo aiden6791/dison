@@ -1,0 +1,36 @@
+import type { Json, Params } from "@dison/protocol";
+
+type Invoke = (method: string, params: Params) => Promise<Json>;
+
+export class SqlStorage {
+  public constructor(private readonly invoke: Invoke) {}
+
+  public async get(key: string): Promise<Json> {
+    return this.invoke("plugin.storage.get", { key });
+  }
+
+  public async set(key: string, value: Json): Promise<void> {
+    await this.invoke("plugin.storage.set", { key, value });
+  }
+
+  public async delete(key: string): Promise<void> {
+    await this.invoke("plugin.storage.delete", { key });
+  }
+
+  public async setDefault(key: string, value: Json): Promise<Json> {
+    return this.invoke("plugin.storage.default", { key, value });
+  }
+
+  public async has(key: string): Promise<boolean> {
+    return (await this.invoke("plugin.storage.has", { key })) === true;
+  }
+
+  /** Copy existing JSON data without removing it or overwriting SQL keys. */
+  public async importData(): Promise<number> {
+    const count = await this.invoke("plugin.storage.import", {});
+    if (typeof count !== "number" || !Number.isSafeInteger(count) || count < 0) {
+      throw new Error("Invalid import result");
+    }
+    return count;
+  }
+}
