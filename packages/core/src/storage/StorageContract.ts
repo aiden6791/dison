@@ -119,7 +119,9 @@ export function parseSnapshot(value: Json | undefined): { version: number; entri
   ) {
     throw new RpcError(ErrorCode.InvalidParams, "Invalid storage snapshot");
   }
-  if (Object.keys(value.values).length > 1024 || Buffer.byteLength(JSON.stringify(value)) > 131072) {
+  const count = Object.keys(value.values).length;
+  const bytes = Buffer.byteLength(JSON.stringify(value));
+  if (count > 1024 || bytes > 131072) {
     throw new RpcError(ErrorCode.Overloaded, "Storage snapshot limit");
   }
   const entries = Object.entries(value.values).map(([key, item]): Entry => {

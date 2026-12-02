@@ -225,8 +225,8 @@ test(
     });
     const from = new SqlStorage((method, params) => sqlite.execute(name, method, params));
     const to = new SqlStorage((method, params) => postgres.execute(name, method, params));
-    const restoredName = name + "Restored";
-    const restored = new SqlStorage((method, params) => sqlite.execute(restoredName, method, params));
+    const destName = name + "Restored";
+    const restored = new SqlStorage((method, params) => sqlite.execute(destName, method, params));
     const profile = { roles: ["user"], active: null };
     await from.migrate(1, [{ op: "set", key: "profile", value: profile }]);
     await to.restoreSnapshot(await from.exportSnapshot());
