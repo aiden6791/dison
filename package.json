@@ -13,7 +13,10 @@
     "lint": "eslint .",
     "test": "vitest run && node --test tests/*.contract.mjs",
     "format:check": "prettier --check .",
-    "dison": "node packages/cli/dist/main.js"
+    "dison": "node packages/cli/dist/main.js",
+    "website:dev": "pnpm --filter @dison/website dev",
+    "website:build": "pnpm --filter @dison/website build",
+    "website:preview": "pnpm --filter @dison/website preview"
   },
   "devDependencies": {
     "typescript": "5.8.3",
