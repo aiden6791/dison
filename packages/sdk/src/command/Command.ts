@@ -6,12 +6,13 @@ import type { ActionContext } from "./ActionContext.js";
 export abstract class Command {
   private readonly definition: ActionDefinition;
 
-  public constructor(name: string, description: string, options?: readonly CommandOption[]) {
+  public constructor(name: string, description: string, options?: readonly CommandOption[], opensModal = false) {
     this.definition = parseActionDefinition({
       kind: "command",
       name,
       description,
       ...(options ? { options } : {}),
+      ...(opensModal ? { opensModal: true } : {}),
     });
   }
 
@@ -25,8 +26,8 @@ export abstract class Command {
 export abstract class InteractionHandler {
   private readonly definition: ActionDefinition;
 
-  public constructor(kind: "button" | "select" | "modal", customId: string) {
-    this.definition = parseActionDefinition({ kind, name: customId, description: "" });
+  public constructor(kind: "button" | "select" | "modal", customId: string, opensModal = false) {
+    this.definition = parseActionDefinition({ kind, name: customId, description: "", ...(opensModal ? { opensModal: true } : {}) });
   }
 
   public getDefinition(): ActionDefinition {

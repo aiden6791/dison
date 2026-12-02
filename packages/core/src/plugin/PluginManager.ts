@@ -5,6 +5,7 @@ import {
   RpcError,
   parseActionSnapshot,
   parseReply,
+  parseModal,
   parseResourceOperation,
 } from "@dison/protocol";
 import type {
@@ -14,6 +15,7 @@ import type {
   Json,
   Request,
   ReplyPayload,
+  ModalPayload,
 } from "@dison/protocol";
 
 import type { ResourceContext, ResourceGateway } from "../discord/ResourceGateway.js";
@@ -40,6 +42,8 @@ interface ReplyScope {
   readonly id: string;
   readonly send: (content: ReplyPayload) => Promise<void>;
   readonly method: "message.reply" | "interaction.reply";
+  readonly showModal?: (modal: ModalPayload) => Promise<void>;
+  modalSent: boolean;
   count: number;
   resourceCount: number;
   readonly context: ResourceContext;
@@ -315,6 +319,10 @@ export class PluginManager {
     return this.services.commands.find(kind, name) !== undefined;
   }
 
+  public opensModal(kind: ActionKind, name: string): boolean {
+    return this.services.commands.find(kind, name)?.value.opensModal === true;
+  }
+
   private async invokeScoped(
     owner: ResourceOwner,
     method: "plugin.message" | "plugin.action",
@@ -322,6 +330,7 @@ export class PluginManager {
     replyMethod: ReplyScope["method"],
     context: ResourceContext,
     deliver: (content: ReplyPayload) => Promise<void>,
+    showModal?: (modal: ModalPayload) => Promise<void>,
   ): Promise<void> {
     const record = this.plugins.get(owner.name.toLowerCase());
     if (
@@ -336,6 +345,8 @@ export class PluginManager {
     const scope: ReplyScope = {
       id: randomUUID(),
       count: 0,
+      modalSent: false,
+      showModal,
       resourceCount: 0,
       context,
       method: replyMethod,
@@ -433,6 +444,7 @@ export class PluginManager {
   public async dispatchInteraction(
     input: ActionSnapshot,
     deliver?: (content: ReplyPayload) => Promise<void>,
+    showModal?: (modal: ModalPayload) => Promise<void>,
   ): Promise<ReplyPayload[]> {
     const action = parseActionSnapshot(input);
     if (action.kind === "message") {
@@ -454,6 +466,7 @@ export class PluginManager {
           "interaction.reply",
           { guildId: action.guildId, userId: action.userId },
           send,
+          entry.value.opensModal && action.kind !== "modal" ? showModal : undefined,
         ),
       deliver,
     );
@@ -505,7 +518,8 @@ export class PluginManager {
       return this.handleLocalRequest(record, request);
     }
     const resource = request.method === "resource.get" || request.method === "channel.send";
-    if (!resource && request.method !== "message.reply" && request.method !== "interaction.reply") {
+    const modalRequest = request.method === "interaction.modal";
+    if (!resource && !modalRequest && request.method !== "message.reply" && request.method !== "interaction.reply") {
       throw new RpcError(ErrorCode.MethodNotFound, "Unsupported method");
     }
     const scope = record.reply;
@@ -515,7 +529,8 @@ export class PluginManager {
       !scope ||
       !scope.accepting ||
       request.params.scope !== scope.id ||
-      (!resource && request.method !== scope.method) ||
+      (!resource && !modalRequest && request.method !== scope.method) ||
+      (modalRequest && scope.method !== "interaction.reply") ||
       !this.dependenciesReady(record)
     ) {
       throw new RpcError(ErrorCode.Unavailable, "Invocation scope expired");
@@ -531,6 +546,22 @@ export class PluginManager {
     } catch {
       throw new RpcError(ErrorCode.PermissionDenied, "Capability not granted");
     }
+    if (modalRequest) {
+      if (!scope.showModal || scope.count !== 0 || scope.modalSent || Object.keys(request.params).length !== 2) {
+        throw new RpcError(ErrorCode.InvalidParams, "Modal response unavailable");
+      }
+      let modal: ModalPayload;
+      try {
+        modal = parseModal(request.params.modal);
+        this.requireComponentOwner(record, "modal", modal.custom_id);
+      } catch {
+        throw new RpcError(ErrorCode.InvalidParams, "Invalid modal");
+      }
+      scope.modalSent = true;
+      const show = scope.showModal;
+      await this.queueScoped(record, scope, () => show(modal));
+      return null;
+    }
     if (resource) {
       const gateway = this.gateway;
       if (!gateway) {
@@ -545,21 +576,42 @@ export class PluginManager {
       } catch {
         throw new RpcError(ErrorCode.InvalidParams, "Invalid resource operation");
       }
+      if (operation.method === "channel.send") {
+        this.validateComponentOwners(record, operation.content);
+      }
       scope.resourceCount += 1;
       return this.queueScoped(record, scope, () => gateway.execute(operation, scope.context));
     }
-    if (Object.keys(request.params).length !== 2 || scope.count >= 8) {
+    if (Object.keys(request.params).length !== 2 || scope.count >= 8 || scope.modalSent) {
       throw new RpcError(ErrorCode.InvalidParams, "Invalid reply or reply limit");
     }
     let content: ReplyPayload;
     try {
       content = parseReply(request.params.content);
+      this.validateComponentOwners(record, content);
     } catch {
       throw new RpcError(ErrorCode.InvalidParams, "Invalid reply payload");
     }
     scope.count += 1;
     await this.queueScoped(record, scope, () => scope.send(content));
     return null;
+  }
+
+  private requireComponentOwner(record: PluginRecord, kind: ActionKind, id: string): void {
+    const action = this.services.commands.find(kind, id);
+    if (!record.owner || action?.owner.generation !== record.owner.generation) {
+      throw new RpcError(ErrorCode.PermissionDenied, "Component handler not owned by plugin");
+    }
+  }
+
+  private validateComponentOwners(record: PluginRecord, content: ReplyPayload): void {
+    if (typeof content !== "string") {
+      for (const row of content.components ?? []) {
+        for (const component of row.components) {
+          this.requireComponentOwner(record, component.type === 2 ? "button" : "select", component.custom_id);
+        }
+      }
+    }
   }
 
   private async handleLocalRequest(record: PluginRecord, request: Request): Promise<Json> {

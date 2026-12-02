@@ -185,8 +185,18 @@ export class Bot {
     if (!plugins.hasAction(action.kind === "slash" ? "command" : action.kind, action.name)) {
       return;
     }
-    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const modalMode = plugins.opensModal(action.kind === "slash" ? "command" : action.kind, action.name);
+    if (!modalMode) {
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    }
     let replied = false;
+    const respond = async (content: string): Promise<void> => {
+      if (interaction.deferred) {
+        await interaction.editReply(content);
+      } else if (!interaction.replied && Date.now() - interaction.createdTimestamp < 2800) {
+        await interaction.reply({ content, flags: MessageFlags.Ephemeral });
+      }
+    };
     try {
       if (!this.active || plugins !== this.plugins) {
         throw new Error("Gateway suspended");
@@ -195,17 +205,28 @@ export class Bot {
         const options = replyOptions(content);
         if (replied) {
           await interaction.followUp({ ...options, flags: MessageFlags.Ephemeral });
-        } else {
+        } else if (interaction.deferred) {
           await interaction.editReply(options);
           replied = true;
+        } else {
+          await interaction.reply({ ...options, flags: MessageFlags.Ephemeral });
+          replied = true;
         }
+      }, async (modal) => {
+        if (!modalMode || replied || interaction.deferred || interaction.replied ||
+            Date.now() - interaction.createdTimestamp >= 2800 ||
+            !(interaction.isChatInputCommand() || interaction.isButton() || interaction.isStringSelectMenu())) {
+          throw new Error("Modal acknowledgement unavailable");
+        }
+        await interaction.showModal(modal);
+        replied = true;
       });
       if (!replied) {
-        await interaction.editReply("No response from plugin.");
+        await respond("No response from plugin.");
       }
     } catch {
       if (!replied) {
-        await interaction.editReply("DISON is busy or this interaction is unavailable. Try again.");
+        await respond("DISON is busy or this interaction is unavailable. Try again.");
       }
     }
   }

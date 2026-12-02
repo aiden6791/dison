@@ -1,6 +1,7 @@
 import { parseReply } from "@dison/protocol";
-import type { EmbedPayload, ReplyPayload } from "@dison/protocol";
+import type { EmbedPayload, ReplyPayload, ActionRowPayload } from "@dison/protocol";
 
+import { ActionRowBuilder } from "../component/Builders.js";
 import { EmbedBuilder } from "./EmbedBuilder.js";
 
 export type MessageInput =
@@ -8,6 +9,7 @@ export type MessageInput =
   | {
       content?: string;
       embeds?: readonly (EmbedBuilder | EmbedPayload)[];
+      components?: readonly (ActionRowBuilder | ActionRowPayload)[];
     };
 
 export function normalizeMessage(input: MessageInput): ReplyPayload {
@@ -16,6 +18,7 @@ export function normalizeMessage(input: MessageInput): ReplyPayload {
   }
   return parseReply({
     ...input,
+    ...(input.components ? { components: input.components.map((row) => row instanceof ActionRowBuilder ? row.toJSON() : row) } : {}),
     ...(input.embeds
       ? {
           embeds: input.embeds.map((embed) =>
@@ -28,6 +31,7 @@ export function normalizeMessage(input: MessageInput): ReplyPayload {
 
 export class MessageBuilder {
   private content?: string;
+  private readonly rows: (ActionRowBuilder | ActionRowPayload)[] = [];
   private readonly embeds: (EmbedBuilder | EmbedPayload)[] = [];
 
   public setContent(content: string): this {
@@ -40,8 +44,14 @@ export class MessageBuilder {
     return this;
   }
 
+  public addRow(row: ActionRowBuilder | ActionRowPayload): this {
+    this.rows.push(row);
+    return this;
+  }
+
   public build(): ReplyPayload {
     return normalizeMessage({
+      ...(this.rows.length ? { components: this.rows } : {}),
       ...(this.content === undefined ? {} : { content: this.content }),
       ...(this.embeds.length === 0 ? {} : { embeds: this.embeds }),
     });

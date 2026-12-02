@@ -1,3 +1,6 @@
+import { parseActionRows } from "./components.js";
+import type { ActionRowPayload } from "./components.js";
+
 export type EmbedPayload = {
   title?: string;
   description?: string;
@@ -6,7 +9,7 @@ export type EmbedPayload = {
   footer?: { text: string };
   timestamp?: string;
 };
-export type ReplyPayload = string | { content?: string; embeds?: EmbedPayload[] };
+export type ReplyPayload = string | { content?: string; embeds?: EmbedPayload[]; components?: ActionRowPayload[] };
 
 function record(value: unknown): value is Record<string, unknown> {
   return (
@@ -103,7 +106,7 @@ export function parseReply(value: unknown): ReplyPayload {
     }
     return value;
   }
-  if (!record(value) || !keys(value, ["content", "embeds"])) {
+  if (!record(value) || !keys(value, ["content", "embeds", "components"])) {
     throw new Error("Invalid reply payload");
   }
   const result: Exclude<ReplyPayload, string> = {};
@@ -134,7 +137,10 @@ export function parseReply(value: unknown): ReplyPayload {
       throw new Error("Embed text limit exceeded");
     }
   }
-  if (!result.content && !result.embeds?.length) {
+  if (value.components !== undefined) {
+    result.components = parseActionRows(value.components);
+  }
+  if (!result.content && !result.embeds?.length && !result.components?.length) {
     throw new Error("Empty reply");
   }
   return result;

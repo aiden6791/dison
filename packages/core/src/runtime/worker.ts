@@ -163,6 +163,8 @@ process.on("message", async (input: unknown) => {
               snapshot.kind === "message" ? "message.reply" : "interaction.reply",
               { scope, content },
             );
+          }, async (modal) => {
+            await requests.request("interaction.modal", { scope, modal });
           });
           const actions = plugin.getCommandManager();
           await runWithContext(

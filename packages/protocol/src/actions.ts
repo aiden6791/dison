@@ -13,6 +13,7 @@ export type ActionDefinition = {
   name: string;
   description: string;
   options?: CommandOption[];
+  opensModal?: boolean;
 };
 export type ActionSnapshot = {
   kind: "message" | "slash" | "button" | "select" | "modal";
@@ -42,7 +43,7 @@ function strings(value: unknown, limit: number, length: number): value is string
 export function parseActionDefinition(value: unknown): ActionDefinition {
   if (
     !object(value) ||
-    !Object.keys(value).every((key) => ["kind", "name", "description", "options"].includes(key)) ||
+    !Object.keys(value).every((key) => ["kind", "name", "description", "options", "opensModal"].includes(key)) ||
     typeof value.name !== "string" ||
     typeof value.description !== "string"
   ) {
@@ -98,6 +99,12 @@ export function parseActionDefinition(value: unknown): ActionDefinition {
         required: item.required,
       };
     });
+  }
+  if (value.opensModal !== undefined) {
+    if (kind === "modal" || typeof value.opensModal !== "boolean") {
+      throw new Error("Invalid modal response mode");
+    }
+    definition.opensModal = value.opensModal;
   }
   return definition;
 }
