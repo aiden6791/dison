@@ -17,3 +17,7 @@ Release remains blocked on live verification, remaining SDK and lifecycle featur
 ## Extended management QA
 
 With disposable targets in the same test guild and a non-administrator test actor, verify timeout/clear, ban/unban, reactions (own removal only), public thread create/archive/delete, category create/move and empty-only deletion, effective channel permissions and non-admin role mask updates. Repeat with missing manifest/operator grants, actor/bot permissions, higher roles, cross-guild IDs and nonempty categories. No actual Discord credentials or live results are implied by mock tests.
+
+## Soak evidence requirements
+
+Run the current main commit in a disposable environment for at least 24 hours. Record process and worker counts, RSS, pending requests, DB failures, reconnects, dropped dispatches and restart counts at fixed intervals. Exercise reload and graceful stop with no production credentials. A short automated lifecycle or lock-contention test does not satisfy this gate.

@@ -3,9 +3,11 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { createRequire } from "node:module";
 
 import { PluginDataStore } from "../packages/core/dist/storage/PluginDataStore.js";
 import { SqlDataStore } from "../packages/core/dist/storage/SqlDataStore.js";
+import { SqliteExecutor } from "../packages/core/dist/storage/SqliteExecutor.js";
 import { Server, bootstrap } from "../packages/core/dist/index.js";
 import { Config, ErrorCode, SqlStorage } from "../packages/sdk/dist/index.js";
 
@@ -237,5 +239,83 @@ test(
     assert.deepEqual(await restored.exportSnapshot(), backup);
     await to.delete("profile");
     await to.delete("counter");
+  },
+);
+
+test("SQLite lock failure preserves committed data and permits recovery", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "dison-locked-sqlite-"));
+  const store = new SqlDataStore(root, "sqlite", new PluginDataStore(root));
+  t.after(async () => {
+    await store.close();
+    await rm(root, { recursive: true, force: true });
+  });
+  const sdk = new SqlStorage((method, params) => store.execute("Locked", method, params));
+  await sdk.set("value", 1);
+  const { DatabaseSync } = await import("node:sqlite");
+  const external = new DatabaseSync(join(root, "locked", "storage.sqlite"));
+  try {
+    external.exec("BEGIN IMMEDIATE");
+    try {
+      await assert.rejects(sdk.set("value", 2), { code: ErrorCode.Unavailable });
+      assert.equal(store.getHealth().pending, 0);
+      assert.equal(store.getHealth().lastOutcome, "error");
+    } finally {
+      external.exec("ROLLBACK");
+    }
+  } finally {
+    external.close();
+  }
+  assert.equal(await sdk.get("value"), 1);
+  await sdk.set("value", 3);
+  assert.equal(await sdk.get("value"), 3);
+  assert.equal(store.getHealth().lastOutcome, "ok");
+});
+
+test("SQLite executor shares shutdown completion and rejects new operations", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "dison-sqlite-close-"));
+  const executor = new SqliteExecutor(root);
+  t.after(async () => {
+    await executor.close();
+    await rm(root, { recursive: true, force: true });
+  });
+  await executor.execute("close", "set", "key", "1", [], []);
+  const pending = executor.execute("close", "set", "key", "2", [], []);
+  const rejected = assert.rejects(pending, { code: ErrorCode.Unavailable });
+  const first = executor.close();
+  assert.equal(executor.close(), first);
+  await Promise.all([first, rejected]);
+  await assert.rejects(executor.execute("close", "get", "key", "", [], []), {
+    code: ErrorCode.Unavailable,
+  });
+});
+
+test(
+  "PostgreSQL advisory lock timeout preserves data and permits recovery",
+  { skip: !process.env.DISON_POSTGRES_URL },
+  async (t) => {
+    const root = await mkdtemp(join(tmpdir(), "dison-locked-postgres-"));
+    const require = createRequire(new URL("../packages/core/package.json", import.meta.url));
+    const postgres = require("postgres");
+    const blocker = postgres(process.env.DISON_POSTGRES_URL, { max: 1 });
+    const store = new SqlDataStore(root, "postgresql", new PluginDataStore(root));
+    t.after(async () => {
+      await Promise.all([blocker.end({ timeout: 2 }), store.close()]);
+      await rm(root, { recursive: true, force: true });
+    });
+    const name = "Locked" + Date.now() + Math.floor(Math.random() * 10000);
+    const sdk = new SqlStorage((method, params) => store.execute(name, method, params));
+    await sdk.set("value", 1);
+    await blocker.begin(async (tx) => {
+      await tx.unsafe("SELECT pg_advisory_xact_lock(43810512, hashtext($1::text))", [
+        name.toLowerCase(),
+      ]);
+      await assert.rejects(sdk.set("value", 2), { code: ErrorCode.Unavailable });
+      assert.equal(store.getHealth().pending, 0);
+      assert.equal(store.getHealth().lastOutcome, "error");
+    });
+    assert.equal(await sdk.get("value"), 1);
+    await sdk.set("value", 3);
+    assert.equal(await sdk.get("value"), 3);
+    await sdk.delete("value");
   },
 );

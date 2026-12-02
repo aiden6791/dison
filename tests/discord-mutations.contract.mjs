@@ -4,7 +4,7 @@ import { mkdtemp, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { parseResourceOperation } from "../packages/protocol/dist/index.js";
+import { ErrorCode, parseResourceOperation } from "../packages/protocol/dist/index.js";
 import { executeMutation } from "../packages/core/dist/discord/MutationGateway.js";
 import { bootstrap } from "../packages/core/dist/index.js";
 import { PluginManager } from "../packages/core/dist/plugin/PluginManager.js";
@@ -194,4 +194,34 @@ test("role masks enforce actor and bot permissions", async () => {
     executeMutation(guild, userId, { method: "permission.role", id: target, permissions: "16" }),
   );
   assert.deepEqual(calls, [2048n]);
+});
+
+test("a timed-out scoped operation prevents queued Discord work from starting", async () => {
+  const manager = new PluginManager({}, 25);
+  const scope = { tail: Promise.resolve(), accepting: true };
+  const record = { reply: scope, state: "enabled" };
+  const calls = [];
+  let complete;
+  const first = manager.queueScoped(record, scope, async () => {
+    calls.push("first");
+    await new Promise((resolve) => {
+      complete = resolve;
+    });
+  });
+  const second = manager.queueScoped(record, scope, async () => {
+    calls.push("second");
+  });
+  const results = await Promise.allSettled([first, second]);
+  assert.deepEqual(
+    results.map((result) => result.status),
+    ["rejected", "rejected"],
+  );
+  assert.equal(results[0].reason.code, ErrorCode.Timeout);
+  assert.equal(results[1].reason.code, ErrorCode.Unavailable);
+  assert.equal(scope.accepting, false);
+  assert.equal(record.reply, undefined);
+  assert.deepEqual(calls, ["first"]);
+  complete();
+  await scope.tail;
+  assert.deepEqual(calls, ["first"]);
 });

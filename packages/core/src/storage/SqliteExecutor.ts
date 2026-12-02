@@ -17,6 +17,7 @@ export class SqliteExecutor {
   private readonly pending = new Map<number, Pending>();
   private nextId = 0;
   private closed = false;
+  private closeTask?: Promise<void>;
 
   public constructor(private readonly root: string) {}
 
@@ -95,12 +96,17 @@ export class SqliteExecutor {
     });
   }
 
-  public async close(): Promise<void> {
-    this.closed = true;
-    const worker = this.worker;
-    if (worker) {
-      this.fail(worker);
-      await worker.terminate();
+  public close(): Promise<void> {
+    if (!this.closeTask) {
+      this.closed = true;
+      const worker = this.worker;
+      this.closeTask = (async () => {
+        if (worker) {
+          this.fail(worker);
+          await worker.terminate();
+        }
+      })();
     }
+    return this.closeTask;
   }
 }
