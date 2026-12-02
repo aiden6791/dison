@@ -88,5 +88,7 @@ export async function loadArchive(path: string, cache: string): Promise<PluginMa
     version: manifest.version,
     entry: join(destination, manifest.main),
     permissions: manifest.permissions ?? [],
+    depend: manifest.depend ?? [],
+    softdepend: manifest.softdepend ?? [],
   };
 }

@@ -73,5 +73,7 @@ export async function loadScript(file: string, cache: string): Promise<PluginMan
     version: manifest.version,
     entry,
     permissions: manifest.permissions ?? [],
+    depend: manifest.depend ?? [],
+    softdepend: manifest.softdepend ?? [],
   };
 }

@@ -17,7 +17,7 @@ test("DocBlock rejects malformed, duplicate and unsupported metadata", () => {
   assert.throws(() => parseDocBlock("export default class Main {}"));
   assert.throws(() => parseDocBlock(header("Bad").replace("@api 1", "@api 1\n * @api 1")));
   assert.throws(() => parseDocBlock(header("Bad").replace("@api 1", "@api 2")));
-  assert.throws(() => parseDocBlock(header("Bad").replace("@api 1", "@api 1\n * @depend Other")));
+  assert.deepEqual(parseDocBlock(header("Valid").replace("@api 1", "@api 1\n * @depend Other")).depend, ["Other"]);
   assert.throws(() => parseDocBlock(header("Bad").replace("@api 1", "@api 1\n * @unknown x")));
 });
 

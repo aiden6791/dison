@@ -65,6 +65,8 @@ export class Server {
         this.logger,
         this.config.requestTimeoutMs,
         this.config.pluginGrants,
+        undefined,
+        { maxRestarts: this.config.maxRestarts, restartWindowMs: this.config.restartWindowMs },
       );
 
       const loader = new PluginLoader(resolve(this.root, "plugins"), {

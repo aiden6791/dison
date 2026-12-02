@@ -4,13 +4,14 @@ import { ErrorCode, RpcError } from "@dison/protocol";
 import type { Json, Request } from "@dison/protocol";
 
 import type { Logger } from "../logger/Logger.js";
+import { CrashHistory } from "../recovery/CrashHistory.js";
 import type { ResourceOwner } from "../resource/ResourceRegistry.js";
 import { WorkerRuntime } from "../runtime/WorkerRuntime.js";
 import { RuntimeServices } from "../runtime/RuntimeServices.js";
 import { CapabilityRegistry } from "../security/CapabilityRegistry.js";
 import type { PluginManifest } from "./PluginManifest.js";
 
-type PluginState = "loading" | "loaded" | "enabled" | "failed" | "disabled";
+type PluginState = "loading" | "loaded" | "enabled" | "failed" | "disabled" | "blocked" | "quarantined";
 
 interface ReplyScope {
   readonly id: string;
@@ -19,8 +20,9 @@ interface ReplyScope {
 }
 
 interface PluginRecord {
-  readonly runtime: WorkerRuntime;
-  readonly owner: ResourceOwner;
+  readonly manifest: PluginManifest;
+  runtime?: WorkerRuntime;
+  owner?: ResourceOwner;
   state: PluginState;
   reply?: ReplyScope;
 }
@@ -33,87 +35,207 @@ interface IncomingMessage {
   content: string;
 }
 
+interface RecoveryOptions {
+  readonly maxRestarts: number;
+  readonly restartWindowMs: number;
+}
+
 export class PluginManager {
   private readonly plugins = new Map<string, PluginRecord>();
   private readonly capabilities = new CapabilityRegistry();
+  private readonly history: CrashHistory;
+  private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
+  private readonly pendingRecovery = new Set<string>();
   private activeDispatch?: Promise<void>;
+  private maintenance?: Promise<void>;
   private stopping = false;
+  private ready = false;
 
   public constructor(
     private readonly logger: Logger,
     private readonly timeout: number,
     private readonly grants: Readonly<Record<string, readonly string[]>> = {},
     public readonly services = new RuntimeServices(),
-  ) {}
+    private readonly recovery: RecoveryOptions = { maxRestarts: 0, restartWindowMs: 60000 },
+  ) {
+    this.history = new CrashHistory(recovery.maxRestarts, recovery.restartWindowMs);
+  }
 
   public getStates(): ReadonlyMap<string, PluginState> {
-    return new Map(Array.from(this.plugins, ([name, record]) => [name, record.state]));
+    return new Map(Array.from(this.plugins.values(), (record) => [record.manifest.name, record.state]));
+  }
+
+  private dependenciesReady(record: PluginRecord, loaded = false): boolean {
+    return (record.manifest.depend ?? []).every((name) => {
+      const state = this.plugins.get(name.toLowerCase())?.state;
+      return state === "enabled" || (loaded && state === "loaded");
+    });
   }
 
   public async load(manifests: readonly PluginManifest[]): Promise<void> {
+    if (this.plugins.size || this.stopping) {
+      throw new Error("Plugin manager already loaded or stopping");
+    }
     for (const manifest of manifests) {
-      let record: PluginRecord | undefined;
+      this.plugins.set(manifest.name.toLowerCase(), { manifest, state: "disabled" });
+    }
+    for (const record of this.plugins.values()) {
+      await this.loadRecord(record);
+    }
+  }
 
-      try {
-        const runtime = new WorkerRuntime(
-          manifest,
-          this.timeout,
-          () => {
-            if (record) {
-              this.revoke(record);
-              if (record.state !== "disabled") {
-                record.state = "failed";
-              }
+  private async loadRecord(record: PluginRecord): Promise<void> {
+    if (!this.dependenciesReady(record, true)) {
+      record.state = "blocked";
+      return;
+    }
+    record.state = "loading";
+    try {
+      const runtime = new WorkerRuntime(
+        record.manifest,
+        this.timeout,
+        () => {
+          if (record.runtime === runtime && record.state !== "disabled" && record.state !== "blocked" &&
+              record.state !== "failed" && record.state !== "quarantined") {
+            const recover = record.state === "enabled";
+            record.state = "failed";
+            this.revoke(record);
+            this.blockDependents(record.manifest.name);
+            if (recover) {
+              this.scheduleRecovery(record);
             }
-          },
-          async (request) => {
-            if (!record) {
-              throw new RpcError(ErrorCode.Unavailable, "Plugin unavailable");
-            }
-            return this.handleRequest(record, request);
-          },
-        );
-
-        const owner = { name: manifest.name, generation: runtime.getGeneration() };
-        record = { runtime, owner, state: "loading" };
-        this.plugins.set(manifest.name, record);
-        this.capabilities.grant(
-          owner.generation,
-          manifest.permissions.filter((permission) =>
-            this.grants[manifest.name]?.includes(permission),
-          ),
-        );
-
-        await runtime.load();
-        record.state = "loaded";
-      } catch {
-        if (record) {
-          await this.fail(record, "load");
-        } else {
-          await this.logger.write("error", `Plugin load failed: ${manifest.name}`);
-        }
+          }
+        },
+        async (request) => {
+          if (record.runtime !== runtime) {
+            throw new RpcError(ErrorCode.Unavailable, "Stale worker");
+          }
+          return this.handleRequest(record, request);
+        },
+      );
+      const owner = { name: record.manifest.name, generation: runtime.getGeneration() };
+      record.runtime = runtime;
+      record.owner = owner;
+      this.capabilities.grant(
+        owner.generation,
+        record.manifest.permissions.filter((permission) => this.grants[owner.name]?.includes(permission)),
+      );
+      await runtime.load();
+      if (record.state !== "loading") {
+        throw new Error("Worker exited while loading");
       }
+      record.state = "loaded";
+    } catch {
+      await this.fail(record, "load");
     }
   }
 
   public async enable(): Promise<void> {
     for (const record of this.plugins.values()) {
+      await this.enableRecord(record);
+    }
+    this.ready = true;
+  }
+
+  private async enableRecord(record: PluginRecord): Promise<void> {
+    if (record.state !== "loaded" || !record.runtime || !record.owner) {
+      return;
+    }
+    if (!this.dependenciesReady(record)) {
+      record.state = "blocked";
+      this.revoke(record);
+      await record.runtime.stop(false).catch(() => {});
+      return;
+    }
+    try {
+      const listener = await record.runtime.enable();
       if (record.state !== "loaded") {
+        throw new Error("Worker exited while enabling");
+      }
+      if (listener) {
+        this.services.events.register(record.owner, {
+          event: "messageCreate",
+          handler: "messageCreate",
+          priority: 0,
+        });
+      }
+      record.state = "enabled";
+    } catch {
+      await this.fail(record, "enable");
+    }
+  }
+
+  private blockDependents(name: string): void {
+    const blocked = new Set([name.toLowerCase()]);
+    for (const [key, record] of this.plugins) {
+      if ((record.manifest.depend ?? []).some((dependency) => blocked.has(dependency.toLowerCase()))) {
+        blocked.add(key);
+        if (record.state === "loaded" || record.state === "enabled" || record.state === "loading") {
+          record.state = "blocked";
+          this.revoke(record);
+          void record.runtime?.stop(false).catch(() => {});
+        }
+      }
+    }
+  }
+
+  private scheduleRecovery(record: PluginRecord): void {
+    if (!this.ready || this.stopping || this.recovery.maxRestarts === 0) {
+      return;
+    }
+    const key = record.manifest.name.toLowerCase();
+    if (this.history.record(key)) {
+      record.state = "quarantined";
+      return;
+    }
+    if (this.timers.has(key) || this.pendingRecovery.has(key)) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      this.timers.delete(key);
+      this.pendingRecovery.add(key);
+      this.startRecovery();
+    }, 1000);
+    timer.unref();
+    this.timers.set(key, timer);
+  }
+
+  private startRecovery(): void {
+    if (this.stopping || this.maintenance || this.pendingRecovery.size === 0) {
+      return;
+    }
+    this.maintenance = this.recover().catch(() => {
+      void this.logger.write("error", "Plugin recovery failed").catch(() => {});
+    }).finally(() => {
+      this.maintenance = undefined;
+      this.startRecovery();
+    });
+  }
+
+  private async recover(): Promise<void> {
+    await this.activeDispatch;
+    if (this.stopping) {
+      return;
+    }
+    const keys = [...this.pendingRecovery];
+    this.pendingRecovery.clear();
+    for (const key of keys) {
+      const record = this.plugins.get(key);
+      if (!record || record.state !== "failed" || !this.dependenciesReady(record)) {
         continue;
       }
-
-      try {
-        if (await record.runtime.enable()) {
-          this.services.events.register(record.owner, {
-            event: "messageCreate",
-            handler: "messageCreate",
-            priority: 0,
-          });
-        }
-
-        record.state = "enabled";
-      } catch {
-        await this.fail(record, "enable");
+      await record.runtime?.stop(false).catch(() => {});
+      await this.loadRecord(record);
+      await this.enableRecord(record);
+      if (record.state !== ("enabled" as PluginState)) {
+        this.scheduleRecovery(record);
+      }
+    }
+    for (const record of this.plugins.values()) {
+      if (record.state === "blocked" && this.dependenciesReady(record)) {
+        await record.runtime?.stop(false).catch(() => {});
+        await this.loadRecord(record);
+        await this.enableRecord(record);
       }
     }
   }
@@ -122,21 +244,19 @@ export class PluginManager {
     message: IncomingMessage,
     deliver?: (content: string) => Promise<void>,
   ): Promise<string[]> {
-    if (this.stopping || this.activeDispatch) {
+    if (this.stopping || this.activeDispatch || this.maintenance) {
       throw new RpcError(ErrorCode.Overloaded, "Message dispatcher busy");
     }
 
     const replies: string[] = [];
     const payload = { ...message, authorBot: message.authorBot ?? false };
-
     const dispatch = this.services.events
       .dispatch("messageCreate", payload, async (owner) => {
-        const record = this.plugins.get(owner.name);
-
-        if (!record || record.state !== "enabled" || record.owner.generation !== owner.generation) {
+        const record = this.plugins.get(owner.name.toLowerCase());
+        if (!record || record.state !== "enabled" || record.owner?.generation !== owner.generation ||
+            !record.runtime || !this.dependenciesReady(record)) {
           return;
         }
-
         const scope = {
           id: randomUUID(),
           count: 0,
@@ -146,19 +266,18 @@ export class PluginManager {
           },
         };
         record.reply = scope;
-
         try {
           await record.runtime.invoke("plugin.message", { message: payload, scope: scope.id });
         } catch {
-          await this.fail(record, "message handler");
+          if (record.state === "enabled") {
+            await this.fail(record, "message handler");
+          }
         } finally {
           record.reply = undefined;
         }
       })
       .then(() => undefined);
-
     this.activeDispatch = dispatch;
-
     try {
       await dispatch;
       return replies;
@@ -169,18 +288,20 @@ export class PluginManager {
 
   public async stop(): Promise<void> {
     this.stopping = true;
+    this.ready = false;
+    for (const timer of this.timers.values()) {
+      clearTimeout(timer);
+    }
+    this.timers.clear();
+    this.pendingRecovery.clear();
+    await this.maintenance;
     await this.activeDispatch;
-
-    const records = Array.from(this.plugins.values()).reverse();
-    await Promise.allSettled(
-      records.map(async (record) => {
-        const graceful = record.state === "enabled";
-        record.state = "disabled";
-        this.revoke(record);
-        await record.runtime.stop(graceful);
-      }),
-    );
-
+    for (const record of [...this.plugins.values()].reverse()) {
+      const graceful = record.state === "enabled";
+      record.state = "disabled";
+      this.revoke(record);
+      await record.runtime?.stop(graceful).catch(() => {});
+    }
     this.plugins.clear();
   }
 
@@ -188,30 +309,21 @@ export class PluginManager {
     if (request.method !== "message.reply") {
       throw new RpcError(ErrorCode.MethodNotFound, "Unsupported method");
     }
-
     const scope = record.reply;
     const { content } = request.params;
-
-    if (record.state !== "enabled" || !scope || request.params.scope !== scope.id) {
+    if (record.state !== "enabled" || !record.owner || !scope || request.params.scope !== scope.id ||
+        !this.dependenciesReady(record)) {
       throw new RpcError(ErrorCode.Unavailable, "Message scope expired");
     }
-
     try {
       this.capabilities.require(record.owner.generation, "discord.message.reply");
     } catch {
       throw new RpcError(ErrorCode.PermissionDenied, "Reply capability not granted");
     }
-
-    if (
-      typeof content !== "string" ||
-      !content.trim() ||
-      content.length > 2000 ||
-      Object.keys(request.params).length !== 2 ||
-      scope.count >= 8
-    ) {
+    if (typeof content !== "string" || !content.trim() || content.length > 2000 ||
+        Object.keys(request.params).length !== 2 || scope.count >= 8) {
       throw new RpcError(ErrorCode.InvalidParams, "Invalid reply or reply limit");
     }
-
     scope.count += 1;
     await scope.send(content);
     return null;
@@ -219,14 +331,17 @@ export class PluginManager {
 
   private revoke(record: PluginRecord): void {
     record.reply = undefined;
-    this.capabilities.revoke(record.owner.generation);
-    this.services.revoke(record.owner);
+    if (record.owner) {
+      this.capabilities.revoke(record.owner.generation);
+      this.services.revoke(record.owner);
+    }
   }
 
   private async fail(record: PluginRecord, phase: string): Promise<void> {
     record.state = "failed";
     this.revoke(record);
-    await record.runtime.stop(false);
-    await this.logger.write("error", `Plugin ${phase} failed: ${record.owner.name}`);
+    this.blockDependents(record.manifest.name);
+    await record.runtime?.stop(false).catch(() => {});
+    await this.logger.write("error", `Plugin ${phase} failed: ${record.manifest.name}`);
   }
 }

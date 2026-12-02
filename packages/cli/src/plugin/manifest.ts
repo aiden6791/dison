@@ -6,15 +6,18 @@ import { z } from "zod";
 
 const MAX_MANIFEST_BYTES = 65536;
 
+const pluginName = z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,63}$/);
+const dependencies = z.array(pluginName).max(32).optional();
+
 const schema = z.object({
-  name: z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,63}$/),
+  name: pluginName,
   version: z.string().regex(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/),
   api: z.literal("1"),
   main: z.string().min(1),
   author: z.string().max(256).optional(),
   description: z.string().max(2048).optional(),
-  depend: z.array(z.string()).max(0).optional(),
-  softdepend: z.array(z.string()).max(0).optional(),
+  depend: dependencies,
+  softdepend: dependencies,
   permissions: z.array(z.literal("discord.message.reply")).max(1).optional(),
 });
 
@@ -32,6 +35,13 @@ export function parseManifest(input: unknown): Manifest {
     manifest.main.split("/").some((part) => !part || part === "." || part === "..")
   ) {
     throw new Error("Invalid compiled entry point");
+  }
+
+  const names = [...(manifest.depend ?? []), ...(manifest.softdepend ?? [])].map((name) =>
+    name.toLowerCase(),
+  );
+  if (new Set(names).size !== names.length || names.includes(manifest.name.toLowerCase())) {
+    throw new Error("Duplicate or self dependency");
   }
 
   return manifest;

@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { isScriptFile, validatePlugin } from "@dison/cli/plugin";
 
 import type { PluginManifest } from "./PluginManifest.js";
+import { resolveDependencies } from "./DependencyGraph.js";
 import { loadArchive } from "./ArchiveLoader.js";
 import { loadScript } from "./ScriptLoader.js";
 
@@ -67,7 +68,15 @@ export class PluginLoader {
       }
     }
 
-    return unique.sort((a, b) => a.name.localeCompare(b.name));
+    if (unique.length > 128) {
+      throw new Error("Plugin count exceeds 128");
+    }
+
+    const { ordered, rejected } = resolveDependencies(unique);
+    for (const [name, reason] of rejected) {
+      await onError(name, new Error(reason));
+    }
+    return ordered;
   }
 
   private async load(directory: string): Promise<PluginManifest> {
@@ -79,6 +88,8 @@ export class PluginLoader {
       version: manifest.version,
       entry: await realpath(resolve(root, manifest.main)),
       permissions: manifest.permissions ?? [],
+    depend: manifest.depend ?? [],
+    softdepend: manifest.softdepend ?? [],
     };
   }
 }

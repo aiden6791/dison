@@ -66,7 +66,7 @@ export default class Main extends PluginBase {}
 
 The loader compiles and bundles the script without modifying its source. It uses `cache/scripts/` for verified compiled output and the worker's canonical SDK mapping. Required dependencies must already be installed by the developer. No automatic installation occurs. Use `pnpm dison validate plugins/Simple.ts` in the source workspace to validate without executing. Set `pluginFormats: { directory: true, script: false }` in dison.yml to disable scripts. For the HelloWorldScript reply example, grant discord.message.reply under its exact plugin name.
 
-Nonempty depend/softdepend declarations remain pending.
+Required and optional dependencies use plugin names (case-insensitive). Missing required dependencies and required cycles are rejected; optional dependencies may be absent. Unexpected enabled-worker exits use the configured bounded recovery policy.
 
 ## Archive plugins
 
