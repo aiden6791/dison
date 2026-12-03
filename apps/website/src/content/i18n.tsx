@@ -20,7 +20,18 @@ type ApiText = {
 
 function initialLocale(): Locale {
   const value = new URL(window.location.href).searchParams.get("lang");
-  return languages.find((language) => language === value) ?? "en";
+  const explicit = languages.find(language => language === value);
+  if (explicit) return explicit;
+  try {
+    const saved = localStorage.getItem("dison.language");
+    const preferred = languages.find(language => language === saved);
+    if (preferred) return preferred;
+  } catch { /* storage is optional */ }
+  for (const preference of navigator.languages?.length ? navigator.languages : [navigator.language]) {
+    const found = languages.find(language => language === preference.toLowerCase().split("-")[0]);
+    if (found) return found;
+  }
+  return "en";
 }
 
 const Context = createContext<{
@@ -48,11 +59,8 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.lang = locale;
     const url = new URL(window.location.href);
-    if (locale === "en") {
-      url.searchParams.delete("lang");
-    } else {
-      url.searchParams.set("lang", locale);
-    }
+    url.searchParams.set("lang", locale);
+    try { localStorage.setItem("dison.language", locale); } catch { /* storage is optional */ }
     window.history.replaceState(window.history.state, "", url);
   }, [locale]);
 

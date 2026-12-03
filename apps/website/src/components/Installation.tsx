@@ -2,7 +2,7 @@ import { useLocale } from "@/content/i18n";
 import { useState } from "react";
 
 import { installers } from "@/content/examples";
-import { repository, source } from "@/content/site";
+import { repository } from "@/content/site";
 import { CopyButton } from "@/components/CopyButton";
 
 export function Installation() {
@@ -19,7 +19,7 @@ export function Installation() {
           <a className="text-link" href={`${repository}/archive/refs/heads/main.zip`}>
             {t("install.download")} ↓
           </a>
-          <a className="text-link" href={`${source}/docs/INSTALLATION.md`}>
+          <a className="text-link" href="#docs/docs/INSTALLATION.md">
             {t("install.guide")} ↗
           </a>
         </div>
@@ -54,7 +54,7 @@ export function Installation() {
         </div>
         <p className="small-note">
           {t("install.liveNote")}{" "}
-          <a href={`${source}/docs/LIVE-QA.md`}>{t("install.liveSetup")} ↗</a>
+          <a href="#docs/docs/LIVE-QA.md">{t("install.liveSetup")} ↗</a>
         </p>
       </div>
     </section>

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 
-import { useLocale, languages } from "@/content/i18n";
+import { useLocale } from "@/content/i18n";
 import { navigation } from "@/content/site";
 import { Brand } from "@/components/Brand";
+import { LanguageSelector } from "@/components/LanguageSelector";
 
 export function Header() {
-  const { t, locale, setLocale } = useLocale();
+  const { t } = useLocale();
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
 
@@ -16,7 +17,7 @@ export function Header() {
         button.current?.focus();
       }
     };
-    const media = window.matchMedia("(max-width: 700px)");
+    const media = window.matchMedia("(max-width: 850px)");
     const closeOnResize = (): void => {
       if (!media.matches) {
         setOpen(false);
@@ -58,23 +59,7 @@ export function Header() {
             </a>
           ))}
         </nav>
-        <select
-          className="language-select"
-          aria-label={t("common.language")}
-          value={locale}
-          onChange={(event) => {
-            const next = languages.find((language) => language === event.target.value);
-            if (next) {
-              setLocale(next);
-            }
-          }}
-        >
-          <option value="en">EN</option>
-          <option value="ja">日本語</option>
-          <option value="ko">한국어</option>
-          <option value="ru">Русский</option>
-          <option value="es">Español</option>
-        </select>
+        <LanguageSelector />
       </div>
     </header>
   );

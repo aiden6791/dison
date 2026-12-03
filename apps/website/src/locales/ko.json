@@ -84,10 +84,17 @@
     "group.messages": "메시지 및 빌더",
     "group.utilities": "유틸리티",
     "group.permissions": "권한",
-    "docs.english": "외부 가이드는 현재 영어로 제공됩니다.",
+    "docs.english": "문서 본문은 현재 영어 원문으로 제공됩니다.",
     "nav.github": "GitHub",
     "nav.primary": "기본 탐색",
-    "nav.home": "DISON 홈"
+    "nav.home": "DISON 홈",
+    "docs.search": "문서 검색",
+    "docs.missing": "문서를 찾을 수 없습니다. 개요를 표시합니다.",
+    "docs.groups.guides": "가이드",
+    "docs.groups.specifications": "명세",
+    "docs.groups.decisions": "아키텍처 결정",
+    "docs.groups.engineering": "개발 기록",
+    "docs.groups.license": "라이선스"
   },
   "api": {
     "plugin-base": {

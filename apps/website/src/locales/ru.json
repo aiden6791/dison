@@ -84,10 +84,17 @@
     "group.messages": "Сообщения и построители",
     "group.utilities": "Утилиты",
     "group.permissions": "Разрешения",
-    "docs.english": "Внешние руководства пока на английском.",
+    "docs.english": "Документация пока доступна в оригинале на английском языке.",
     "nav.github": "GitHub",
     "nav.primary": "Основная навигация",
-    "nav.home": "Главная DISON"
+    "nav.home": "Главная DISON",
+    "docs.search": "Поиск документации",
+    "docs.missing": "Документ не найден. Показан обзор.",
+    "docs.groups.guides": "Руководства",
+    "docs.groups.specifications": "Спецификации",
+    "docs.groups.decisions": "Архитектурные решения",
+    "docs.groups.engineering": "Инженерные записи",
+    "docs.groups.license": "Лицензия"
   },
   "api": {
     "plugin-base": {

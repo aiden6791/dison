@@ -15,32 +15,32 @@ export const documentation = [
   {
     label: "install.title",
     detail: "docs.installText",
-    href: `${source}/docs/INSTALLATION.md`,
+    href: "#docs/docs/INSTALLATION.md",
   },
   {
     label: "docs.sdk",
     detail: "docs.sdkText",
-    href: "#api",
+    href: "#docs/docs/specification/SDK.md",
   },
   {
     label: "feature.formats",
     detail: "docs.formatsText",
-    href: `${source}/docs/specification/PLUGIN.md`,
+    href: "#docs/docs/specification/PLUGIN.md",
   },
   {
     label: "docs.cli",
     detail: "docs.cliText",
-    href: `${source}/docs/specification/CLI.md`,
+    href: "#docs/docs/specification/CLI.md",
   },
   {
     label: "architecture.title",
     detail: "docs.architectureText",
-    href: `${source}/docs/ARCHITECTURE.md`,
+    href: "#docs/docs/ARCHITECTURE.md",
   },
   {
     label: "docs.security",
     detail: "docs.securityText",
-    href: `${source}/docs/specification/SECURITY.md`,
+    href: "#docs/docs/specification/SECURITY.md",
   },
 ] as const;
 

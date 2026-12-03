@@ -2,7 +2,7 @@ import { useLocale } from "@/content/i18n";
 import { Architecture } from "@/components/Architecture";
 import { CodeExample } from "@/components/CodeExample";
 import { Installation } from "@/components/Installation";
-import { documentation, modules, repository, source } from "@/content/site";
+import { documentation, modules, repository } from "@/content/site";
 
 export function Home() {
   const { t } = useLocale();
@@ -46,13 +46,13 @@ export function Home() {
         </div>
       </section>
       <Architecture />
-      <section id="docs" aria-labelledby="docs-title">
+      <section id="documentation" aria-labelledby="docs-title">
         <div className="section-heading">
           <div>
             <h2 id="docs-title">{t("common.docs")}</h2>
             <p>{t("docs.lead")}</p>
           </div>
-          <a className="text-link" href={`${repository}#readme`}>
+          <a className="text-link" href="#docs/README.md">
             {t("docs.readme")} ↗
           </a>
         </div>
@@ -78,7 +78,7 @@ export function Home() {
           <a className="text-link" href={`${repository}/releases`}>
             {t("release.github")} ↗
           </a>
-          <a className="text-link" href={`${source}/docs/ROADMAP.md`}>
+          <a className="text-link" href="#docs/docs/ROADMAP.md">
             {t("release.roadmap")} ↗
           </a>
         </div>

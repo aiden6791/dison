@@ -1,5 +1,4 @@
 import { useLocale } from "@/content/i18n";
-import { source } from "@/content/site";
 
 export function Architecture() {
   const { t } = useLocale();
@@ -8,7 +7,7 @@ export function Architecture() {
       <div>
         <h2>{t("architecture.title")}</h2>
         <p>{t("architecture.note")}</p>
-        <a className="text-link" href={`${source}/docs/ARCHITECTURE.md`}>
+        <a className="text-link" href="#docs/docs/ARCHITECTURE.md">
           {t("architecture.read")} ↗
         </a>
       </div>

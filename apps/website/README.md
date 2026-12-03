@@ -18,3 +18,9 @@ The build writes apps/website/dist. Static hosting can serve this folder without
 ## API reference and languages
 
 The hash route #api and #api/<entry-id> provides a searchable API reference generated from TypeScript declarations. EN, JA, KO, RU and ES are supported via the language selector and ?lang= locale parameter. Code examples and identifiers remain in TypeScript; external GitHub guides are currently English. Internal runtime entry points are excluded. The build, typecheck and dev scripts run the TypeScript AST generator first. Update content/api-index.json only to select documented symbols; method signatures and source links are extracted from the SDK/protocol. Localized prose lives in locales/{en,ja,ko,ru,es}.json, examples in content/snippets. Missing or ambiguous symbols and mismatched locale keys fail generation. Restart the dev server after editing SDK declarations. All website-local imports use @/; @/examples/ points to repository examples. No external translation service is called.
+
+## Integrated documentation
+
+The website bundles the repository's Markdown documentation and license at build time. Navigate through `#docs` or `#docs/docs/INSTALLATION.md`. Relative links to bundled Markdown stay within the website; source-code and release links still open GitHub. The original English text is retained. The renderer supports headings, lists, tables, code fences, blockquotes and ordinary Markdown links, not arbitrary HTML or Mermaid diagram rendering. No runtime GitHub API or additional package is required.
+
+Production deployment: build from the workspace root with `pnpm website:build` and upload `apps/website/dist/` to the Nginx `/dison/` directory. Relative assets and hash routes work under that prefix.

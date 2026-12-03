@@ -84,10 +84,17 @@
     "group.messages": "Messages and builders",
     "group.utilities": "Utilities",
     "group.permissions": "Permissions",
-    "docs.english": "External guides are currently in English.",
+    "docs.english": "Documentation is currently available in its original English.",
     "nav.github": "GitHub",
     "nav.primary": "Primary",
-    "nav.home": "DISON home"
+    "nav.home": "DISON home",
+    "docs.search": "Search documentation",
+    "docs.missing": "Document not found. Showing the overview.",
+    "docs.groups.guides": "Guides",
+    "docs.groups.specifications": "Specifications",
+    "docs.groups.decisions": "Architecture decisions",
+    "docs.groups.engineering": "Engineering records",
+    "docs.groups.license": "License"
   },
   "api": {
     "plugin-base": {

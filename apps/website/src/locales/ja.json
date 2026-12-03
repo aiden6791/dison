@@ -84,10 +84,17 @@
     "group.messages": "メッセージとビルダー",
     "group.utilities": "ユーティリティ",
     "group.permissions": "権限",
-    "docs.english": "外部ガイドは現在英語です。",
+    "docs.english": "ドキュメント本文は現在英語の原文で提供しています。",
     "nav.github": "GitHub",
     "nav.primary": "メインナビゲーション",
-    "nav.home": "DISON ホーム"
+    "nav.home": "DISON ホーム",
+    "docs.search": "ドキュメントを検索",
+    "docs.missing": "ドキュメントが見つかりません。概要を表示します。",
+    "docs.groups.guides": "ガイド",
+    "docs.groups.specifications": "仕様",
+    "docs.groups.decisions": "設計決定記録",
+    "docs.groups.engineering": "開発記録",
+    "docs.groups.license": "ライセンス"
   },
   "api": {
     "plugin-base": {
