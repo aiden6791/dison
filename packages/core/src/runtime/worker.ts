@@ -223,6 +223,9 @@ process.on("message", async (input: unknown) => {
                 await requests.request("interaction.followUp", { scope, content });
               },
             },
+            async (choices) => {
+              await requests.request("interaction.choices", { scope, choices });
+            },
           );
           const actions = plugin.getCommandManager();
           await runWithContext(

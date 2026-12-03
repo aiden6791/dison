@@ -5,13 +5,35 @@ import {
   GatewayIntentBits,
   MessageFlags,
 } from "discord.js";
-import type { Interaction, Message } from "discord.js";
+import type { Interaction, Message, AutocompleteInteraction, ApplicationCommandOptionData } from "discord.js";
 
-import type { ActionSnapshot, GatewayEventSnapshot } from "@dison/protocol";
+import type { ActionSnapshot, GatewayEventSnapshot, CommandOption, AutocompleteChoice } from "@dison/protocol";
 
 import type { Logger } from "../logger/Logger.js";
 import type { PluginManager } from "../plugin/PluginManager.js";
 import { DiscordResourceGateway, replyOptions } from "./ResourceGateway.js";
+
+function commandOptions(options: readonly CommandOption[] = []): ApplicationCommandOptionData[] {
+  return options.map((option) => {
+    const base = { name: option.name, description: option.description, required: option.required };
+    switch (option.type) {
+      case "string":
+        return { ...base, type: ApplicationCommandOptionType.String, autocomplete: option.autocomplete };
+      case "integer":
+        return { ...base, type: ApplicationCommandOptionType.Integer, autocomplete: option.autocomplete };
+      case "number":
+        return { ...base, type: ApplicationCommandOptionType.Number, autocomplete: option.autocomplete };
+      case "boolean":
+        return { ...base, type: ApplicationCommandOptionType.Boolean };
+      case "user":
+        return { ...base, type: ApplicationCommandOptionType.User };
+      case "channel":
+        return { ...base, type: ApplicationCommandOptionType.Channel };
+      case "role":
+        return { ...base, type: ApplicationCommandOptionType.Role };
+    }
+  });
+}
 
 export class Bot {
   private readonly client: Client;
@@ -198,21 +220,14 @@ export class Bot {
           {
             name: command.name,
             description: command.description,
-            options: command.options?.map((option) => {
-              const base = {
-                name: option.name,
-                description: option.description,
-                required: option.required,
-              };
-              switch (option.type) {
-                case "string":
-                  return { ...base, type: ApplicationCommandOptionType.String as const };
-                case "integer":
-                  return { ...base, type: ApplicationCommandOptionType.Integer as const };
-                case "boolean":
-                  return { ...base, type: ApplicationCommandOptionType.Boolean as const };
-              }
-            }),
+            options: command.subcommands
+              ? command.subcommands.map((sub) => ({
+                  type: ApplicationCommandOptionType.Subcommand as const,
+                  name: sub.name,
+                  description: sub.description,
+                  options: commandOptions(sub.options),
+                }))
+              : commandOptions(command.options),
           },
           guildId,
         );
@@ -220,8 +235,55 @@ export class Bot {
     }
   }
 
+  private async handleAutocomplete(interaction: AutocompleteInteraction): Promise<void> {
+    const focused = interaction.options.getFocused(true);
+    const subcommand = interaction.options.getSubcommand(false);
+    const snapshot: ActionSnapshot = {
+      kind: "autocomplete",
+      name: interaction.commandName,
+      userId: interaction.user.id,
+      channelId: interaction.channelId ?? "",
+      guildId: interaction.guildId,
+      args: [],
+      values: [],
+      fields: {},
+      ...(subcommand ? { subcommand } : {}),
+      focused: { name: focused.name, value: focused.value },
+      options: Object.fromEntries(
+        interaction.options.data.flatMap((option) => option.options ?? [option]).flatMap((option) =>
+          typeof option.value === "string" ||
+          typeof option.value === "number" ||
+          typeof option.value === "boolean"
+            ? [[option.name, option.value]]
+            : [],
+        ),
+      ),
+    };
+    let submitted = false;
+    const respond = async (choices: AutocompleteChoice[]): Promise<void> => {
+      if (submitted || Date.now() - interaction.createdTimestamp >= 2800) {
+        return;
+      }
+      submitted = true;
+      await interaction.respond(choices);
+    };
+    const timer = setTimeout(() => {
+      void respond([]).catch(() => {});
+    }, Math.max(0, 2200 - (Date.now() - interaction.createdTimestamp)));
+    try {
+      await this.plugins.dispatchAutocomplete(snapshot, respond);
+    } finally {
+      clearTimeout(timer);
+      await respond([]);
+    }
+  }
+
   private async handleInteraction(interaction: Interaction): Promise<void> {
     if (!this.active || interaction.user.bot) {
+      return;
+    }
+    if (interaction.isAutocomplete()) {
+      await this.handleAutocomplete(interaction);
       return;
     }
     const base = {
@@ -234,12 +296,14 @@ export class Bot {
     };
     let action: ActionSnapshot;
     if (interaction.isChatInputCommand()) {
+      const subcommand = interaction.options.getSubcommand(false);
       action = {
         ...base,
         kind: "slash",
         name: interaction.commandName,
+        ...(subcommand ? { subcommand } : {}),
         options: Object.fromEntries(
-          interaction.options.data.flatMap((option) =>
+          interaction.options.data.flatMap((option) => option.options ?? [option]).flatMap((option) =>
             typeof option.value === "string" ||
             typeof option.value === "number" ||
             typeof option.value === "boolean"
@@ -268,7 +332,7 @@ export class Bot {
     } else {
       return;
     }
-    if (action.kind === "message") {
+    if (action.kind === "message" || action.kind === "autocomplete") {
       return;
     }
     const plugins = this.plugins;

@@ -28,7 +28,7 @@ test("official reference plugins route through real workers and bounded backgrou
     Welcome: ["discord.background.send"],
     Statistics: ["discord.interaction.reply", "discord.message.reply"],
     Moderation: ["discord.interaction.reply", "discord.resource.read", "discord.member.manage"],
-    ControlPanel: ["discord.interaction.reply"],
+    ControlPanel: ["discord.interaction.reply", "discord.message.reply"],
   });
   t.after(async () => {
     await manager.stop();

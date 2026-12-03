@@ -15,7 +15,7 @@ import { PluginManager } from "../plugin/PluginManager.js";
 const scenarioSchema = z.object({
   grants: z.record(z.string(), z.array(z.string()).max(12)).default({}),
   steps: z.array(z.object({
-    kind: z.enum(["message", "interaction", "event"]),
+    kind: z.enum(["message", "interaction", "event", "autocomplete"]),
     input: z.unknown(),
     expected: z.array(z.unknown()).max(16).default([]),
   }).strict()).max(100),
@@ -51,6 +51,12 @@ export async function runPluginScenario(plugin: string, input: unknown) {
       let replies: unknown[];
       if (step.kind === "message") {
         replies = await manager.dispatchMessage(messageSchema.parse(step.input));
+      } else if (step.kind === "autocomplete") {
+        const output: unknown[] = [];
+        await manager.dispatchAutocomplete(parseActionSnapshot(step.input), async (choices) => {
+          output.push(...choices);
+        });
+        replies = output;
       } else if (step.kind === "interaction") {
         const output: unknown[] = [];
         let acknowledged = false;

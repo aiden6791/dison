@@ -20,7 +20,7 @@ pluginGrants:
     - discord.resource.read
     - discord.member.manage
   Statistics: [discord.interaction.reply, discord.message.reply]
-  ControlPanel: [discord.interaction.reply]
+  ControlPanel: [discord.interaction.reply, discord.message.reply]
 backgroundChannels:
   News:
     - guildId: "11111111111111111"

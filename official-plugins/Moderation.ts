@@ -14,7 +14,7 @@ import type { ActionContext } from "@dison/sdk";
 class TimeoutCommand extends Command {
   public constructor() {
     super("timeout", "Timeout a guild member, or clear with zero seconds", [
-      { name: "member", description: "Member ID", type: "string", required: true },
+      { name: "member", description: "Member to moderate", type: "user", required: true },
       { name: "seconds", description: "Duration in seconds", type: "integer", required: true },
     ]);
   }

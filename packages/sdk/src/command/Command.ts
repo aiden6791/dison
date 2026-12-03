@@ -1,5 +1,5 @@
 import { parseActionDefinition } from "@dison/protocol";
-import type { ActionDefinition, CommandOption } from "@dison/protocol";
+import type { ActionDefinition, CommandOption, Subcommand } from "@dison/protocol";
 
 import type { ActionContext } from "./ActionContext.js";
 
@@ -11,18 +11,24 @@ export abstract class Command {
     description: string,
     options?: readonly CommandOption[],
     opensModal = false,
+    subcommands?: readonly Subcommand[],
   ) {
     this.definition = parseActionDefinition({
       kind: "command",
       name,
       description,
       ...(options ? { options } : {}),
+      ...(subcommands ? { subcommands } : {}),
       ...(opensModal ? { opensModal: true } : {}),
     });
   }
 
   public getDefinition(): ActionDefinition {
     return structuredClone(this.definition);
+  }
+
+  public async autocomplete(context: ActionContext): Promise<void> {
+    await context.respondChoices([]);
   }
 
   public abstract execute(context: ActionContext): void | Promise<void>;

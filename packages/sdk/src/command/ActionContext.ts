@@ -1,4 +1,4 @@
-import type { ActionSnapshot, OptionValue, ReplyPayload, ModalPayload } from "@dison/protocol";
+import type { ActionSnapshot, OptionValue, ReplyPayload, ModalPayload, AutocompleteChoice } from "@dison/protocol";
 
 import { parseModal } from "@dison/protocol";
 import { normalizeMessage, serializeBuilder } from "../message/MessageBuilder.js";
@@ -16,6 +16,7 @@ export class ActionContext {
     private readonly sendReply: (content: ReplyPayload) => Promise<void>,
     private readonly sendModal?: (modal: ModalPayload) => Promise<void>,
     private readonly response?: InteractionResponse,
+    private readonly sendChoices?: (choices: AutocompleteChoice[]) => Promise<void>,
   ) {}
 
   public getKind(): ActionSnapshot["kind"] {
@@ -24,6 +25,21 @@ export class ActionContext {
 
   public getName(): string {
     return this.snapshot.name;
+  }
+
+  public getSubcommand(): string | null {
+    return this.snapshot.subcommand ?? null;
+  }
+
+  public getFocusedOption(): Readonly<{ name: string; value: string | number }> | null {
+    return this.snapshot.focused ? { ...this.snapshot.focused } : null;
+  }
+
+  public async respondChoices(choices: readonly AutocompleteChoice[]): Promise<void> {
+    if (this.snapshot.kind !== "autocomplete" || !this.sendChoices) {
+      throw new Error("Autocomplete unavailable");
+    }
+    await this.sendChoices(choices.map((choice) => ({ ...choice })));
   }
 
   public getUserId(): string {
@@ -56,34 +72,37 @@ export class ActionContext {
   }
 
   public async showModal(modal: JsonBuilder): Promise<void> {
-    if (!this.sendModal || this.snapshot.kind === "message" || this.snapshot.kind === "modal") {
+    if (!this.sendModal || this.snapshot.kind === "message" || this.snapshot.kind === "modal" || this.snapshot.kind === "autocomplete") {
       throw new Error("Modal response unavailable");
     }
     await this.sendModal(parseModal(serializeBuilder(modal)));
   }
 
   public async defer(): Promise<void> {
-    if (!this.response || this.snapshot.kind === "message") {
+    if (!this.response || this.snapshot.kind === "message" || this.snapshot.kind === "autocomplete") {
       throw new Error("Interaction response unavailable");
     }
     await this.response.defer();
   }
 
   public async editReply(content: MessageInput): Promise<void> {
-    if (!this.response || this.snapshot.kind === "message") {
+    if (!this.response || this.snapshot.kind === "message" || this.snapshot.kind === "autocomplete") {
       throw new Error("Interaction response unavailable");
     }
     await this.response.edit(normalizeMessage(content));
   }
 
   public async followUp(content: MessageInput): Promise<void> {
-    if (!this.response || this.snapshot.kind === "message") {
+    if (!this.response || this.snapshot.kind === "message" || this.snapshot.kind === "autocomplete") {
       throw new Error("Interaction response unavailable");
     }
     await this.response.followUp(normalizeMessage(content));
   }
 
   public async reply(content: MessageInput): Promise<void> {
+    if (this.snapshot.kind === "autocomplete") {
+      throw new Error("Use respondChoices for autocomplete");
+    }
     await this.sendReply(normalizeMessage(content));
   }
 }

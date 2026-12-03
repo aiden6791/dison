@@ -6,19 +6,24 @@ export type ActionKind = "command" | "button" | "select" | "modal";
 export type CommandOption = {
   name: string;
   description: string;
-  type: "string" | "integer" | "boolean";
+  type: "string" | "integer" | "boolean" | "number" | "user" | "channel" | "role";
   required: boolean;
+  autocomplete?: boolean;
 };
+export type Subcommand = { name: string; description: string; options?: CommandOption[] };
+export type AutocompleteChoiceType = "string" | "integer" | "number";
+export type AutocompleteChoice = { name: string; value: string | number };
 export type OptionValue = string | number | boolean;
 export type ActionDefinition = {
   kind: ActionKind;
   name: string;
   description: string;
   options?: CommandOption[];
+  subcommands?: Subcommand[];
   opensModal?: boolean;
 };
 export type ActionSnapshot = {
-  kind: "message" | "slash" | "button" | "select" | "modal";
+  kind: "message" | "slash" | "button" | "select" | "modal" | "autocomplete";
   name: string;
   userId: string;
   channelId: string;
@@ -27,6 +32,8 @@ export type ActionSnapshot = {
   values: string[];
   fields: Record<string, string>;
   options?: Record<string, OptionValue>;
+  subcommand?: string;
+  focused?: { name: string; value: string | number };
 };
 export type WorkerRegistration = {
   listeners: boolean;
@@ -47,11 +54,89 @@ function strings(value: unknown, limit: number, length: number): value is string
   );
 }
 
+function parseOptions(input: unknown): CommandOption[] {
+  if (!Array.isArray(input) || input.length > 25) {
+    throw new Error("Invalid command options");
+  }
+  const names = new Set<string>();
+  let optionalSeen = false;
+  return input.map((item: unknown) => {
+    if (
+      !object(item) ||
+      !Object.keys(item).every((key) =>
+        ["name", "description", "type", "required", "autocomplete"].includes(key),
+      ) ||
+      typeof item.name !== "string" ||
+      !/^[a-z0-9_-]{1,32}$/.test(item.name) ||
+      typeof item.description !== "string" ||
+      !item.description.trim() ||
+      item.description.length > 100 ||
+      (item.type !== "string" &&
+        item.type !== "integer" &&
+        item.type !== "boolean" &&
+        item.type !== "number" &&
+        item.type !== "user" &&
+        item.type !== "channel" &&
+        item.type !== "role") ||
+      typeof item.required !== "boolean" ||
+      names.has(item.name) ||
+      (optionalSeen && item.required) ||
+      (item.autocomplete !== undefined &&
+        (typeof item.autocomplete !== "boolean" ||
+          !["string", "integer", "number"].includes(item.type)))
+    ) {
+      throw new Error("Invalid command option");
+    }
+    names.add(item.name);
+    if (!item.required) {
+      optionalSeen = true;
+    }
+    return {
+      name: item.name,
+      description: item.description,
+      type: item.type,
+      required: item.required,
+      ...(item.autocomplete === undefined ? {} : { autocomplete: item.autocomplete }),
+    };
+  });
+}
+
+function numeric(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= Number.MAX_SAFE_INTEGER;
+}
+
+export function parseAutocompleteChoices(
+  input: unknown,
+  type: AutocompleteChoiceType,
+): AutocompleteChoice[] {
+  if (!Array.isArray(input) || input.length > 25) {
+    throw new Error("Invalid autocomplete choices");
+  }
+  const names = new Set<string>();
+  return input.map((item: unknown) => {
+    if (
+      !object(item) ||
+      Object.keys(item).length !== 2 ||
+      typeof item.name !== "string" ||
+      !item.name.trim() ||
+      item.name.length > 100 ||
+      names.has(item.name) ||
+      (type === "string"
+        ? typeof item.value !== "string" || item.value.length > 100
+        : !numeric(item.value) || (type === "integer" && !Number.isSafeInteger(item.value)))
+    ) {
+      throw new Error("Invalid autocomplete choice");
+    }
+    names.add(item.name);
+    return { name: item.name, value: item.value as string | number };
+  });
+}
+
 export function parseActionDefinition(value: unknown): ActionDefinition {
   if (
     !object(value) ||
     !Object.keys(value).every((key) =>
-      ["kind", "name", "description", "options", "opensModal"].includes(key),
+      ["kind", "name", "description", "options", "opensModal", "subcommands"].includes(key),
     ) ||
     typeof value.name !== "string" ||
     typeof value.description !== "string"
@@ -76,36 +161,39 @@ export function parseActionDefinition(value: unknown): ActionDefinition {
   }
   const definition: ActionDefinition = { kind, name: value.name, description: value.description };
   if (value.options !== undefined) {
-    if (kind !== "command" || !Array.isArray(value.options) || value.options.length > 25) {
+    if (kind !== "command" || value.subcommands !== undefined) {
       throw new Error("Invalid command options");
     }
+    definition.options = parseOptions(value.options);
+  }
+  if (value.subcommands !== undefined) {
+    if (
+      kind !== "command" ||
+      !Array.isArray(value.subcommands) ||
+      value.subcommands.length < 1 ||
+      value.subcommands.length > 25
+    ) {
+      throw new Error("Invalid subcommands");
+    }
     const names = new Set<string>();
-    let optionalSeen = false;
-    definition.options = value.options.map((item: unknown) => {
+    definition.subcommands = value.subcommands.map((item: unknown) => {
       if (
         !object(item) ||
-        Object.keys(item).length !== 4 ||
+        !Object.keys(item).every((key) => ["name", "description", "options"].includes(key)) ||
         typeof item.name !== "string" ||
         !/^[a-z0-9_-]{1,32}$/.test(item.name) ||
+        names.has(item.name) ||
         typeof item.description !== "string" ||
         !item.description.trim() ||
-        item.description.length > 100 ||
-        (item.type !== "string" && item.type !== "integer" && item.type !== "boolean") ||
-        typeof item.required !== "boolean" ||
-        names.has(item.name) ||
-        (optionalSeen && item.required)
+        item.description.length > 100
       ) {
-        throw new Error("Invalid command option");
+        throw new Error("Invalid subcommand");
       }
       names.add(item.name);
-      if (!item.required) {
-        optionalSeen = true;
-      }
       return {
         name: item.name,
         description: item.description,
-        type: item.type,
-        required: item.required,
+        ...(item.options === undefined ? {} : { options: parseOptions(item.options) }),
       };
     });
   }
@@ -177,6 +265,8 @@ export function parseActionSnapshot(value: unknown): ActionSnapshot {
         "values",
         "fields",
         "options",
+        "subcommand",
+        "focused",
       ].includes(key),
     ) ||
     typeof value.name !== "string" ||
@@ -199,29 +289,54 @@ export function parseActionSnapshot(value: unknown): ActionSnapshot {
     kind !== "slash" &&
     kind !== "button" &&
     kind !== "select" &&
-    kind !== "modal"
+    kind !== "modal" &&
+    kind !== "autocomplete"
   ) {
     throw new Error("Invalid action kind");
   }
   parseActionDefinition({
-    kind: kind === "message" || kind === "slash" ? "command" : kind,
+    kind: kind === "message" || kind === "slash" || kind === "autocomplete" ? "command" : kind,
     name: value.name,
-    description: kind === "message" || kind === "slash" ? "Command" : "",
+    description: kind === "message" || kind === "slash" || kind === "autocomplete" ? "Command" : "",
   });
   if (
     value.options !== undefined &&
-    (kind !== "slash" ||
+    ((kind !== "slash" && kind !== "autocomplete") ||
       !object(value.options) ||
       Object.keys(value.options).length > 25 ||
       !Object.entries(value.options).every(
         ([key, item]) =>
           /^[a-z0-9_-]{1,32}$/.test(key) &&
           (typeof item === "boolean" ||
-            (typeof item === "number" && Number.isSafeInteger(item)) ||
+            numeric(item) ||
             (typeof item === "string" && item.length <= 6000)),
       ))
   ) {
     throw new Error("Invalid slash options");
+  }
+  if (
+    value.subcommand !== undefined &&
+    ((kind !== "slash" && kind !== "message" && kind !== "autocomplete") ||
+      typeof value.subcommand !== "string" ||
+      !/^[a-z0-9_-]{1,32}$/.test(value.subcommand))
+  ) {
+    throw new Error("Invalid subcommand snapshot");
+  }
+  let focused: ActionSnapshot["focused"];
+  if (kind === "autocomplete") {
+    const item = value.focused;
+    if (
+      !object(item) ||
+      Object.keys(item).length !== 2 ||
+      typeof item.name !== "string" ||
+      !/^[a-z0-9_-]{1,32}$/.test(item.name) ||
+      !(numeric(item.value) || (typeof item.value === "string" && item.value.length <= 6000))
+    ) {
+      throw new Error("Invalid focused option");
+    }
+    focused = { name: item.name, value: item.value };
+  } else if (value.focused !== undefined) {
+    throw new Error("Unexpected focused option");
   }
   return {
     kind,
@@ -232,6 +347,8 @@ export function parseActionSnapshot(value: unknown): ActionSnapshot {
     args: value.args,
     values: value.values,
     fields: Object.fromEntries(Object.entries(value.fields)) as Record<string, string>,
+    ...(value.subcommand === undefined ? {} : { subcommand: value.subcommand }),
+    ...(focused === undefined ? {} : { focused }),
     ...(value.options === undefined
       ? {}
       : {

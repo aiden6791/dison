@@ -54,10 +54,17 @@ export class ActionManager {
   public async dispatch(context: ActionContext): Promise<void> {
     const kind = context.getKind();
     const key =
-      (kind === "message" || kind === "slash" ? "command" : kind) + ":" + context.getName();
+      (kind === "message" || kind === "slash" || kind === "autocomplete" ? "command" : kind) + ":" + context.getName();
     const handler = this.handlers.get(key);
     if (!handler) {
       throw new Error("Unknown action");
+    }
+    if (kind === "autocomplete") {
+      if (!(handler instanceof Command)) {
+        throw new Error("Unknown autocomplete command");
+      }
+      await handler.autocomplete(context);
+      return;
     }
     await handler.execute(context);
   }

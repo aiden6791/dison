@@ -4,6 +4,7 @@
  * @api 1
  * @author NEWLINES
  * @permission discord.interaction.reply
+ * @permission discord.message.reply
  */
 import {
   ActionRowBuilder,
@@ -23,6 +24,10 @@ class PanelCommand extends Command {
   }
 
   public async execute(context: ActionContext): Promise<void> {
+    if (context.getKind() === "message") {
+      await context.reply("Use /panel to open the control panel.");
+      return;
+    }
     await context.defer();
     await context.editReply({
       content: "Choose an action.",

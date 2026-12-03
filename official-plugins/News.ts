@@ -74,7 +74,7 @@ export class NewsSource {
   }
 }
 
-class PollNews extends Task {
+export class PollNews extends Task {
   public constructor(
     private readonly plugin: PluginBase,
     private readonly source = new NewsSource(),
@@ -110,7 +110,7 @@ class PollNews extends Task {
 export default class Main extends PluginBase {
   protected async onEnable(): Promise<void> {
     await this.getConfig().setDefaults({ enabled: false, guildId: "", channelId: "" });
-    await this.getStorage().migrate(1, []);
+    await this.getStorage().migrate(1, [{ op: "set", key: "schemaVersion", value: 1 }]);
     this.getScheduler().schedule(new PollNews(this), 1000, 900000);
   }
 }

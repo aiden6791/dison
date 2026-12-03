@@ -5,6 +5,7 @@ import {
   ErrorCode,
   RpcError,
   parseActionSnapshot,
+  parseAutocompleteChoices,
   parseReply,
   parseModal,
   parseGatewayEvent,
@@ -17,6 +18,8 @@ import type {
   ActionDefinition,
   ActionKind,
   ActionSnapshot,
+  AutocompleteChoice,
+  AutocompleteChoiceType,
   Json,
   Request,
   ReplyPayload,
@@ -55,9 +58,10 @@ interface InteractionDelivery {
 interface ReplyScope {
   readonly id: string;
   readonly send: (content: ReplyPayload) => Promise<void>;
-  readonly method: "message.reply" | "interaction.reply" | "event";
+  readonly method: "message.reply" | "interaction.reply" | "event" | "autocomplete";
   readonly showModal?: (modal: ModalPayload) => Promise<void>;
   readonly response?: InteractionDelivery;
+  readonly choices?: { type: AutocompleteChoiceType; send: (choices: AutocompleteChoice[]) => Promise<void> };
   modalSent: boolean;
   count: number;
   resourceCount: number;
@@ -528,6 +532,7 @@ export class PluginManager {
     deliver: (content: ReplyPayload) => Promise<void>,
     showModal?: (modal: ModalPayload) => Promise<void>,
     response?: InteractionDelivery,
+    choices?: ReplyScope["choices"],
   ): Promise<void> {
     const record = this.plugins.get(owner.name.toLowerCase());
     if (
@@ -546,6 +551,7 @@ export class PluginManager {
       modalSent: false,
       showModal,
       response,
+      choices,
       resourceCount: 0,
       context,
       method: replyMethod,
@@ -624,7 +630,8 @@ export class PluginManager {
             userId: payload.authorId,
             channelId: payload.channelId,
             guildId: payload.guildId ?? null,
-            args,
+            args: command.value.subcommands?.some((entry) => entry.name === args[0]) ? args.slice(1) : args,
+            ...(command.value.subcommands?.some((entry) => entry.name === args[0]) ? { subcommand: args[0] } : {}),
             values: [],
             fields: {},
           });
@@ -666,14 +673,19 @@ export class PluginManager {
     response?: InteractionDelivery,
   ): Promise<ReplyPayload[]> {
     const action = parseActionSnapshot(input);
-    if (action.kind === "message") {
+    if (action.kind === "message" || action.kind === "autocomplete") {
       throw new Error("Expected interaction");
     }
     const entry = this.services.commands.find(
       action.kind === "slash" ? "command" : action.kind,
       action.name,
     );
-    if (!entry) {
+    if (
+      !entry ||
+      (entry.value.subcommands
+        ? !entry.value.subcommands.some((sub) => sub.name === action.subcommand)
+        : action.subcommand !== undefined)
+    ) {
       throw new Error("Unknown interaction");
     }
     return this.dispatch(
@@ -689,6 +701,42 @@ export class PluginManager {
           response,
         ),
       deliver,
+    );
+  }
+
+  public async dispatchAutocomplete(
+    input: ActionSnapshot,
+    deliver: (choices: AutocompleteChoice[]) => Promise<void>,
+  ): Promise<void> {
+    const action = parseActionSnapshot(input);
+    if (action.kind !== "autocomplete" || !action.focused) {
+      throw new Error("Expected autocomplete");
+    }
+    const entry = this.services.commands.find("command", action.name);
+    const options = entry?.value.subcommands
+      ? entry.value.subcommands.find((sub) => sub.name === action.subcommand)?.options
+      : action.subcommand === undefined ? entry?.value.options : undefined;
+    const option = options?.find((item) => item.name === action.focused?.name && item.autocomplete);
+    if (
+      !entry ||
+      !option ||
+      (option.type !== "string" && option.type !== "integer" && option.type !== "number")
+    ) {
+      throw new Error("Unknown autocomplete option");
+    }
+    const type = option.type;
+    await this.dispatch((send) =>
+      this.invokeScoped(
+        entry.owner,
+        "plugin.action",
+        action,
+        "autocomplete",
+        { guildId: action.guildId, userId: action.userId },
+        send,
+        undefined,
+        undefined,
+        { type, send: deliver },
+      ),
     );
   }
 
@@ -822,6 +870,7 @@ export class PluginManager {
       request.method === "channel.send" ||
       request.method === "message.fetch" ||
       isMutationMethod(request.method);
+    const choiceRequest = request.method === "interaction.choices";
     const modalRequest = request.method === "interaction.modal";
     const responseRequest = ["interaction.defer", "interaction.edit", "interaction.followUp"].includes(
       request.method,
@@ -829,6 +878,7 @@ export class PluginManager {
     const serviceRequest = request.method === "service.call";
     if (
       !resource &&
+      !choiceRequest &&
       !modalRequest &&
       !responseRequest &&
       !serviceRequest &&
@@ -845,11 +895,14 @@ export class PluginManager {
       !scope.accepting ||
       request.params.scope !== scope.id ||
       (!resource &&
+        !choiceRequest &&
         !modalRequest &&
         !responseRequest &&
         !serviceRequest &&
         request.method !== scope.method) ||
       ((modalRequest || responseRequest) && scope.method !== "interaction.reply") ||
+      (scope.method === "autocomplete" && !choiceRequest) ||
+      (choiceRequest && scope.method !== "autocomplete") ||
       !this.dependenciesReady(record)
     ) {
       throw new RpcError(ErrorCode.Unavailable, "Invocation scope expired");
@@ -861,7 +914,9 @@ export class PluginManager {
       scope.resourceCount += 1;
       return this.queueScoped(record, scope, () => this.callService(record, request));
     }
-    const permission = isMutationMethod(request.method)
+    const permission = choiceRequest
+      ? "discord.interaction.reply"
+      : isMutationMethod(request.method)
       ? mutationCapabilities[request.method]
       : request.method === "resource.get"
         ? "discord.resource.read"
@@ -874,6 +929,21 @@ export class PluginManager {
       this.capabilities.require(record.owner.generation, permission);
     } catch {
       throw new RpcError(ErrorCode.PermissionDenied, "Capability not granted");
+    }
+    if (choiceRequest) {
+      const choices = scope.choices;
+      if (!choices || scope.count !== 0 || Object.keys(request.params).length !== 2) {
+        throw new RpcError(ErrorCode.InvalidParams, "Invalid autocomplete response");
+      }
+      let payload: AutocompleteChoice[];
+      try {
+        payload = parseAutocompleteChoices(request.params.choices, choices.type);
+      } catch {
+        throw new RpcError(ErrorCode.InvalidParams, "Invalid autocomplete choices");
+      }
+      scope.count += 1;
+      await this.queueScoped(record, scope, () => choices.send(payload));
+      return null;
     }
     if (responseRequest) {
       const response = scope.response;

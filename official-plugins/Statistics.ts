@@ -62,7 +62,7 @@ class StatsCommand extends Command {
 
 export default class Main extends PluginBase {
   protected async onEnable(): Promise<void> {
-    await this.getStorage().migrate(1, []);
+    await this.getStorage().migrate(1, [{ op: "set", key: "schemaVersion", value: 1 }]);
     this.getEventManager().registerListener(new Counter(this));
     this.getCommandManager().register(new StatsCommand(this));
     this.getScheduler().schedule(new Heartbeat(this), 100, 60000);

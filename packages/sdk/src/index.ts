@@ -21,7 +21,7 @@ export { ErrorCode, RpcError } from "@dison/protocol";
 export { GuildMember } from "./guild/GuildMember.js";
 export { Role } from "./role/Role.js";
 export { Permission, PermissionSet } from "./permission/Permission.js";
-export type { CommandOption, OptionValue } from "@dison/protocol";
+export type { CommandOption, OptionValue, Subcommand, AutocompleteChoice } from "@dison/protocol";
 export { Task, TaskHandler, TaskScheduler } from "./scheduler/TaskScheduler.js";
 export { Config, PluginData } from "./storage/PluginData.js";
 export type { ConfigSchema } from "./storage/PluginData.js";

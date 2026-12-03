@@ -4,7 +4,7 @@ export { RpcError } from "./RpcError.js";
 export { parseEnvelope, validateHandshake, authorizeMethod } from "./validation.js";
 export { RequestTracker } from "./RequestTracker.js";
 export type { Send } from "./RequestTracker.js";
-export { parseActionDefinition, parseActionSnapshot, parseWorkerRegistration } from "./actions.js";
+export { parseActionDefinition, parseActionSnapshot, parseWorkerRegistration, parseAutocompleteChoices } from "./actions.js";
 export type {
   ActionKind,
   ActionDefinition,
@@ -23,7 +23,7 @@ export type {
   ChannelSnapshot,
 } from "./resources.js";
 export type { MemberSnapshot, RoleSnapshot } from "./resources.js";
-export type { CommandOption, OptionValue } from "./actions.js";
+export type { CommandOption, OptionValue, Subcommand, AutocompleteChoice, AutocompleteChoiceType } from "./actions.js";
 export { parseComponent, parseActionRows, parseTextInput, parseModal } from "./components.js";
 export type {
   ButtonPayload,
