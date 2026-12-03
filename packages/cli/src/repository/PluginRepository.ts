@@ -7,16 +7,24 @@ import { z } from "zod";
 import { readArchive } from "../plugin/archive.js";
 import { MAX_ARCHIVE_BYTES } from "../plugin/zip.js";
 
-const catalogSchema = z.object({
-  format: z.literal(1),
-  plugins: z.array(z.object({
-    name: z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,63}$/),
-    version: z.string().regex(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/),
-    description: z.string().max(2048),
-    url: z.string().max(2048),
-    sha256: z.string().regex(/^[a-f0-9]{64}$/),
-  }).strict()).max(256),
-}).strict();
+const catalogSchema = z
+  .object({
+    format: z.literal(1),
+    plugins: z
+      .array(
+        z
+          .object({
+            name: z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,63}$/),
+            version: z.string().regex(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/),
+            description: z.string().max(2048),
+            url: z.string().max(2048),
+            sha256: z.string().regex(/^[a-f0-9]{64}$/),
+          })
+          .strict(),
+      )
+      .max(256),
+  })
+  .strict();
 
 type CatalogEntry = z.infer<typeof catalogSchema>["plugins"][number];
 
@@ -31,7 +39,10 @@ function httpsUrl(input: string): URL {
 export class PluginRepository {
   private readonly entries: readonly CatalogEntry[];
 
-  public constructor(catalog: unknown, private readonly fetcher: typeof fetch = fetch) {
+  public constructor(
+    catalog: unknown,
+    private readonly fetcher: typeof fetch = fetch,
+  ) {
     const { plugins } = catalogSchema.parse(catalog);
     const keys = new Set<string>();
     for (const item of plugins) {

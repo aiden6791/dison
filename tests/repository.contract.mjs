@@ -12,16 +12,25 @@ test("repository downloads a pinned archive and rejects tampering or overwrite",
   const root = await mkdtemp(join(tmpdir(), "dison-repository-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const script = join(root, "Sample.ts");
-  await writeFile(script, [
-    "/**", " * @name Sample", " * @version 1.0.0", " * @api 1", " */",
-    'import { PluginBase } from "@dison/sdk";',
-    "export default class Main extends PluginBase {}",
-  ].join("\n"));
+  await writeFile(
+    script,
+    [
+      "/**",
+      " * @name Sample",
+      " * @version 1.0.0",
+      " * @api 1",
+      " */",
+      'import { PluginBase } from "@dison/sdk";',
+      "export default class Main extends PluginBase {}",
+    ].join("\n"),
+  );
   const archive = join(root, "Sample.dison");
   await DevTools.make(script, archive);
   const bytes = await readFile(archive);
   const entry = {
-    name: "Sample", version: "1.0.0", description: "Sample plugin",
+    name: "Sample",
+    version: "1.0.0",
+    description: "Sample plugin",
     url: "https://example.com/Sample.dison",
     sha256: createHash("sha256").update(bytes).digest("hex"),
   };
@@ -40,5 +49,7 @@ test("repository downloads a pinned archive and rejects tampering or overwrite",
   await assert.rejects(repository.download("Sample", "2.0.0", output), /Unknown exact/);
   const tampered = new PluginRepository(catalog, async () => new Response("tampered"));
   await assert.rejects(tampered.download("Sample", "1.0.0", join(root, "Bad.dison")), /SHA-256/);
-  assert.throws(() => new PluginRepository({ format: 1, plugins: [{ ...entry, url: "http://example.com" }] }));
+  assert.throws(
+    () => new PluginRepository({ format: 1, plugins: [{ ...entry, url: "http://example.com" }] }),
+  );
 });

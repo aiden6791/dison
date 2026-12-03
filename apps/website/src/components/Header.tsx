@@ -9,7 +9,8 @@ export function Header() {
   const compact = useMediaQuery("(max-width: 850px)");
   const links = navigation.map(({ label, href }) => (
     <a key={label} href={href}>
-      {t(label)}{label === "nav.github" ? " ↗" : ""}
+      {t(label)}
+      {label === "nav.github" ? " ↗" : ""}
     </a>
   ));
 
@@ -19,10 +20,14 @@ export function Header() {
         <Brand />
         {compact ? (
           <SideDrawer id="primary-nav" label={t("common.menu")} triggerClass="menu-toggle">
-            <nav className="drawer-primary-nav" aria-label={t("nav.primary")}>{links}</nav>
+            <nav className="drawer-primary-nav" aria-label={t("nav.primary")}>
+              {links}
+            </nav>
           </SideDrawer>
         ) : (
-          <nav id="primary-nav" className="nav" aria-label={t("nav.primary")}>{links}</nav>
+          <nav id="primary-nav" className="nav" aria-label={t("nav.primary")}>
+            {links}
+          </nav>
         )}
         <LanguageSelector />
       </div>

@@ -206,7 +206,9 @@ export function createProgram(): Command {
       console.log((await recentLogs(root(), Number(count))).join("\n"));
     });
 
-  const repository = program.command("repository").description("Search and download pinned plugin versions");
+  const repository = program
+    .command("repository")
+    .description("Search and download pinned plugin versions");
   repository
     .command("search")
     .argument("<catalog>")

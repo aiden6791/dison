@@ -12,21 +12,31 @@ import { Logger } from "../logger/Logger.js";
 import { PluginLoader } from "../plugin/PluginLoader.js";
 import { PluginManager } from "../plugin/PluginManager.js";
 
-const scenarioSchema = z.object({
-  grants: z.record(z.string(), z.array(z.string()).max(12)).default({}),
-  steps: z.array(z.object({
-    kind: z.enum(["message", "interaction", "event", "autocomplete"]),
-    input: z.unknown(),
-    expected: z.array(z.unknown()).max(16).default([]),
-  }).strict()).max(100),
-}).strict();
-const messageSchema = z.object({
-  id: z.string(),
-  channelId: z.string(),
-  authorId: z.string(),
-  content: z.string().max(2000),
-  guildId: z.string().nullable().optional(),
-}).strict();
+const scenarioSchema = z
+  .object({
+    grants: z.record(z.string(), z.array(z.string()).max(12)).default({}),
+    steps: z
+      .array(
+        z
+          .object({
+            kind: z.enum(["message", "interaction", "event", "autocomplete"]),
+            input: z.unknown(),
+            expected: z.array(z.unknown()).max(16).default([]),
+          })
+          .strict(),
+      )
+      .max(100),
+  })
+  .strict();
+const messageSchema = z
+  .object({
+    id: z.string(),
+    channelId: z.string(),
+    authorId: z.string(),
+    content: z.string().max(2000),
+    guildId: z.string().nullable().optional(),
+  })
+  .strict();
 
 export async function runPluginScenario(plugin: string, input: unknown) {
   const scenario = scenarioSchema.parse(input);
@@ -41,7 +51,9 @@ export async function runPluginScenario(plugin: string, input: unknown) {
     manager.setDataRoot(join(root, "plugin-data"));
     await copyFile(plugin, join(root, "plugins", basename(plugin)));
     const loader = new PluginLoader(join(root, "plugins"));
-    const manifests = await loader.discover(async (_, error) => { throw error; });
+    const manifests = await loader.discover(async (_, error) => {
+      throw error;
+    });
     assert.equal(manifests.length, 1, "Exactly one plugin required");
     await manager.load(manifests);
     await manager.enable();

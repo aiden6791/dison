@@ -54,9 +54,7 @@ test(
     await run(root, "devtools", "genplugin", "Example", "Dev Author");
     await assert.rejects(run(root, "init", "Example"));
     await run(root, "devtools", "makeplugin", "Example", "-o", "Example.dison");
-    const inspected = JSON.parse(
-      (await run(root, "devtools", "inspect", "Example.dison")).stdout,
-    );
+    const inspected = JSON.parse((await run(root, "devtools", "inspect", "Example.dison")).stdout);
     assert.equal(inspected.manifest.author, "Dev Author");
     assert.match(inspected.sha256, /^[a-f0-9]{64}$/);
     await run(root, "devtools", "extractplugin", "Example.dison", "Extracted");
@@ -82,9 +80,7 @@ test(
     assert.equal(JSON.parse((await run(root, "plugin", "list")).stdout).Example, "enabled");
     const info = JSON.parse((await run(root, "plugin", "info", "Example")).stdout);
     assert.equal(info.version, "1.0.0");
-    const permissions = JSON.parse(
-      (await run(root, "devtools", "listperms", "Example")).stdout,
-    );
+    const permissions = JSON.parse((await run(root, "devtools", "listperms", "Example")).stdout);
     assert.deepEqual(permissions.declared, ["discord.message.reply"]);
     assert.deepEqual(permissions.granted, []);
     const check = JSON.parse(

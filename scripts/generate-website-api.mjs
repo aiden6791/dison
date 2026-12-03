@@ -160,18 +160,32 @@ function callSignature(name, node, source, isConstructor = false) {
 function callableDetails(node, source, constructorOwner) {
   const callable = Array.isArray(node.parameters);
   const docs = ts.getJSDocTags(node);
-  const docComment = tag => typeof tag.comment === "string" ? tag.comment.trim() : "";
-  const throws = docs.filter(tag => ["throws", "exception"].includes(tag.tagName.text))
-    .map(tag => tag.getText(source).replace(/^@(throws|exception)\s*/, "").trim())
+  const docComment = (tag) => (typeof tag.comment === "string" ? tag.comment.trim() : "");
+  const throws = docs
+    .filter((tag) => ["throws", "exception"].includes(tag.tagName.text))
+    .map((tag) =>
+      tag
+        .getText(source)
+        .replace(/^@(throws|exception)\s*/, "")
+        .trim(),
+    )
     .filter(Boolean);
-  const descriptions = (node.jsDoc ?? []).flatMap(doc => typeof doc.comment === "string" ? [doc.comment.trim()] : []).filter(Boolean);
+  const descriptions = (node.jsDoc ?? [])
+    .flatMap((doc) => (typeof doc.comment === "string" ? [doc.comment.trim()] : []))
+    .filter(Boolean);
   const explicitThrows = [];
   function visit(child) {
     if (ts.isFunctionLike(child)) return;
     if (ts.isThrowStatement(child) && child.expression) {
       const expression = child.expression;
-      if (ts.isNewExpression(expression) && expression.arguments?.length && ts.isStringLiteral(expression.arguments[0])) {
-        explicitThrows.push(expression.expression.getText(source) + ": " + expression.arguments[0].text);
+      if (
+        ts.isNewExpression(expression) &&
+        expression.arguments?.length &&
+        ts.isStringLiteral(expression.arguments[0])
+      ) {
+        explicitThrows.push(
+          expression.expression.getText(source) + ": " + expression.arguments[0].text,
+        );
       }
     }
     ts.forEachChild(child, visit);
@@ -181,15 +195,22 @@ function callableDetails(node, source, constructorOwner) {
     description: descriptions.join("\n"),
     explicitThrows: [...new Set(explicitThrows)],
     kind: callable ? (constructorOwner ? "constructor" : "callable") : "declaration",
-    parameters: callable ? node.parameters.map(parameter => ({
-      name: parameter.name.getText(source),
-      type: parameter.type?.getText(source) ?? null,
-      optional: Boolean(parameter.questionToken || parameter.initializer),
-      rest: Boolean(parameter.dotDotDotToken),
-      defaultValue: parameter.initializer?.getText(source) ?? null,
-      description: docs.filter(ts.isJSDocParameterTag).filter(tag => tag.name.getText(source) === parameter.name.getText(source)).map(docComment).filter(Boolean).join("\n"),
-    })) : [],
-    returnType: constructorOwner ?? (callable ? node.type?.getText(source) ?? null : null),
+    parameters: callable
+      ? node.parameters.map((parameter) => ({
+          name: parameter.name.getText(source),
+          type: parameter.type?.getText(source) ?? null,
+          optional: Boolean(parameter.questionToken || parameter.initializer),
+          rest: Boolean(parameter.dotDotDotToken),
+          defaultValue: parameter.initializer?.getText(source) ?? null,
+          description: docs
+            .filter(ts.isJSDocParameterTag)
+            .filter((tag) => tag.name.getText(source) === parameter.name.getText(source))
+            .map(docComment)
+            .filter(Boolean)
+            .join("\n"),
+        }))
+      : [],
+    returnType: constructorOwner ?? (callable ? (node.type?.getText(source) ?? null) : null),
     returnDescription: docs.filter(ts.isJSDocReturnTag).map(docComment).filter(Boolean).join("\n"),
     throws,
   };
@@ -242,7 +263,12 @@ function resolveSymbol(symbol) {
     const constructor = publicMember(record, "constructor");
     sources.add(relative(root, constructor.source.fileName).replaceAll("\\", "/"));
     signature = callSignature(owner, constructor.node, constructor.source, true);
-    return { symbol, signature, sources: [...sources], ...callableDetails(constructor.node, constructor.source, owner) };
+    return {
+      symbol,
+      signature,
+      sources: [...sources],
+      ...callableDetails(constructor.node, constructor.source, owner),
+    };
   } else {
     signature = node.getText(source).replace(/^export\s+/, "");
   }
@@ -251,14 +277,16 @@ function resolveSymbol(symbol) {
 
 const generated = await Promise.all(
   index.map(async (entry) => {
-    const example = (await readFile(join(web, "content", "snippets", entry.id + ".txt"), "utf8")).trimEnd();
+    const example = (
+      await readFile(join(web, "content", "snippets", entry.id + ".txt"), "utf8")
+    ).trimEnd();
     const methods = entry.methods.map((method) => {
       const resolved = method.symbols.map(resolveSymbol);
       return {
         id: method.id,
         signature: resolved.map((item) => item.signature).join("\n"),
         sources: [...new Set(resolved.flatMap((item) => item.sources))],
-        symbols: resolved.map(item => {
+        symbols: resolved.map((item) => {
           const parts = item.symbol.split(".");
           const member = parts.length > 2 ? parts.slice(1).join(".") : parts.at(-1);
           const needle = member === "constructor" ? "new " + parts[0] + "(" : member + "(";
@@ -283,7 +311,10 @@ for (const entry of generated) {
     for (const symbol of method.symbols) {
       assert.ok(symbol.signature.trim() && symbol.sources.length, symbol.symbol);
       assert.ok(["callable", "constructor", "declaration"].includes(symbol.kind), symbol.symbol);
-      assert.ok(symbol.parameters.every(parameter => parameter.name.length > 0), symbol.symbol);
+      assert.ok(
+        symbol.parameters.every((parameter) => parameter.name.length > 0),
+        symbol.symbol,
+      );
     }
   }
 }

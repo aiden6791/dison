@@ -30,7 +30,11 @@ export class PluginWatcher {
       if (!info.isFile() || files > 512 || bytes > 16 * 1024 * 1024) {
         throw new Error("Invalid or oversized watch input");
       }
-      hash.update(JSON.stringify(name)).update("\0").update(await readFile(path)).update("\0");
+      hash
+        .update(JSON.stringify(name))
+        .update("\0")
+        .update(await readFile(path))
+        .update("\0");
     };
     await visit(join(this.project, "plugin.yml"), "plugin.yml");
     await visit(join(this.project, "src"), "src");

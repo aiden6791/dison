@@ -9,7 +9,10 @@ import { bootstrap, runPluginScenario } from "../packages/core/dist/index.js";
 import { Logger } from "../packages/core/dist/logger/Logger.js";
 import { PluginLoader } from "../packages/core/dist/plugin/PluginLoader.js";
 import { PluginManager } from "../packages/core/dist/plugin/PluginManager.js";
-import { readPluginResource, savePluginResource } from "../packages/core/dist/plugin/PluginResource.js";
+import {
+  readPluginResource,
+  savePluginResource,
+} from "../packages/core/dist/plugin/PluginResource.js";
 import { PluginWatcher } from "../packages/cli/dist/devtools/PluginWatcher.js";
 import { parseGatewayEvent } from "../packages/protocol/dist/index.js";
 import { createGatewayEvent } from "../packages/sdk/dist/index.js";
@@ -41,8 +44,13 @@ test("official reference plugins route through real workers and bounded backgrou
     execute: async (operation) => {
       if (operation.method === "resource.get" && operation.kind === "member") {
         return {
-          kind: "member", id: operation.id, guildId, username: "Moderator",
-          bot: false, displayName: "Moderator", roleIds: [],
+          kind: "member",
+          id: operation.id,
+          guildId,
+          username: "Moderator",
+          bot: false,
+          displayName: "Moderator",
+          roleIds: [],
           permissions: (1n << 40n).toString(),
         };
       }
@@ -69,24 +77,40 @@ test("official reference plugins route through real workers and bounded backgrou
     JSON.stringify({ guildId, channelId, message: "Hello {name}" }),
   );
   const loader = new PluginLoader(join(root, "plugins"));
-  await manager.load(await loader.discover(async (_, error) => { throw error; }));
+  await manager.load(
+    await loader.discover(async (_, error) => {
+      throw error;
+    }),
+  );
   await manager.enable();
   assert.deepEqual([...manager.getStates().values()], Array(5).fill("enabled"));
   await manager.dispatchEvent({ type: "guildMemberAdd", guildId, userId, username: "Test" });
   assert.deepEqual(sent[0], { guild: guildId, channel: channelId, content: "Hello Test" });
-  await manager.dispatchEvent({ type: "guildMemberAdd", guildId, userId, username: "Rate limited" });
+  await manager.dispatchEvent({
+    type: "guildMemberAdd",
+    guildId,
+    userId,
+    username: "Rate limited",
+  });
   assert.equal(sent.length, 1);
-  await manager.dispatchEvent({ type: "guildMemberAdd", guildId: id, userId, username: "Wrong guild" });
+  await manager.dispatchEvent({
+    type: "guildMemberAdd",
+    guildId: id,
+    userId,
+    username: "Wrong guild",
+  });
   assert.equal(sent.length, 1);
 
   await manager.dispatchMessage({ id, guildId, channelId, authorId: userId, content: "hello" });
-  assert.deepEqual(
-    await manager.dispatchInteraction({ ...action, kind: "slash", name: "stats" }),
-    ["Observed messages: 1"],
-  );
+  assert.deepEqual(await manager.dispatchInteraction({ ...action, kind: "slash", name: "stats" }), [
+    "Observed messages: 1",
+  ]);
   assert.deepEqual(
     await manager.dispatchInteraction({
-      ...action, kind: "slash", name: "timeout", options: { member: id, seconds: 5 },
+      ...action,
+      kind: "slash",
+      name: "timeout",
+      options: { member: id, seconds: 5 },
     }),
     ["Timeout applied."],
   );
@@ -96,14 +120,25 @@ test("official reference plugins route through real workers and bounded backgrou
   const followed = [];
   const response = {
     defer: async () => {},
-    edit: async (content) => { edited.push(content); },
-    followUp: async (content) => { followed.push(content); },
+    edit: async (content) => {
+      edited.push(content);
+    },
+    followUp: async (content) => {
+      followed.push(content);
+    },
   };
-  await manager.dispatchInteraction({ ...action, kind: "slash", name: "panel" }, undefined, undefined, response);
+  await manager.dispatchInteraction(
+    { ...action, kind: "slash", name: "panel" },
+    undefined,
+    undefined,
+    response,
+  );
   assert.equal(edited[0].content, "Choose an action.");
   await manager.dispatchInteraction(
     { ...action, kind: "select", name: "panel:theme", values: ["dark"] },
-    undefined, undefined, response,
+    undefined,
+    undefined,
+    response,
   );
   assert.equal(edited[1], "Theme saved.");
   assert.deepEqual(followed, ["The selection is stored in this plugin."]);
@@ -111,19 +146,26 @@ test("official reference plugins route through real workers and bounded backgrou
   await manager.dispatchInteraction(
     { ...action, kind: "button", name: "panel:edit" },
     undefined,
-    async (modal) => { modals.push(modal); },
+    async (modal) => {
+      modals.push(modal);
+    },
   );
   assert.equal(modals[0].custom_id, "panel:form");
   assert.deepEqual(
     await manager.dispatchInteraction({
-      ...action, kind: "modal", name: "panel:form", fields: { name: "Test" },
+      ...action,
+      kind: "modal",
+      name: "panel:form",
+      fields: { name: "Test" },
     }),
     ["Saved."],
   );
   await delay(150);
   assert.equal(manager.getStates().get("News"), "enabled");
   assert.equal(sent.length, 2);
-  const config = JSON.parse(await readFile(join(root, "plugin-data", "controlpanel", "data.json"), "utf8"));
+  const config = JSON.parse(
+    await readFile(join(root, "plugin-data", "controlpanel", "data.json"), "utf8"),
+  );
   assert.deepEqual(config, { theme: "dark", name: "Test" });
 });
 
@@ -135,10 +177,33 @@ test("resource reads reject traversal and watcher fingerprints change with sourc
   assert.equal(await readPluginResource(join(root, "resources"), "default.txt"), "hello");
   await assert.rejects(readPluginResource(join(root, "resources"), "../secret.txt"));
   await assert.rejects(readPluginResource(undefined, "default.txt"));
-  assert.equal(await savePluginResource(join(root, "resources"), root, "Example", "default.txt", "nested/default.txt"), true);
-  assert.equal(await savePluginResource(join(root, "resources"), root, "Example", "default.txt", "nested/default.txt"), false);
-  assert.equal(await readFile(join(root, "example", "resources", "nested", "default.txt"), "utf8"), "hello");
-  await assert.rejects(savePluginResource(join(root, "resources"), root, "Example", "default.txt", "../escape.txt"));
+  assert.equal(
+    await savePluginResource(
+      join(root, "resources"),
+      root,
+      "Example",
+      "default.txt",
+      "nested/default.txt",
+    ),
+    true,
+  );
+  assert.equal(
+    await savePluginResource(
+      join(root, "resources"),
+      root,
+      "Example",
+      "default.txt",
+      "nested/default.txt",
+    ),
+    false,
+  );
+  assert.equal(
+    await readFile(join(root, "example", "resources", "nested", "default.txt"), "utf8"),
+    "hello",
+  );
+  await assert.rejects(
+    savePluginResource(join(root, "resources"), root, "Example", "default.txt", "../escape.txt"),
+  );
   await mkdir(join(root, "src"));
   await writeFile(join(root, "plugin.yml"), "name: Test");
   await writeFile(join(root, "src", "Main.ts"), "first");
@@ -154,33 +219,68 @@ test("scenario runner executes disposable real workers", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "dison-scenario-test-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const plugin = join(root, "Echo.ts");
-  await writeFile(plugin, [
-    "/**", " * @name Echo", " * @version 1.0.0", " * @api 1",
-    " * @permission discord.message.reply", " */",
-    'import { Command, PluginBase } from "@dison/sdk";',
-    'class Echo extends Command { async execute(ctx) { await ctx.reply(ctx.getArgs().join(" ")); } }',
-    'export default class Main extends PluginBase { onEnable() { this.getCommandManager().register(new Echo("echo", "Echo")); } }',
-  ].join("\n"));
+  await writeFile(
+    plugin,
+    [
+      "/**",
+      " * @name Echo",
+      " * @version 1.0.0",
+      " * @api 1",
+      " * @permission discord.message.reply",
+      " */",
+      'import { Command, PluginBase } from "@dison/sdk";',
+      'class Echo extends Command { async execute(ctx) { await ctx.reply(ctx.getArgs().join(" ")); } }',
+      'export default class Main extends PluginBase { onEnable() { this.getCommandManager().register(new Echo("echo", "Echo")); } }',
+    ].join("\n"),
+  );
   const scenario = {
     grants: { Echo: ["discord.message.reply"] },
-    steps: [{ kind: "message", input: { id, channelId, authorId: userId, content: "!echo ok" }, expected: ["ok"] }],
+    steps: [
+      {
+        kind: "message",
+        input: { id, channelId, authorId: userId, content: "!echo ok" },
+        expected: ["ok"],
+      },
+    ],
   };
-  assert.deepEqual(await runPluginScenario(plugin, scenario), { plugin: "Echo", passed: 1, mockOnly: true });
+  assert.deepEqual(await runPluginScenario(plugin, scenario), {
+    plugin: "Echo",
+    passed: 1,
+    mockOnly: true,
+  });
   scenario.steps[0].expected = ["wrong"];
   await assert.rejects(runPluginScenario(plugin, scenario));
 });
 
 test("expanded guild event DTOs validate and create typed SDK events", () => {
-  const reaction = createGatewayEvent(parseGatewayEvent({
-    type: "messageReactionAdd", guildId, channelId, messageId: id, userId, emoji: "👍",
-  }));
+  const reaction = createGatewayEvent(
+    parseGatewayEvent({
+      type: "messageReactionAdd",
+      guildId,
+      channelId,
+      messageId: id,
+      userId,
+      emoji: "👍",
+    }),
+  );
   assert.equal(reaction.getEmoji(), "👍");
   assert.equal(reaction.getMessageId(), id);
-  assert.throws(() => parseGatewayEvent({
-    type: "messageReactionRemove", guildId, channelId, messageId: id, userId, emoji: "",
-  }));
-  const member = createGatewayEvent(parseGatewayEvent({ type: "guildMemberUpdate", guildId, userId, displayName: "New" }));
+  assert.throws(() =>
+    parseGatewayEvent({
+      type: "messageReactionRemove",
+      guildId,
+      channelId,
+      messageId: id,
+      userId,
+      emoji: "",
+    }),
+  );
+  const member = createGatewayEvent(
+    parseGatewayEvent({ type: "guildMemberUpdate", guildId, userId, displayName: "New" }),
+  );
   assert.equal(member.getDisplayName(), "New");
-  const channel = createGatewayEvent(parseGatewayEvent({ type: "channelUpdate", guildId, channelId, name: "new" }));
+  const channel = createGatewayEvent(
+    parseGatewayEvent({ type: "channelUpdate", guildId, channelId, name: "new" }),
+  );
   assert.equal(channel.getName(), "new");
 });

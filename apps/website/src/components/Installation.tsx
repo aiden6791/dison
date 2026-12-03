@@ -53,8 +53,7 @@ export function Installation() {
           <code>{installer.stop}</code>
         </div>
         <p className="small-note">
-          {t("install.liveNote")}{" "}
-          <a href="#docs/docs/LIVE-QA.md">{t("install.liveSetup")} ↗</a>
+          {t("install.liveNote")} <a href="#docs/docs/LIVE-QA.md">{t("install.liveSetup")} ↗</a>
         </p>
       </div>
     </section>

@@ -10,10 +10,11 @@ function safeParts(path: string): string[] {
   const parts = path.split("/");
   if (
     path.length > 240 ||
-    !parts.every((part) =>
-      /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,79}$/.test(part) &&
-      !part.endsWith(".") &&
-      !/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(part),
+    !parts.every(
+      (part) =>
+        /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,79}$/.test(part) &&
+        !part.endsWith(".") &&
+        !/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(part),
     )
   ) {
     throw new RpcError(ErrorCode.InvalidParams, "Invalid resource path");

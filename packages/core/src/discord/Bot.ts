@@ -5,32 +5,53 @@ import {
   GatewayIntentBits,
   MessageFlags,
 } from "discord.js";
-import type { Interaction, Message, AutocompleteInteraction, ApplicationCommandOptionData } from "discord.js";
+import type {
+  Interaction,
+  Message,
+  AutocompleteInteraction,
+} from "discord.js";
 
-import type { ActionSnapshot, GatewayEventSnapshot, CommandOption, AutocompleteChoice } from "@dison/protocol";
+import type {
+  ActionSnapshot,
+  GatewayEventSnapshot,
+  CommandOption,
+  AutocompleteChoice,
+} from "@dison/protocol";
 
 import type { Logger } from "../logger/Logger.js";
 import type { PluginManager } from "../plugin/PluginManager.js";
 import { DiscordResourceGateway, replyOptions } from "./ResourceGateway.js";
 
-function commandOptions(options: readonly CommandOption[] = []): ApplicationCommandOptionData[] {
+function commandOptions(options: readonly CommandOption[] = []) {
   return options.map((option) => {
     const base = { name: option.name, description: option.description, required: option.required };
     switch (option.type) {
       case "string":
-        return { ...base, type: ApplicationCommandOptionType.String, autocomplete: option.autocomplete };
+        return {
+          ...base,
+          type: ApplicationCommandOptionType.String as const,
+          ...(option.autocomplete ? { autocomplete: true as const } : {}),
+        };
       case "integer":
-        return { ...base, type: ApplicationCommandOptionType.Integer, autocomplete: option.autocomplete };
+        return {
+          ...base,
+          type: ApplicationCommandOptionType.Integer as const,
+          ...(option.autocomplete ? { autocomplete: true as const } : {}),
+        };
       case "number":
-        return { ...base, type: ApplicationCommandOptionType.Number, autocomplete: option.autocomplete };
+        return {
+          ...base,
+          type: ApplicationCommandOptionType.Number as const,
+          ...(option.autocomplete ? { autocomplete: true as const } : {}),
+        };
       case "boolean":
-        return { ...base, type: ApplicationCommandOptionType.Boolean };
+        return { ...base, type: ApplicationCommandOptionType.Boolean as const };
       case "user":
-        return { ...base, type: ApplicationCommandOptionType.User };
+        return { ...base, type: ApplicationCommandOptionType.User as const };
       case "channel":
-        return { ...base, type: ApplicationCommandOptionType.Channel };
+        return { ...base, type: ApplicationCommandOptionType.Channel as const };
       case "role":
-        return { ...base, type: ApplicationCommandOptionType.Role };
+        return { ...base, type: ApplicationCommandOptionType.Role as const };
     }
   });
 }
@@ -123,22 +144,34 @@ export class Bot {
         });
       }
     });
-    for (const event of [Events.MessageReactionAdd, Events.MessageReactionRemove] as const) {
-      this.client.on(event, (reaction, user) => {
-        const guildId = reaction.message.guildId;
-        const emoji = reaction.emoji.id ?? reaction.emoji.name;
-        if (guildId && emoji) {
-          this.emitEvent({
-            type: event,
-            guildId,
-            channelId: reaction.message.channelId,
-            messageId: reaction.message.id,
-            userId: user.id,
-            emoji,
-          });
-        }
-      });
-    }
+    this.client.on(Events.MessageReactionAdd, (reaction, user) => {
+      const guildId = reaction.message.guildId;
+      const emoji = reaction.emoji.id ?? reaction.emoji.name;
+      if (guildId && emoji) {
+        this.emitEvent({
+          type: "messageReactionAdd",
+          guildId,
+          channelId: reaction.message.channelId,
+          messageId: reaction.message.id,
+          userId: user.id,
+          emoji,
+        });
+      }
+    });
+    this.client.on(Events.MessageReactionRemove, (reaction, user) => {
+      const guildId = reaction.message.guildId;
+      const emoji = reaction.emoji.id ?? reaction.emoji.name;
+      if (guildId && emoji) {
+        this.emitEvent({
+          type: "messageReactionRemove",
+          guildId,
+          channelId: reaction.message.channelId,
+          messageId: reaction.message.id,
+          userId: user.id,
+          emoji,
+        });
+      }
+    });
     this.client.on(Events.VoiceStateUpdate, (oldState, state) => {
       if (oldState.channelId !== state.channelId) {
         this.emitEvent({
@@ -250,13 +283,15 @@ export class Bot {
       ...(subcommand ? { subcommand } : {}),
       focused: { name: focused.name, value: focused.value },
       options: Object.fromEntries(
-        interaction.options.data.flatMap((option) => option.options ?? [option]).flatMap((option) =>
-          typeof option.value === "string" ||
-          typeof option.value === "number" ||
-          typeof option.value === "boolean"
-            ? [[option.name, option.value]]
-            : [],
-        ),
+        interaction.options.data
+          .flatMap((option) => option.options ?? [option])
+          .flatMap((option) =>
+            typeof option.value === "string" ||
+            typeof option.value === "number" ||
+            typeof option.value === "boolean"
+              ? [[option.name, option.value]]
+              : [],
+          ),
       ),
     };
     let submitted = false;
@@ -267,9 +302,12 @@ export class Bot {
       submitted = true;
       await interaction.respond(choices);
     };
-    const timer = setTimeout(() => {
-      void respond([]).catch(() => {});
-    }, Math.max(0, 2200 - (Date.now() - interaction.createdTimestamp)));
+    const timer = setTimeout(
+      () => {
+        void respond([]).catch(() => {});
+      },
+      Math.max(0, 2200 - (Date.now() - interaction.createdTimestamp)),
+    );
     try {
       await this.plugins.dispatchAutocomplete(snapshot, respond);
     } finally {
@@ -303,13 +341,15 @@ export class Bot {
         name: interaction.commandName,
         ...(subcommand ? { subcommand } : {}),
         options: Object.fromEntries(
-          interaction.options.data.flatMap((option) => option.options ?? [option]).flatMap((option) =>
-            typeof option.value === "string" ||
-            typeof option.value === "number" ||
-            typeof option.value === "boolean"
-              ? [[option.name, option.value]]
-              : [],
-          ),
+          interaction.options.data
+            .flatMap((option) => option.options ?? [option])
+            .flatMap((option) =>
+              typeof option.value === "string" ||
+              typeof option.value === "number" ||
+              typeof option.value === "boolean"
+                ? [[option.name, option.value]]
+                : [],
+            ),
         ),
       };
     } else if (interaction.isButton()) {

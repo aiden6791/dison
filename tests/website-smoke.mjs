@@ -71,12 +71,20 @@ try {
     );
     await page.screenshot({ path: resolve(output, `dison-${width}.png`), fullPage: true });
     if (width <= 850) {
-      const heroY = await page.locator("h1").evaluate(el => el.getBoundingClientRect().top);
-      const headerHeight = await page.locator(".header-inner").evaluate(el => el.getBoundingClientRect().height);
+      const heroY = await page.locator("h1").evaluate((el) => el.getBoundingClientRect().top);
+      const headerHeight = await page
+        .locator(".header-inner")
+        .evaluate((el) => el.getBoundingClientRect().height);
       await page.getByRole("button", { name: "Menu" }).click();
       await page.locator("#primary-nav[open]").waitFor();
-      assert.equal(await page.locator("h1").evaluate(el => el.getBoundingClientRect().top), heroY);
-      assert.equal(await page.locator(".header-inner").evaluate(el => el.getBoundingClientRect().height), headerHeight);
+      assert.equal(
+        await page.locator("h1").evaluate((el) => el.getBoundingClientRect().top),
+        heroY,
+      );
+      assert.equal(
+        await page.locator(".header-inner").evaluate((el) => el.getBoundingClientRect().height),
+        headerHeight,
+      );
       const drawer = await page.locator("#primary-nav").boundingBox();
       assert.ok(drawer && Math.abs(drawer.x + drawer.width - width) < 2 && drawer.width < width);
       await page.keyboard.press("Escape");
@@ -117,23 +125,33 @@ try {
     await page.goto(url + "?lang=ko#api/dison");
     await page.getByRole("heading", { name: "API 레퍼런스", exact: true }).waitFor();
     assert.match(await page.locator(".api-detail").innerText(), /discord.channel.send/);
-    assert.ok(await page.locator(".api-symbol").count() > 20);
-    assert.ok(await page.locator(".api-symbol .doc-table").count() > 0);
+    assert.ok((await page.locator(".api-symbol").count()) > 20);
+    assert.ok((await page.locator(".api-symbol .doc-table").count()) > 0);
     if (width <= 1000) {
-      const top = await page.locator(".reference-title").evaluate(el => el.getBoundingClientRect().top);
+      const top = await page
+        .locator(".reference-title")
+        .evaluate((el) => el.getBoundingClientRect().top);
       await page.locator('[aria-controls="api-toc"]').click();
       await page.locator("#api-toc[open]").waitFor();
-      assert.equal(await page.locator(".reference-title").evaluate(el => el.getBoundingClientRect().top), top);
+      assert.equal(
+        await page.locator(".reference-title").evaluate((el) => el.getBoundingClientRect().top),
+        top,
+      );
       await page.keyboard.press("Escape");
       await page.locator("#api-toc[open]").waitFor({ state: "hidden" });
     }
     if (width <= 720) {
-      const top = await page.locator(".reference-title").evaluate(el => el.getBoundingClientRect().top);
+      const top = await page
+        .locator(".reference-title")
+        .evaluate((el) => el.getBoundingClientRect().top);
       await page.locator('[aria-controls="api-navigation"]').click();
       await page.locator("#api-navigation[open]").waitFor();
       const drawer = await page.locator("#api-navigation").boundingBox();
       assert.ok(drawer && Math.abs(drawer.x) < 2 && drawer.width < width);
-      assert.equal(await page.locator(".reference-title").evaluate(el => el.getBoundingClientRect().top), top);
+      assert.equal(
+        await page.locator(".reference-title").evaluate((el) => el.getBoundingClientRect().top),
+        top,
+      );
     }
     await page.locator("#api-search").fill("TaskScheduler");
     assert.ok(
@@ -158,20 +176,38 @@ try {
     }
     await page.screenshot({ path: resolve(output, `dison-api-${width}.png`), fullPage: true });
     await page.goto(url + "?lang=ko#docs");
-    await page.getByRole("article").getByRole("heading", { name: "시작하기", exact: true }).waitFor();
+    await page
+      .getByRole("article")
+      .getByRole("heading", { name: "시작하기", exact: true })
+      .waitFor();
     assert.match(await page.locator(".doc-prose").innerText(), /installer\.cmd/);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     if (width <= 720) await page.locator('[aria-controls="docs-navigation"]').click();
     await page.locator("#docs-search").fill("개발자 가이드");
-    await page.locator(".reference-sidebar").getByRole("link", { name: "개발자 가이드", exact: true }).click();
-    await page.getByRole("article").getByRole("heading", { name: "개발자 가이드", exact: true }).waitFor();
+    await page
+      .locator(".reference-sidebar")
+      .getByRole("link", { name: "개발자 가이드", exact: true })
+      .click();
+    await page
+      .getByRole("article")
+      .getByRole("heading", { name: "개발자 가이드", exact: true })
+      .waitFor();
     await page.locator(".doc-prose").getByRole("link", { name: "SDK 명세", exact: true }).click();
     await page.getByRole("heading", { name: "SDK specification", exact: true }).waitFor();
-    assert.match(await page.locator(".doc-prose").innerText(), /Native discord.js interoperability/);
+    assert.match(
+      await page.locator(".doc-prose").innerText(),
+      /Native discord.js interoperability/,
+    );
     await page.goto(url + "?lang=en#api/plugin-base~symbol-PluginBase.getConfig");
     await page.locator('[id="symbol-PluginBase.getConfig"]').waitFor();
-    assert.match(await page.locator('[id="symbol-PluginBase.getConfig"]').innerText(), /getConfig\(\): Config/);
-    await page.screenshot({ path: resolve(output, `dison-reference-${width}.png`), fullPage: true });
+    assert.match(
+      await page.locator('[id="symbol-PluginBase.getConfig"]').innerText(),
+      /getConfig\(\): Config/,
+    );
+    await page.screenshot({
+      path: resolve(output, `dison-reference-${width}.png`),
+      fullPage: true,
+    });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     assert.deepEqual(errors, []);
     await context.close();

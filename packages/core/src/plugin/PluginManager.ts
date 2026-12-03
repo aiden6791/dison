@@ -61,7 +61,10 @@ interface ReplyScope {
   readonly method: "message.reply" | "interaction.reply" | "event" | "autocomplete";
   readonly showModal?: (modal: ModalPayload) => Promise<void>;
   readonly response?: InteractionDelivery;
-  readonly choices?: { type: AutocompleteChoiceType; send: (choices: AutocompleteChoice[]) => Promise<void> };
+  readonly choices?: {
+    type: AutocompleteChoiceType;
+    send: (choices: AutocompleteChoice[]) => Promise<void>;
+  };
   modalSent: boolean;
   initialResponse?: boolean;
   count: number;
@@ -633,8 +636,12 @@ export class PluginManager {
             userId: payload.authorId,
             channelId: payload.channelId,
             guildId: payload.guildId ?? null,
-            args: command.value.subcommands?.some((entry) => entry.name === args[0]) ? args.slice(1) : args,
-            ...(command.value.subcommands?.some((entry) => entry.name === args[0]) ? { subcommand: args[0] } : {}),
+            args: command.value.subcommands?.some((entry) => entry.name === args[0])
+              ? args.slice(1)
+              : args,
+            ...(command.value.subcommands?.some((entry) => entry.name === args[0])
+              ? { subcommand: args[0] }
+              : {}),
             values: [],
             fields: {},
           });
@@ -718,7 +725,9 @@ export class PluginManager {
     const entry = this.services.commands.find("command", action.name);
     const options = entry?.value.subcommands
       ? entry.value.subcommands.find((sub) => sub.name === action.subcommand)?.options
-      : action.subcommand === undefined ? entry?.value.options : undefined;
+      : action.subcommand === undefined
+        ? entry?.value.options
+        : undefined;
     const option = options?.find((item) => item.name === action.focused?.name && item.autocomplete);
     if (
       !entry ||
@@ -817,7 +826,9 @@ export class PluginManager {
     const destinations = Object.hasOwn(this.backgroundChannels, name)
       ? this.backgroundChannels[name]
       : [];
-    if (!destinations?.some((entry) => entry.guildId === guildId && entry.channelId === channelId)) {
+    if (
+      !destinations?.some((entry) => entry.guildId === guildId && entry.channelId === channelId)
+    ) {
       throw new RpcError(ErrorCode.PermissionDenied, "Background destination not approved");
     }
     let payload: ReplyPayload;
@@ -894,9 +905,11 @@ export class PluginManager {
       isMutationMethod(request.method);
     const choiceRequest = request.method === "interaction.choices";
     const modalRequest = request.method === "interaction.modal";
-    const responseRequest = ["interaction.defer", "interaction.edit", "interaction.followUp"].includes(
-      request.method,
-    );
+    const responseRequest = [
+      "interaction.defer",
+      "interaction.edit",
+      "interaction.followUp",
+    ].includes(request.method);
     const serviceRequest = request.method === "service.call";
     if (
       !resource &&
@@ -939,14 +952,14 @@ export class PluginManager {
     const permission = choiceRequest
       ? "discord.interaction.reply"
       : isMutationMethod(request.method)
-      ? mutationCapabilities[request.method]
-      : request.method === "resource.get"
-        ? "discord.resource.read"
-        : request.method === "channel.send"
-          ? "discord.channel.send"
-          : request.method === "message.fetch"
-            ? "discord.message.read"
-            : "discord." + scope.method;
+        ? mutationCapabilities[request.method]
+        : request.method === "resource.get"
+          ? "discord.resource.read"
+          : request.method === "channel.send"
+            ? "discord.channel.send"
+            : request.method === "message.fetch"
+              ? "discord.message.read"
+              : "discord." + scope.method;
     try {
       this.capabilities.require(record.owner.generation, permission);
     } catch {
@@ -980,8 +993,10 @@ export class PluginManager {
         await this.queueScoped(record, scope, () => response.defer());
         return null;
       }
-      if (Object.keys(request.params).length !== 2 ||
-        (request.method === "interaction.followUp" && !scope.initialResponse)) {
+      if (
+        Object.keys(request.params).length !== 2 ||
+        (request.method === "interaction.followUp" && !scope.initialResponse)
+      ) {
         throw new RpcError(ErrorCode.InvalidParams, "Invalid interaction response");
       }
       let content: ReplyPayload;

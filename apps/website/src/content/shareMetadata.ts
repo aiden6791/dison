@@ -11,6 +11,8 @@ export function updateShareMetadata(locale: Locale) {
     ["name", "twitter:description", item.description],
   ] as const;
   for (const [attribute, key, value] of values) {
-    document.head.querySelector<HTMLMetaElement>(`meta[${attribute}="${key}"]`)?.setAttribute("content", value);
+    document.head
+      .querySelector<HTMLMetaElement>(`meta[${attribute}="${key}"]`)
+      ?.setAttribute("content", value);
   }
 }

@@ -30,14 +30,23 @@ function Layout() {
     const guide = localizedGuides(locale)[path];
     const title = guide?.match(/^#\s+(.+)$/m)?.[1] ?? documentTitle(path);
     updateShareMetadata(locale);
-    document.title = api ? `DISON — ${t("nav.api")}` : docs ? `DISON — ${title}` : `DISON — ${t("home.title")}`;
+    document.title = api
+      ? `DISON — ${t("nav.api")}`
+      : docs
+        ? `DISON — ${title}`
+        : `DISON — ${t("home.title")}`;
   }, [api, docs, section, t, locale]);
   useEffect(() => {
     if (api || docs) {
       const anchor = docs ? section.split("~")[1] : hash.slice(5).split("~")[1];
       if (anchor) {
-        try { const element = document.getElementById(decodeURIComponent(anchor));
-          if (element) element.scrollIntoView(); else window.scrollTo(0, 0); } catch { window.scrollTo(0, 0); }
+        try {
+          const element = document.getElementById(decodeURIComponent(anchor));
+          if (element) element.scrollIntoView();
+          else window.scrollTo(0, 0);
+        } catch {
+          window.scrollTo(0, 0);
+        }
         return;
       }
       window.scrollTo(0, 0);
@@ -64,7 +73,13 @@ function Layout() {
         {t("common.skip")}
       </a>
       <Header />
-      {api ? <ApiReference section={hash.slice(5)} /> : docs ? <Documentation section={section} /> : <Home />}
+      {api ? (
+        <ApiReference section={hash.slice(5)} />
+      ) : docs ? (
+        <Documentation section={section} />
+      ) : (
+        <Home />
+      )}
       <Footer />
     </>
   );

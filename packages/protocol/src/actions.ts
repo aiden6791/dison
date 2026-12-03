@@ -102,7 +102,11 @@ function parseOptions(input: unknown): CommandOption[] {
 }
 
 function numeric(value: unknown): value is number {
-  return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= Number.MAX_SAFE_INTEGER;
+  return (
+    typeof value === "number" &&
+    Number.isFinite(value) &&
+    Math.abs(value) <= Number.MAX_SAFE_INTEGER
+  );
 }
 
 export function parseAutocompleteChoices(

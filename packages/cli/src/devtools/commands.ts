@@ -39,7 +39,9 @@ export function registerDevTools(program: Command, root: () => string): void {
       const file = resolve(root(), scenario);
       const input = JSON.parse(await readFile(file, "utf8")) as unknown;
       const core = await import(pathToFileURL(resolveCore(root())).href);
-      console.log(JSON.stringify(await core.runPluginScenario(resolve(root(), plugin), input), null, 2));
+      console.log(
+        JSON.stringify(await core.runPluginScenario(resolve(root(), plugin), input), null, 2),
+      );
     });
 
   tools

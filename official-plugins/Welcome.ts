@@ -29,11 +29,9 @@ class WelcomeListener extends Listener {
     }
     const name = event.getUsername() ?? event.getUserId();
     try {
-      await this.plugin.getBackgroundMessenger().send(
-        guildId,
-        channelId,
-        template.replaceAll("{name}", name).slice(0, 2000),
-      );
+      await this.plugin
+        .getBackgroundMessenger()
+        .send(guildId, channelId, template.replaceAll("{name}", name).slice(0, 2000));
     } catch {
       await this.plugin.getLogger().warn("Welcome delivery unavailable");
     }

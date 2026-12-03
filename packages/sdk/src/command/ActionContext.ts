@@ -1,4 +1,10 @@
-import type { ActionSnapshot, OptionValue, ReplyPayload, ModalPayload, AutocompleteChoice } from "@dison/protocol";
+import type {
+  ActionSnapshot,
+  OptionValue,
+  ReplyPayload,
+  ModalPayload,
+  AutocompleteChoice,
+} from "@dison/protocol";
 
 import { parseModal } from "@dison/protocol";
 import { normalizeMessage, serializeBuilder } from "../message/MessageBuilder.js";
@@ -72,28 +78,45 @@ export class ActionContext {
   }
 
   public async showModal(modal: JsonBuilder): Promise<void> {
-    if (!this.sendModal || this.snapshot.kind === "message" || this.snapshot.kind === "modal" || this.snapshot.kind === "autocomplete") {
+    if (
+      !this.sendModal ||
+      this.snapshot.kind === "message" ||
+      this.snapshot.kind === "modal" ||
+      this.snapshot.kind === "autocomplete"
+    ) {
       throw new Error("Modal response unavailable");
     }
     await this.sendModal(parseModal(serializeBuilder(modal)));
   }
 
   public async defer(): Promise<void> {
-    if (!this.response || this.snapshot.kind === "message" || this.snapshot.kind === "autocomplete") {
+    if (
+      !this.response ||
+      this.snapshot.kind === "message" ||
+      this.snapshot.kind === "autocomplete"
+    ) {
       throw new Error("Interaction response unavailable");
     }
     await this.response.defer();
   }
 
   public async editReply(content: MessageInput): Promise<void> {
-    if (!this.response || this.snapshot.kind === "message" || this.snapshot.kind === "autocomplete") {
+    if (
+      !this.response ||
+      this.snapshot.kind === "message" ||
+      this.snapshot.kind === "autocomplete"
+    ) {
       throw new Error("Interaction response unavailable");
     }
     await this.response.edit(normalizeMessage(content));
   }
 
   public async followUp(content: MessageInput): Promise<void> {
-    if (!this.response || this.snapshot.kind === "message" || this.snapshot.kind === "autocomplete") {
+    if (
+      !this.response ||
+      this.snapshot.kind === "message" ||
+      this.snapshot.kind === "autocomplete"
+    ) {
       throw new Error("Interaction response unavailable");
     }
     await this.response.followUp(normalizeMessage(content));
