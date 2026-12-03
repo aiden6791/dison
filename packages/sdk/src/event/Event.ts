@@ -8,6 +8,10 @@ import type {
   GuildCreateEvent,
   GuildDeleteEvent,
   VoiceStateUpdateEvent,
+  MessageReactionAddEvent,
+  MessageReactionRemoveEvent,
+  GuildMemberUpdateEvent,
+  ChannelUpdateEvent,
 } from "./GatewayEvents.js";
 
 export interface EventMap {
@@ -18,6 +22,10 @@ export interface EventMap {
   [EventType.GuildCreate]: GuildCreateEvent;
   [EventType.GuildDelete]: GuildDeleteEvent;
   [EventType.VoiceStateUpdate]: VoiceStateUpdateEvent;
+  [EventType.MessageReactionAdd]: MessageReactionAddEvent;
+  [EventType.MessageReactionRemove]: MessageReactionRemoveEvent;
+  [EventType.GuildMemberUpdate]: GuildMemberUpdateEvent;
+  [EventType.ChannelUpdate]: ChannelUpdateEvent;
 }
 
 export interface EventOptions<T extends EventType = EventType> {

@@ -6,4 +6,8 @@ export enum EventType {
   GuildCreate = "guildCreate",
   GuildDelete = "guildDelete",
   VoiceStateUpdate = "voiceStateUpdate",
+  MessageReactionAdd = "messageReactionAdd",
+  MessageReactionRemove = "messageReactionRemove",
+  GuildMemberUpdate = "guildMemberUpdate",
+  ChannelUpdate = "channelUpdate",
 }

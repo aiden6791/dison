@@ -8,6 +8,10 @@ export const gatewayEventNames = [
   "guildCreate",
   "guildDelete",
   "voiceStateUpdate",
+  "messageReactionAdd",
+  "messageReactionRemove",
+  "guildMemberUpdate",
+  "channelUpdate",
 ] as const;
 
 export type GatewayEventName = (typeof gatewayEventNames)[number];
@@ -20,6 +24,16 @@ export type GatewayEventSnapshot =
       username: string | null;
     }
   | { type: "guildCreate" | "guildDelete"; guildId: string; name: string }
+  | {
+      type: "messageReactionAdd" | "messageReactionRemove";
+      guildId: string;
+      channelId: string;
+      messageId: string;
+      userId: string;
+      emoji: string;
+    }
+  | { type: "guildMemberUpdate"; guildId: string; userId: string; displayName: string }
+  | { type: "channelUpdate"; guildId: string; channelId: string; name: string }
   | {
       type: "voiceStateUpdate";
       guildId: string;
@@ -66,6 +80,50 @@ export function parseGatewayEvent(value: unknown): GatewayEventSnapshot {
     item.name.length <= 100
   ) {
     return { type: item.type, guildId: item.guildId, name: item.name };
+  }
+  if (
+    (item.type === "messageReactionAdd" || item.type === "messageReactionRemove") &&
+    Object.keys(item).length === 6 &&
+    isSnowflake(item.channelId) &&
+    isSnowflake(item.messageId) &&
+    isSnowflake(item.userId) &&
+    typeof item.emoji === "string" &&
+    item.emoji.length > 0 &&
+    item.emoji.length <= 100
+  ) {
+    return {
+      type: item.type,
+      guildId: item.guildId,
+      channelId: item.channelId,
+      messageId: item.messageId,
+      userId: item.userId,
+      emoji: item.emoji,
+    };
+  }
+  if (
+    item.type === "guildMemberUpdate" &&
+    Object.keys(item).length === 4 &&
+    isSnowflake(item.userId) &&
+    typeof item.displayName === "string" &&
+    item.displayName.length > 0 &&
+    item.displayName.length <= 100
+  ) {
+    return {
+      type: item.type,
+      guildId: item.guildId,
+      userId: item.userId,
+      displayName: item.displayName,
+    };
+  }
+  if (
+    item.type === "channelUpdate" &&
+    Object.keys(item).length === 4 &&
+    isSnowflake(item.channelId) &&
+    typeof item.name === "string" &&
+    item.name.length > 0 &&
+    item.name.length <= 100
+  ) {
+    return { type: item.type, guildId: item.guildId, channelId: item.channelId, name: item.name };
   }
   if (
     item.type === "voiceStateUpdate" &&

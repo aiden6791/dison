@@ -105,6 +105,91 @@ export class VoiceStateUpdateEvent {
   }
 }
 
+type ReactionData = Extract<
+  GatewayEventSnapshot,
+  { type: "messageReactionAdd" | "messageReactionRemove" }
+>;
+
+abstract class ReactionEvent {
+  public constructor(private readonly snapshot: ReactionData) {}
+
+  public getGuildId(): string {
+    return this.snapshot.guildId;
+  }
+
+  public getChannelId(): string {
+    return this.snapshot.channelId;
+  }
+
+  public getMessageId(): string {
+    return this.snapshot.messageId;
+  }
+
+  public getUserId(): string {
+    return this.snapshot.userId;
+  }
+
+  public getEmoji(): string {
+    return this.snapshot.emoji;
+  }
+}
+
+export class MessageReactionAddEvent extends ReactionEvent {
+  public getType(): EventType.MessageReactionAdd {
+    return EventType.MessageReactionAdd;
+  }
+}
+
+export class MessageReactionRemoveEvent extends ReactionEvent {
+  public getType(): EventType.MessageReactionRemove {
+    return EventType.MessageReactionRemove;
+  }
+}
+
+export class GuildMemberUpdateEvent {
+  public constructor(
+    private readonly snapshot: Extract<GatewayEventSnapshot, { type: "guildMemberUpdate" }>,
+  ) {}
+
+  public getType(): EventType.GuildMemberUpdate {
+    return EventType.GuildMemberUpdate;
+  }
+
+  public getGuildId(): string {
+    return this.snapshot.guildId;
+  }
+
+  public getUserId(): string {
+    return this.snapshot.userId;
+  }
+
+  public getDisplayName(): string {
+    return this.snapshot.displayName;
+  }
+}
+
+export class ChannelUpdateEvent {
+  public constructor(
+    private readonly snapshot: Extract<GatewayEventSnapshot, { type: "channelUpdate" }>,
+  ) {}
+
+  public getType(): EventType.ChannelUpdate {
+    return EventType.ChannelUpdate;
+  }
+
+  public getGuildId(): string {
+    return this.snapshot.guildId;
+  }
+
+  public getChannelId(): string {
+    return this.snapshot.channelId;
+  }
+
+  public getName(): string {
+    return this.snapshot.name;
+  }
+}
+
 export function createGatewayEvent(
   snapshot: GatewayEventSnapshot,
 ):
@@ -113,7 +198,11 @@ export function createGatewayEvent(
   | GuildMemberRemoveEvent
   | GuildCreateEvent
   | GuildDeleteEvent
-  | VoiceStateUpdateEvent {
+  | VoiceStateUpdateEvent
+  | MessageReactionAddEvent
+  | MessageReactionRemoveEvent
+  | GuildMemberUpdateEvent
+  | ChannelUpdateEvent {
   switch (snapshot.type) {
     case "messageDelete":
       return new MessageDeleteEvent(snapshot);
@@ -127,5 +216,13 @@ export function createGatewayEvent(
       return new GuildDeleteEvent(snapshot);
     case "voiceStateUpdate":
       return new VoiceStateUpdateEvent(snapshot);
+    case "messageReactionAdd":
+      return new MessageReactionAddEvent(snapshot);
+    case "messageReactionRemove":
+      return new MessageReactionRemoveEvent(snapshot);
+    case "guildMemberUpdate":
+      return new GuildMemberUpdateEvent(snapshot);
+    case "channelUpdate":
+      return new ChannelUpdateEvent(snapshot);
   }
 }

@@ -41,6 +41,10 @@ export {
   GuildCreateEvent,
   GuildDeleteEvent,
   VoiceStateUpdateEvent,
+  MessageReactionAddEvent,
+  MessageReactionRemoveEvent,
+  GuildMemberUpdateEvent,
+  ChannelUpdateEvent,
   createGatewayEvent,
 } from "./event/GatewayEvents.js";
 export type { GatewayEvent, EventMap } from "./event/Event.js";

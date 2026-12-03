@@ -5,6 +5,7 @@ import { basename, join } from "node:path";
 
 import { z } from "zod";
 import { parseActionSnapshot, parseGatewayEvent } from "@dison/protocol";
+import type { ReplyPayload } from "@dison/protocol";
 
 import { bootstrap } from "../bootstrap/bootstrap.js";
 import { Logger } from "../logger/Logger.js";
@@ -51,7 +52,31 @@ export async function runPluginScenario(plugin: string, input: unknown) {
       if (step.kind === "message") {
         replies = await manager.dispatchMessage(messageSchema.parse(step.input));
       } else if (step.kind === "interaction") {
-        replies = await manager.dispatchInteraction(parseActionSnapshot(step.input));
+        const output: unknown[] = [];
+        let acknowledged = false;
+        const respond = async (content: ReplyPayload): Promise<void> => {
+          acknowledged = true;
+          output.push(content);
+        };
+        await manager.dispatchInteraction(
+          parseActionSnapshot(step.input),
+          respond,
+          async (modal) => {
+            acknowledged = true;
+            output.push({ modal });
+          },
+          {
+            defer: async () => {},
+            edit: respond,
+            followUp: async (content) => {
+              if (!acknowledged) {
+                throw new Error("Initial response required");
+              }
+              output.push(content);
+            },
+          },
+        );
+        replies = output;
       } else {
         await manager.dispatchEvent(parseGatewayEvent(step.input));
         replies = [];

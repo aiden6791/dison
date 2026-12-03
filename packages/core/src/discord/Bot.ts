@@ -83,6 +83,40 @@ export class Bot {
     this.client.on(Events.GuildDelete, (guild) => {
       this.emitEvent({ type: "guildDelete", guildId: guild.id, name: guild.name });
     });
+    this.client.on(Events.GuildMemberUpdate, (_old, member) => {
+      this.emitEvent({
+        type: "guildMemberUpdate",
+        guildId: member.guild.id,
+        userId: member.id,
+        displayName: member.displayName,
+      });
+    });
+    this.client.on(Events.ChannelUpdate, (_old, channel) => {
+      if ("guildId" in channel && typeof channel.name === "string") {
+        this.emitEvent({
+          type: "channelUpdate",
+          guildId: channel.guildId,
+          channelId: channel.id,
+          name: channel.name,
+        });
+      }
+    });
+    for (const event of [Events.MessageReactionAdd, Events.MessageReactionRemove] as const) {
+      this.client.on(event, (reaction, user) => {
+        const guildId = reaction.message.guildId;
+        const emoji = reaction.emoji.id ?? reaction.emoji.name;
+        if (guildId && emoji) {
+          this.emitEvent({
+            type: event,
+            guildId,
+            channelId: reaction.message.channelId,
+            messageId: reaction.message.id,
+            userId: user.id,
+            emoji,
+          });
+        }
+      });
+    }
     this.client.on(Events.VoiceStateUpdate, (oldState, state) => {
       if (oldState.channelId !== state.channelId) {
         this.emitEvent({
