@@ -30,3 +30,11 @@ Production deployment: build from the workspace root with `pnpm website:build` a
 The documentation landing page opens a localized getting-started guide. Five languages cover the five curated guides (installation, development, architecture, DevTools/CLI, security) and the existing API group descriptions and UI. Full original Markdown specifications, ADRs and engineering records remain available in English, with an explicit language notice. Translated guides are maintained separately in content/guides.json and must be reviewed when upstream specifications change.
 
 API generation preserves group descriptions and original examples, and adds per-symbol metadata extracted from the TypeScript AST. Parameters, explicit return annotations and JSDoc exception contracts are source-derived. A missing annotation or exception contract does not establish a type or guarantee that a call cannot fail. Examples remain group-level. Reference pages have a desktop index and on-page outline, with independently collapsible navigation on narrow screens.
+
+## Social sharing and localized metadata
+
+The website build generates `dist/og/dison-v1.png` (1200×630, existing DISON favicon centered on white) and `dist/_meta/{en,ja,ko,ru,es}.html` from `src/content/metadata.json`. The default index is English. The title and image use DISON branding; description and locale follow language preferences. No runtime GitHub access or image package is required.
+
+Install `deploy/nginx/dison-language.conf` in `/etc/nginx/conf.d/` and include `deploy/nginx/dison-locations.conf` in the existing NEWLINES HTTPS server. Remove any older DISON location blocks before including the new snippet. Run `nginx -t` before reloading. The existing NEWLINES routes and TLS remain unchanged.
+
+An explicit supported `?lang=ko` (or en/ja/ru/es) overrides the crawler's Accept-Language. Otherwise the first supported header token in listed order is used, ignoring q=0; English is the default. Hash routes are client-side, so social crawlers receive the DISON homepage preview. Messenger preview caches may require a refresh.

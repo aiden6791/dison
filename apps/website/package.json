@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "pnpm generate && vite",
-    "build": "pnpm generate && tsc --noEmit && vite build",
+    "build": "pnpm generate && tsc --noEmit && vite build && node ../../scripts/generate-website-share.mjs",
     "typecheck": "pnpm generate && tsc --noEmit",
     "preview": "vite preview",
     "generate": "node ../../scripts/generate-website-api.mjs"

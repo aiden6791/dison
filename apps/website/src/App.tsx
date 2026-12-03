@@ -8,6 +8,7 @@ import { Home } from "@/pages/Home";
 import { Documentation } from "@/pages/Documentation";
 import { documentTitle } from "@/content/documents";
 import { localizedGuides } from "@/content/guides";
+import { updateShareMetadata } from "@/content/shareMetadata";
 
 function subscribe(callback: () => void): () => void {
   window.addEventListener("hashchange", callback);
@@ -28,6 +29,7 @@ function Layout() {
     const path = section.split("~")[0] || "guides/start.md";
     const guide = localizedGuides(locale)[path];
     const title = guide?.match(/^#\s+(.+)$/m)?.[1] ?? documentTitle(path);
+    updateShareMetadata(locale);
     document.title = api ? `DISON — ${t("nav.api")}` : docs ? `DISON — ${title}` : `DISON — ${t("home.title")}`;
   }, [api, docs, section, t, locale]);
   useEffect(() => {

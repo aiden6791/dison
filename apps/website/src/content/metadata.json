@@ -1,0 +1,22 @@
+{
+  "en": {
+    "locale": "en_US",
+    "description": "One bot. Independent plugins. A Discord framework built on discord.js."
+  },
+  "ja": {
+    "locale": "ja_JP",
+    "description": "ひとつのBot、独立したプラグイン。discord.jsベースのフレームワーク。"
+  },
+  "ko": {
+    "locale": "ko_KR",
+    "description": "하나의 봇, 독립적인 플러그인. discord.js 기반의 프레임워크."
+  },
+  "ru": {
+    "locale": "ru_RU",
+    "description": "Один бот. Независимые плагины. Фреймворк для Discord на базе discord.js."
+  },
+  "es": {
+    "locale": "es_ES",
+    "description": "Un bot. Plugins independientes. Un framework para Discord basado en discord.js."
+  }
+}
