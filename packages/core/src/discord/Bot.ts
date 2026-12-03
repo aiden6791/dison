@@ -5,11 +5,7 @@ import {
   GatewayIntentBits,
   MessageFlags,
 } from "discord.js";
-import type {
-  Interaction,
-  Message,
-  AutocompleteInteraction,
-} from "discord.js";
+import type { Interaction, Message, AutocompleteInteraction } from "discord.js";
 
 import type {
   ActionSnapshot,
