@@ -1,0 +1,113 @@
+name: Development batch validation
+on:
+  push:
+    branches: [stabilization/sdk]
+permissions:
+  contents: read
+concurrency:
+  group: development-batch-validation
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: dison
+          POSTGRES_PASSWORD: dison_test
+          POSTGRES_DB: dison_test
+        ports: [5432:5432]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pnpm install --frozen-lockfile
+      - name: Format candidate and emit exact source changes
+        run: |
+          pnpm exec prettier --write .
+          node --input-type=module <<'JS'
+          import { execFileSync } from "node:child_process";
+          import { readFileSync } from "node:fs";
+          const paths = execFileSync("git", ["diff", "--name-only", "-z"], { encoding: "utf8" }).split("\0").filter(Boolean);
+          for (const path of paths) {
+            const source = readFileSync(path, "utf8");
+            const hash = execFileSync("git", ["hash-object", "--no-filters", path], { encoding: "utf8" }).trim();
+            const chunks = [];
+            for (let offset = 0; offset < source.length; offset += 4000) chunks.push(source.slice(offset, offset + 4000));
+            if (!chunks.length) chunks.push("");
+            for (const [index, chunk] of chunks.entries()) {
+              console.log("DISON_FORMAT " + JSON.stringify({ path, hash, index, total: chunks.length, chunk }));
+            }
+          }
+          JS
+      - id: build
+        run: pnpm build
+      - name: Typecheck SDK and official plugins
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: pnpm typecheck
+      - name: Lint
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: pnpm lint
+      - name: Contracts
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: pnpm test
+      - name: Mock soak smoke
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: pnpm qa:soak 30
+      - name: PostgreSQL integration
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: node --test tests/storage.contract.mjs
+        env:
+          DISON_POSTGRES_URL: postgresql://dison:dison_test@127.0.0.1:5432/dison_test
+      - name: npm consumer
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: pnpm test:consumer npm
+      - name: pnpm consumer
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: pnpm test:consumer pnpm
+      - name: Dependency audit
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          pnpm audit --prod --audit-level moderate
+          pnpm audit --audit-level moderate
+      - name: Format check
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: pnpm format:check
+      - name: Install browser QA tools
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/dison-browser-qa" --no-save --package-lock=false playwright@1.56.1
+          "$RUNNER_TEMP/dison-browser-qa/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Website browser smoke
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: node tests/website-smoke.mjs
+        env:
+          DISON_BROWSER_QA: ${{ runner.temp }}/dison-browser-qa
+          DISON_SCREENSHOTS: ${{ runner.temp }}/dison-screenshots
+  installer:
+    name: Installer (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node tests/installer-smoke.mjs
