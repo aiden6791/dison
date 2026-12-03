@@ -1,64 +1,29 @@
-import { useEffect, useRef, useState } from "react";
-
 import { useLocale } from "@/content/i18n";
 import { navigation } from "@/content/site";
 import { Brand } from "@/components/Brand";
 import { LanguageSelector } from "@/components/LanguageSelector";
+import { SideDrawer, useMediaQuery } from "@/components/SideDrawer";
 
 export function Header() {
   const { t } = useLocale();
-  const [open, setOpen] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    const closeOnEscape = (event: KeyboardEvent): void => {
-      if (event.key === "Escape" && open) {
-        setOpen(false);
-        button.current?.focus();
-      }
-    };
-    const media = window.matchMedia("(max-width: 850px)");
-    const closeOnResize = (): void => {
-      if (!media.matches) {
-        setOpen(false);
-      }
-    };
-
-    window.addEventListener("keydown", closeOnEscape);
-    media.addEventListener("change", closeOnResize);
-
-    return () => {
-      window.removeEventListener("keydown", closeOnEscape);
-      media.removeEventListener("change", closeOnResize);
-    };
-  }, [open]);
+  const compact = useMediaQuery("(max-width: 850px)");
+  const links = navigation.map(({ label, href }) => (
+    <a key={label} href={href}>
+      {t(label)}{label === "nav.github" ? " ↗" : ""}
+    </a>
+  ));
 
   return (
     <header className="header" id="top">
       <div className="wrap header-inner">
         <Brand />
-        <button
-          ref={button}
-          type="button"
-          className="menu-toggle"
-          aria-controls="primary-nav"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-        >
-          {open ? t("common.close") : t("common.menu")}
-          <span className="menu-icon" aria-hidden="true">
-            <i />
-            <i />
-          </span>
-        </button>
-        <nav id="primary-nav" className={open ? "nav open" : "nav"} aria-label={t("nav.primary")}>
-          {navigation.map(({ label, href }) => (
-            <a key={label} href={href} onClick={() => setOpen(false)}>
-              {t(label)}
-              {label === "nav.github" ? " ↗" : ""}
-            </a>
-          ))}
-        </nav>
+        {compact ? (
+          <SideDrawer id="primary-nav" label={t("common.menu")} triggerClass="menu-toggle">
+            <nav className="drawer-primary-nav" aria-label={t("nav.primary")}>{links}</nav>
+          </SideDrawer>
+        ) : (
+          <nav id="primary-nav" className="nav" aria-label={t("nav.primary")}>{links}</nav>
+        )}
         <LanguageSelector />
       </div>
     </header>

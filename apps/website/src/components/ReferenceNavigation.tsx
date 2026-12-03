@@ -1,16 +1,17 @@
-import { useState } from "react";
 import type { ReactNode } from "react";
+import { SideDrawer, useMediaQuery } from "@/components/SideDrawer";
 
 export function ReferenceNavigation({ label, id, children, kind = "index" }: { label: string; id: string; children: ReactNode; kind?: "index" | "toc" }) {
-  const [open, setOpen] = useState(false);
+  const compact = useMediaQuery(kind === "index" ? "(max-width: 720px)" : "(max-width: 1000px)");
   return (
     <aside className={kind === "index" ? "reference-index" : "reference-toc"}>
-      <button className="reference-toggle" type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
-        <span>{label}</span><span aria-hidden="true">{open ? "−" : "+"}</span>
-      </button>
-      <div className="reference-nav-content" id={id} data-open={open} onClick={event => { if (event.target instanceof Element && event.target.closest("a")) setOpen(false); }}>
-        {children}
-      </div>
+      {compact ? (
+        <SideDrawer id={id} label={label} triggerClass="reference-toggle" side={kind === "index" ? "left" : "right"} icon={kind}>
+          {children}
+        </SideDrawer>
+      ) : (
+        <div className="reference-nav-content" id={id}>{children}</div>
+      )}
     </aside>
   );
 }

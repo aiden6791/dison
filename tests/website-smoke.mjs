@@ -71,6 +71,17 @@ try {
     );
     await page.screenshot({ path: resolve(output, `dison-${width}.png`), fullPage: true });
     if (width <= 850) {
+      const heroY = await page.locator("h1").evaluate(el => el.getBoundingClientRect().top);
+      const headerHeight = await page.locator(".header-inner").evaluate(el => el.getBoundingClientRect().height);
+      await page.getByRole("button", { name: "Menu" }).click();
+      await page.locator("#primary-nav[open]").waitFor();
+      assert.equal(await page.locator("h1").evaluate(el => el.getBoundingClientRect().top), heroY);
+      assert.equal(await page.locator(".header-inner").evaluate(el => el.getBoundingClientRect().height), headerHeight);
+      const drawer = await page.locator("#primary-nav").boundingBox();
+      assert.ok(drawer && Math.abs(drawer.x + drawer.width - width) < 2 && drawer.width < width);
+      await page.keyboard.press("Escape");
+      await page.locator("#primary-nav[open]").waitFor({ state: "hidden" });
+      assert.equal(await page.evaluate(() => document.body.style.overflow), "");
       await page.getByRole("button", { name: "Menu" }).click();
       await page
         .getByRole("navigation", { name: "Primary" })
@@ -108,7 +119,22 @@ try {
     assert.match(await page.locator(".api-detail").innerText(), /discord.channel.send/);
     assert.ok(await page.locator(".api-symbol").count() > 20);
     assert.ok(await page.locator(".api-symbol .doc-table").count() > 0);
-    if (width <= 720) await page.locator('[aria-controls="api-navigation"]').click();
+    if (width <= 1000) {
+      const top = await page.locator(".reference-title").evaluate(el => el.getBoundingClientRect().top);
+      await page.locator('[aria-controls="api-toc"]').click();
+      await page.locator("#api-toc[open]").waitFor();
+      assert.equal(await page.locator(".reference-title").evaluate(el => el.getBoundingClientRect().top), top);
+      await page.keyboard.press("Escape");
+      await page.locator("#api-toc[open]").waitFor({ state: "hidden" });
+    }
+    if (width <= 720) {
+      const top = await page.locator(".reference-title").evaluate(el => el.getBoundingClientRect().top);
+      await page.locator('[aria-controls="api-navigation"]').click();
+      await page.locator("#api-navigation[open]").waitFor();
+      const drawer = await page.locator("#api-navigation").boundingBox();
+      assert.ok(drawer && Math.abs(drawer.x) < 2 && drawer.width < width);
+      assert.equal(await page.locator(".reference-title").evaluate(el => el.getBoundingClientRect().top), top);
+    }
     await page.locator("#api-search").fill("TaskScheduler");
     assert.ok(
       await page.getByRole("link", { name: "Task / TaskScheduler / TaskHandler" }).isVisible(),
