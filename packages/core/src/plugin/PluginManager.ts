@@ -37,7 +37,7 @@ import { WorkerRuntime } from "../runtime/WorkerRuntime.js";
 import { RuntimeServices } from "../runtime/RuntimeServices.js";
 import { CapabilityRegistry } from "../security/CapabilityRegistry.js";
 import type { PluginManifest } from "./PluginManifest.js";
-import { readPluginResource } from "./PluginResource.js";
+import { readPluginResource, savePluginResource } from "./PluginResource.js";
 
 type PluginState =
   | "loading"
@@ -63,6 +63,7 @@ interface ReplyScope {
   readonly response?: InteractionDelivery;
   readonly choices?: { type: AutocompleteChoiceType; send: (choices: AutocompleteChoice[]) => Promise<void> };
   modalSent: boolean;
+  initialResponse?: boolean;
   count: number;
   resourceCount: number;
   readonly context: ResourceContext;
@@ -116,6 +117,7 @@ export class PluginManager {
   private backgroundPending = 0;
   private backgroundChannels: Readonly<Record<string, readonly BackgroundChannel[]>> = {};
   private dataStore?: PluginDataStore;
+  private dataRoot?: string;
   private sqlStore?: SqlDataStore;
   private readonly disabled = new Set<string>();
 
@@ -159,6 +161,7 @@ export class PluginManager {
   }
 
   public setDataRoot(root: string, driver: "sqlite" | "postgresql" = "sqlite"): void {
+    this.dataRoot = root;
     this.dataStore = new PluginDataStore(root);
     this.sqlStore = new SqlDataStore(root, driver, this.dataStore);
   }
@@ -698,7 +701,7 @@ export class PluginManager {
           { guildId: action.guildId, userId: action.userId },
           send,
           entry.value.opensModal && action.kind !== "modal" ? showModal : undefined,
-          response,
+          entry.value.opensModal ? undefined : response,
         ),
       deliver,
     );
@@ -847,6 +850,25 @@ export class PluginManager {
     if (request.method === "plugin.background.send") {
       return this.sendBackground(record, request);
     }
+    if (request.method === "plugin.resource.save") {
+      if (
+        !record.owner ||
+        !["loading", "loaded", "enabled"].includes(record.state) ||
+        !this.dataRoot ||
+        Object.keys(request.params).length !== 2 ||
+        typeof request.params.path !== "string" ||
+        typeof request.params.destination !== "string"
+      ) {
+        throw new RpcError(ErrorCode.InvalidParams, "Invalid resource save request");
+      }
+      return savePluginResource(
+        record.manifest.resourceRoot,
+        this.dataRoot,
+        record.manifest.name,
+        request.params.path,
+        request.params.destination,
+      );
+    }
     if (request.method === "plugin.resource.read") {
       if (
         !record.owner ||
@@ -958,7 +980,8 @@ export class PluginManager {
         await this.queueScoped(record, scope, () => response.defer());
         return null;
       }
-      if (Object.keys(request.params).length !== 2) {
+      if (Object.keys(request.params).length !== 2 ||
+        (request.method === "interaction.followUp" && !scope.initialResponse)) {
         throw new RpcError(ErrorCode.InvalidParams, "Invalid interaction response");
       }
       let content: ReplyPayload;
@@ -969,9 +992,14 @@ export class PluginManager {
         throw new RpcError(ErrorCode.InvalidParams, "Invalid response payload");
       }
       scope.count += 1;
-      await this.queueScoped(record, scope, () =>
-        request.method === "interaction.edit" ? response.edit(content) : response.followUp(content),
-      );
+      await this.queueScoped(record, scope, async () => {
+        if (request.method === "interaction.edit") {
+          await response.edit(content);
+          scope.initialResponse = true;
+        } else {
+          await response.followUp(content);
+        }
+      });
       return null;
     }
     if (modalRequest) {
@@ -1026,7 +1054,10 @@ export class PluginManager {
       throw new RpcError(ErrorCode.InvalidParams, "Invalid reply payload");
     }
     scope.count += 1;
-    await this.queueScoped(record, scope, () => scope.send(content));
+    await this.queueScoped(record, scope, async () => {
+      await scope.send(content);
+      scope.initialResponse = true;
+    });
     return null;
   }
 

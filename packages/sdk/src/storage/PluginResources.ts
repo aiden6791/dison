@@ -15,6 +15,14 @@ export class PluginResources {
     return value;
   }
 
+  public async saveResource(path: string, destination = path): Promise<boolean> {
+    const result = await this.invoke("plugin.resource.save", { path, destination });
+    if (typeof result !== "boolean") {
+      throw new Error("Invalid resource save response");
+    }
+    return result;
+  }
+
   public async saveDefault(path: string, key: string): Promise<Json> {
     return this.data.setDefault(key, await this.readText(path));
   }

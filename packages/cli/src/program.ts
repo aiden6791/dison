@@ -14,6 +14,7 @@ import { initPlugin } from "./plugin/init.js";
 import { validatePlugin } from "./plugin/manifest.js";
 import { compileScript, isScriptFile } from "./plugin/script.js";
 import { registerDevTools } from "./devtools/commands.js";
+import { PluginRepository } from "./repository/PluginRepository.js";
 
 export function createProgram(): Command {
   const program = new Command();
@@ -203,6 +204,26 @@ export function createProgram(): Command {
     .description("Read recent Core logs")
     .action(async (count: string) => {
       console.log((await recentLogs(root(), Number(count))).join("\n"));
+    });
+
+  const repository = program.command("repository").description("Search and download pinned plugin versions");
+  repository
+    .command("search")
+    .argument("<catalog>")
+    .argument("[query]")
+    .action(async (catalog: string, query?: string) => {
+      const source = await PluginRepository.open(resolve(root(), catalog));
+      console.log(JSON.stringify(source.search(query), null, 2));
+    });
+  repository
+    .command("download")
+    .argument("<catalog>")
+    .argument("<name>")
+    .argument("<version>")
+    .requiredOption("-o, --output <file>")
+    .action(async (catalog: string, name: string, version: string, options: { output: string }) => {
+      const source = await PluginRepository.open(resolve(root(), catalog));
+      console.log(await source.download(name, version, resolve(root(), options.output)));
     });
 
   registerDevTools(program, root);

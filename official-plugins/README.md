@@ -31,3 +31,5 @@ backgroundChannels:
 ```
 
 Replace example IDs. Configure News and Welcome through their respective plugin config files; News requires enabled: true, guildId and channelId. Grant GuildMembers for Welcome, GuildMessages and MessageContent for message statistics or prefix commands. Keep Discord bot credentials outside the repository. Real Discord behavior and live external API availability are separate QA gates.
+
+The News fetcher is separately testable with deterministic fixture responses. The mock integration suite intentionally keeps live network polling disabled; live Hacker News and Discord availability are not certified by mock tests.

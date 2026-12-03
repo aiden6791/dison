@@ -27,3 +27,7 @@ init [name], build [directory], validate [path], pack [directory]. Build bundles
 ## DevTools
 
 Use `dison devtools --help` for the local developer toolkit. Commands cover scaffolding, build-and-pack from a source directory or DocBlock script, verified archive extraction and inspection, active capability grants, and event subscriptions. The existing built-in directory and script loaders are reused. See [DevTools](../DEVTOOLS.md) for examples and limits.
+
+## Plugin repository
+
+`dison repository search catalog.json [query]` lists exact versions from an operator-provided JSON catalog. `dison repository download catalog.json Name 1.0.0 -o Name.dison` downloads one pinned version over HTTPS, validates the bounded archive, SHA-256 and manifest, and does not overwrite files. Use the existing stopped-Core `plugin install/update/rollback` commands to activate archives. No central registry, publisher trust/signature service or automatic updates are provided. A catalog is trusted operator input; a checksum alone is not publisher authentication.
