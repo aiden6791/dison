@@ -25,6 +25,7 @@ const schema = z.object({
         "discord.interaction.reply",
         "discord.resource.read",
         "discord.channel.send",
+        "discord.background.send",
         "discord.message.read",
         "discord.message.manage",
         "discord.message.react",
@@ -34,7 +35,7 @@ const schema = z.object({
         "discord.webhook.manage",
       ]),
     )
-    .max(11)
+    .max(12)
     .optional(),
 });
 

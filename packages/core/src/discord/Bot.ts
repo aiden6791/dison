@@ -37,7 +37,7 @@ export class Bot {
       }),
     });
 
-    this.plugins.setResourceGateway(new DiscordResourceGateway(this.client));
+    this.plugins.setResourceGateway(new DiscordResourceGateway(this.client, () => this.active));
 
     this.client.on(Events.MessageCreate, (message) => {
       if (!this.active || message.author.bot) {
@@ -148,7 +148,7 @@ export class Bot {
 
   public replacePlugins(plugins: PluginManager): void {
     this.plugins = plugins;
-    plugins.setResourceGateway(new DiscordResourceGateway(this.client));
+    plugins.setResourceGateway(new DiscordResourceGateway(this.client, () => this.active));
   }
 
   public async syncCommands(guildId?: string): Promise<void> {
@@ -291,6 +291,26 @@ export class Bot {
           }
           await interaction.showModal(modal);
           replied = true;
+        },
+        {
+          defer: async () => {
+            if (modalMode || !interaction.deferred || replied) {
+              throw new Error("Interaction defer unavailable");
+            }
+          },
+          edit: async (content) => {
+            if (modalMode || !interaction.deferred) {
+              throw new Error("Interaction edit unavailable");
+            }
+            await interaction.editReply(replyOptions(content));
+            replied = true;
+          },
+          followUp: async (content) => {
+            if (modalMode || !replied) {
+              throw new Error("Interaction initial response required");
+            }
+            await interaction.followUp({ ...replyOptions(content), flags: MessageFlags.Ephemeral });
+          },
         },
       );
       if (!replied) {

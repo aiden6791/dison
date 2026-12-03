@@ -93,6 +93,7 @@ export class PluginLoader {
       name: manifest.name,
       version: manifest.version,
       entry: await realpath(resolve(root, manifest.main)),
+      resourceRoot: resolve(root, "resources"),
       permissions: manifest.permissions ?? [],
       depend: manifest.depend ?? [],
       softdepend: manifest.softdepend ?? [],

@@ -51,3 +51,5 @@ export type { FetchedMessage } from "@dison/protocol";
 export { SqlStorage } from "./storage/SqlStorage.js";
 export type { StorageSnapshot, StorageTransactionOperation } from "./storage/SqlStorage.js";
 export type { Json } from "@dison/protocol";
+export { BackgroundMessenger } from "./discord/BackgroundMessenger.js";
+export { PluginResources } from "./storage/PluginResources.js";

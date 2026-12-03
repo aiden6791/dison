@@ -7,6 +7,8 @@ import { Config, PluginData } from "./storage/PluginData.js";
 import { PluginLogger } from "./logger/PluginLogger.js";
 import { ActionManager } from "./command/ActionManager.js";
 import { EventManager } from "./event/EventManager.js";
+import { BackgroundMessenger } from "./discord/BackgroundMessenger.js";
+import { PluginResources } from "./storage/PluginResources.js";
 
 export abstract class PluginBase {
   private readonly events = new EventManager();
@@ -20,6 +22,21 @@ export abstract class PluginBase {
   private readonly data = new PluginData((method, params) => this.invoke(method, params), "data");
   private readonly storage = new SqlStorage((method, params) => this.invoke(method, params));
   private readonly logger = new PluginLogger((method, params) => this.invoke(method, params));
+  private readonly background = new BackgroundMessenger((method, params) =>
+    this.invoke(method, params),
+  );
+  private readonly resources = new PluginResources(
+    (method, params) => this.invoke(method, params),
+    this.data,
+  );
+
+  public getBackgroundMessenger(): BackgroundMessenger {
+    return this.background;
+  }
+
+  public getResources(): PluginResources {
+    return this.resources;
+  }
 
   /** @internal */
   public bindRuntime(invoke: (method: string, params: Params) => Promise<Json>): void {

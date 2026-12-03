@@ -45,6 +45,7 @@ export const configSchema = z
               "discord.interaction.reply",
               "discord.resource.read",
               "discord.channel.send",
+              "discord.background.send",
               "discord.message.read",
               "discord.message.manage",
               "discord.message.react",
@@ -54,7 +55,18 @@ export const configSchema = z
               "discord.webhook.manage",
             ]),
           )
-          .max(11),
+          .max(12),
+      )
+      .default({}),
+    backgroundChannels: z
+      .record(
+        z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,63}$/),
+        z.array(
+          z.object({
+            guildId: z.string().regex(/^\d{17,20}$/),
+            channelId: z.string().regex(/^\d{17,20}$/),
+          }).strict(),
+        ).max(32),
       )
       .default({}),
     storage: z.enum(["sqlite", "postgresql"]).default("sqlite"),

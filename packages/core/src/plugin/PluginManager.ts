@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { performance } from "node:perf_hooks";
 
 import {
   ErrorCode,
@@ -7,6 +8,7 @@ import {
   parseReply,
   parseModal,
   parseGatewayEvent,
+  isSnowflake,
   parseResourceOperation,
   isMutationMethod,
   mutationCapabilities,
@@ -32,6 +34,7 @@ import { WorkerRuntime } from "../runtime/WorkerRuntime.js";
 import { RuntimeServices } from "../runtime/RuntimeServices.js";
 import { CapabilityRegistry } from "../security/CapabilityRegistry.js";
 import type { PluginManifest } from "./PluginManifest.js";
+import { readPluginResource } from "./PluginResource.js";
 
 type PluginState =
   | "loading"
@@ -43,11 +46,18 @@ type PluginState =
   | "blocked"
   | "quarantined";
 
+interface InteractionDelivery {
+  defer(): Promise<void>;
+  edit(content: ReplyPayload): Promise<void>;
+  followUp(content: ReplyPayload): Promise<void>;
+}
+
 interface ReplyScope {
   readonly id: string;
   readonly send: (content: ReplyPayload) => Promise<void>;
   readonly method: "message.reply" | "interaction.reply" | "event";
   readonly showModal?: (modal: ModalPayload) => Promise<void>;
+  readonly response?: InteractionDelivery;
   modalSent: boolean;
   count: number;
   resourceCount: number;
@@ -63,6 +73,8 @@ interface PluginRecord {
   state: PluginState;
   reply?: ReplyScope;
   serviceBusy?: boolean;
+  backgroundPending?: boolean;
+  lastBackgroundSend?: number;
 }
 
 interface IncomingMessage {
@@ -73,6 +85,11 @@ interface IncomingMessage {
   authorUsername?: string;
   guildId?: string | null;
   content: string;
+}
+
+export interface BackgroundChannel {
+  readonly guildId: string;
+  readonly channelId: string;
 }
 
 interface RecoveryOptions {
@@ -92,9 +109,20 @@ export class PluginManager {
   private shutdownTask?: Promise<void>;
   private ready = false;
   private gateway?: ResourceGateway;
+  private backgroundPending = 0;
+  private backgroundChannels: Readonly<Record<string, readonly BackgroundChannel[]>> = {};
   private dataStore?: PluginDataStore;
   private sqlStore?: SqlDataStore;
   private readonly disabled = new Set<string>();
+
+  public setBackgroundChannels(
+    channels: Readonly<Record<string, readonly BackgroundChannel[]>>,
+  ): void {
+    if (this.plugins.size) {
+      throw new Error("Background policy must be set before loading");
+    }
+    this.backgroundChannels = structuredClone(channels);
+  }
 
   public setDisabled(names: ReadonlySet<string>): void {
     if (this.plugins.size) {
@@ -499,6 +527,7 @@ export class PluginManager {
     context: ResourceContext,
     deliver: (content: ReplyPayload) => Promise<void>,
     showModal?: (modal: ModalPayload) => Promise<void>,
+    response?: InteractionDelivery,
   ): Promise<void> {
     const record = this.plugins.get(owner.name.toLowerCase());
     if (
@@ -516,6 +545,7 @@ export class PluginManager {
       count: 0,
       modalSent: false,
       showModal,
+      response,
       resourceCount: 0,
       context,
       method: replyMethod,
@@ -633,6 +663,7 @@ export class PluginManager {
     input: ActionSnapshot,
     deliver?: (content: ReplyPayload) => Promise<void>,
     showModal?: (modal: ModalPayload) => Promise<void>,
+    response?: InteractionDelivery,
   ): Promise<ReplyPayload[]> {
     const action = parseActionSnapshot(input);
     if (action.kind === "message") {
@@ -655,6 +686,7 @@ export class PluginManager {
           { guildId: action.guildId, userId: action.userId },
           send,
           entry.value.opensModal && action.kind !== "modal" ? showModal : undefined,
+          response,
         ),
       deliver,
     );
@@ -702,7 +734,82 @@ export class PluginManager {
     }
   }
 
+  private async sendBackground(record: PluginRecord, request: Request): Promise<Json> {
+    const { guildId, channelId, content } = request.params;
+    if (
+      Object.keys(request.params).length !== 3 ||
+      !isSnowflake(guildId) ||
+      !isSnowflake(channelId)
+    ) {
+      throw new RpcError(ErrorCode.InvalidParams, "Invalid background destination");
+    }
+    if (
+      !this.ready ||
+      this.stopping ||
+      this.maintenance ||
+      record.state !== "enabled" ||
+      !record.owner ||
+      !this.dependenciesReady(record)
+    ) {
+      throw new RpcError(ErrorCode.Unavailable, "Background send unavailable");
+    }
+    const send = this.gateway?.sendBackground?.bind(this.gateway);
+    if (!send) {
+      throw new RpcError(ErrorCode.Unavailable, "Background gateway unavailable");
+    }
+    try {
+      this.capabilities.require(record.owner.generation, "discord.background.send");
+    } catch {
+      throw new RpcError(ErrorCode.PermissionDenied, "Background capability not granted");
+    }
+    const name = record.manifest.name;
+    const destinations = Object.hasOwn(this.backgroundChannels, name)
+      ? this.backgroundChannels[name]
+      : [];
+    if (!destinations?.some((entry) => entry.guildId === guildId && entry.channelId === channelId)) {
+      throw new RpcError(ErrorCode.PermissionDenied, "Background destination not approved");
+    }
+    let payload: ReplyPayload;
+    try {
+      payload = parseReply(content);
+      this.validateComponentOwners(record, payload);
+    } catch {
+      throw new RpcError(ErrorCode.InvalidParams, "Invalid background message");
+    }
+    const now = performance.now();
+    if (
+      record.backgroundPending ||
+      this.backgroundPending >= 16 ||
+      (record.lastBackgroundSend !== undefined && now - record.lastBackgroundSend < 5000)
+    ) {
+      throw new RpcError(ErrorCode.Overloaded, "Background send rate limit");
+    }
+    record.backgroundPending = true;
+    record.lastBackgroundSend = now;
+    this.backgroundPending += 1;
+    try {
+      return await send(guildId, channelId, payload);
+    } finally {
+      record.backgroundPending = false;
+      this.backgroundPending -= 1;
+    }
+  }
+
   private async handleRequest(record: PluginRecord, request: Request): Promise<Json> {
+    if (request.method === "plugin.background.send") {
+      return this.sendBackground(record, request);
+    }
+    if (request.method === "plugin.resource.read") {
+      if (
+        !record.owner ||
+        !["loading", "loaded", "enabled", "disabling"].includes(record.state) ||
+        Object.keys(request.params).length !== 1 ||
+        typeof request.params.path !== "string"
+      ) {
+        throw new RpcError(ErrorCode.InvalidParams, "Invalid resource request");
+      }
+      return readPluginResource(record.manifest.resourceRoot, request.params.path);
+    }
     if (
       request.method === "plugin.log" ||
       request.method.startsWith("plugin.data.") ||
@@ -716,10 +823,14 @@ export class PluginManager {
       request.method === "message.fetch" ||
       isMutationMethod(request.method);
     const modalRequest = request.method === "interaction.modal";
+    const responseRequest = ["interaction.defer", "interaction.edit", "interaction.followUp"].includes(
+      request.method,
+    );
     const serviceRequest = request.method === "service.call";
     if (
       !resource &&
       !modalRequest &&
+      !responseRequest &&
       !serviceRequest &&
       request.method !== "message.reply" &&
       request.method !== "interaction.reply"
@@ -733,8 +844,12 @@ export class PluginManager {
       !scope ||
       !scope.accepting ||
       request.params.scope !== scope.id ||
-      (!resource && !modalRequest && !serviceRequest && request.method !== scope.method) ||
-      (modalRequest && scope.method !== "interaction.reply") ||
+      (!resource &&
+        !modalRequest &&
+        !responseRequest &&
+        !serviceRequest &&
+        request.method !== scope.method) ||
+      ((modalRequest || responseRequest) && scope.method !== "interaction.reply") ||
       !this.dependenciesReady(record)
     ) {
       throw new RpcError(ErrorCode.Unavailable, "Invocation scope expired");
@@ -759,6 +874,35 @@ export class PluginManager {
       this.capabilities.require(record.owner.generation, permission);
     } catch {
       throw new RpcError(ErrorCode.PermissionDenied, "Capability not granted");
+    }
+    if (responseRequest) {
+      const response = scope.response;
+      if (!response || scope.modalSent || scope.showModal || scope.count >= 8) {
+        throw new RpcError(ErrorCode.Unavailable, "Interaction response unavailable");
+      }
+      if (request.method === "interaction.defer") {
+        if (Object.keys(request.params).length !== 1 || scope.count !== 0) {
+          throw new RpcError(ErrorCode.InvalidParams, "Invalid interaction defer");
+        }
+        scope.count += 1;
+        await this.queueScoped(record, scope, () => response.defer());
+        return null;
+      }
+      if (Object.keys(request.params).length !== 2) {
+        throw new RpcError(ErrorCode.InvalidParams, "Invalid interaction response");
+      }
+      let content: ReplyPayload;
+      try {
+        content = parseReply(request.params.content);
+        this.validateComponentOwners(record, content);
+      } catch {
+        throw new RpcError(ErrorCode.InvalidParams, "Invalid response payload");
+      }
+      scope.count += 1;
+      await this.queueScoped(record, scope, () =>
+        request.method === "interaction.edit" ? response.edit(content) : response.followUp(content),
+      );
+      return null;
     }
     if (modalRequest) {
       if (

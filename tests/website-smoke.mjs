@@ -158,13 +158,13 @@ try {
     }
     await page.screenshot({ path: resolve(output, `dison-api-${width}.png`), fullPage: true });
     await page.goto(url + "?lang=ko#docs");
-    await page.getByRole("heading", { name: "시작하기", exact: true }).waitFor();
+    await page.getByRole("article").getByRole("heading", { name: "시작하기", exact: true }).waitFor();
     assert.match(await page.locator(".doc-prose").innerText(), /installer\.cmd/);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     if (width <= 720) await page.locator('[aria-controls="docs-navigation"]').click();
     await page.locator("#docs-search").fill("개발자 가이드");
     await page.locator(".reference-sidebar").getByRole("link", { name: "개발자 가이드", exact: true }).click();
-    await page.getByRole("heading", { name: "개발자 가이드", exact: true }).waitFor();
+    await page.getByRole("article").getByRole("heading", { name: "개발자 가이드", exact: true }).waitFor();
     await page.locator(".doc-prose").getByRole("link", { name: "SDK 명세", exact: true }).click();
     await page.getByRole("heading", { name: "SDK specification", exact: true }).waitFor();
     assert.match(await page.locator(".doc-prose").innerText(), /Native discord.js interoperability/);

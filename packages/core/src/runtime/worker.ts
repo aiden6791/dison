@@ -212,6 +212,17 @@ process.on("message", async (input: unknown) => {
             async (modal) => {
               await requests.request("interaction.modal", { scope, modal });
             },
+            {
+              defer: async () => {
+                await requests.request("interaction.defer", { scope });
+              },
+              edit: async (content) => {
+                await requests.request("interaction.edit", { scope, content });
+              },
+              followUp: async (content) => {
+                await requests.request("interaction.followUp", { scope, content });
+              },
+            },
           );
           const actions = plugin.getCommandManager();
           await runWithContext(

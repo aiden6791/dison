@@ -71,6 +71,7 @@ export class Server {
       },
     );
     manager.setDataRoot(resolve(this.root, "plugin-data"), config.storage);
+    manager.setBackgroundChannels(config.backgroundChannels);
     manager.setDisabled(await this.disabledPolicy.read());
     return manager;
   }

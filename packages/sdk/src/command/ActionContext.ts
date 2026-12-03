@@ -4,11 +4,18 @@ import { parseModal } from "@dison/protocol";
 import { normalizeMessage, serializeBuilder } from "../message/MessageBuilder.js";
 import type { JsonBuilder, MessageInput } from "../message/MessageBuilder.js";
 
+export interface InteractionResponse {
+  defer(): Promise<void>;
+  edit(content: ReplyPayload): Promise<void>;
+  followUp(content: ReplyPayload): Promise<void>;
+}
+
 export class ActionContext {
   public constructor(
     private readonly snapshot: ActionSnapshot,
     private readonly sendReply: (content: ReplyPayload) => Promise<void>,
     private readonly sendModal?: (modal: ModalPayload) => Promise<void>,
+    private readonly response?: InteractionResponse,
   ) {}
 
   public getKind(): ActionSnapshot["kind"] {
@@ -53,6 +60,27 @@ export class ActionContext {
       throw new Error("Modal response unavailable");
     }
     await this.sendModal(parseModal(serializeBuilder(modal)));
+  }
+
+  public async defer(): Promise<void> {
+    if (!this.response || this.snapshot.kind === "message") {
+      throw new Error("Interaction response unavailable");
+    }
+    await this.response.defer();
+  }
+
+  public async editReply(content: MessageInput): Promise<void> {
+    if (!this.response || this.snapshot.kind === "message") {
+      throw new Error("Interaction response unavailable");
+    }
+    await this.response.edit(normalizeMessage(content));
+  }
+
+  public async followUp(content: MessageInput): Promise<void> {
+    if (!this.response || this.snapshot.kind === "message") {
+      throw new Error("Interaction response unavailable");
+    }
+    await this.response.followUp(normalizeMessage(content));
   }
 
   public async reply(content: MessageInput): Promise<void> {

@@ -4,7 +4,7 @@ DISON exposes object-oriented snapshots and capability-checked proxies. It never
 
 ## Native discord.js interoperability
 
-Import builders, constants and types directly from discord.js. The Core supplies version 14.19.3 at runtime; use the same version as a development dependency in a separate plugin project. Legacy DISON builders still work. Both are serialized and checked against the supported message/component DTO subset. Dison.getDiscord().channels.send(id, input) and messages.fetch(channelId, messageId) delegate to the Core client. Fetch requires discord.message.read and both actor and bot view/history permissions in the invocation guild. getResource(kind, id) uses the existing cached snapshot contract. No raw Client or unrestricted REST access.
+Import builders, constants and types directly from discord.js. The Core supplies version 14.28.1 at runtime; use the same version as a development dependency in a separate plugin project. Legacy DISON builders still work. Both are serialized and checked against the supported message/component DTO subset. Dison.getDiscord().channels.send(id, input) and messages.fetch(channelId, messageId) delegate to the Core client. Fetch requires discord.message.read and both actor and bot view/history permissions in the invocation guild. getResource(kind, id) uses the existing cached snapshot contract. No raw Client or unrestricted REST access.
 
 ## Plugin lifecycle
 
@@ -58,3 +58,11 @@ RpcError and ErrorCode distinguish permission, transport, timeout and validation
 ## SQL storage and management operations
 
 See [Storage](STORAGE.md) for SqlStorage and nested JSON configuration. See [Discord management adapter](DISCORD-ADAPTER.md) for scoped messages, channels, roles, members and webhooks.
+
+## Development batch additions
+
+`getBackgroundMessenger().send(guildId, channelId, content)` uses a separate `discord.background.send` capability, explicit operator-owned `backgroundChannels` entries and bot channel permissions. This is not an actor-scoped mutation and never authorizes moderation or arbitrary resource access. One send per plugin per five seconds, one in-flight per plugin, sixteen global; no automatic retries. An already submitted Discord request cannot be recalled. The Core must be initialized and the Gateway active.
+
+`ActionContext.defer()` acknowledges the automatic ephemeral defer for non-modal interactions; `editReply(content)` and `followUp(content)` use the original interaction scope and existing grant. Modal-opening handlers cannot use these operations. Follow-up needs an initial response. No late use after invocation expiry.
+
+`getResources().readText(path)` reads a bundled UTF-8 resource up to 32 KiB from directory/archive plugins only. `saveDefault(path, key)` copies it into the plugin's existing JSON data store without overwriting a key. Arbitrary file paths and binary writes are unsupported.

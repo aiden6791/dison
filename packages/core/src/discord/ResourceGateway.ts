@@ -10,6 +10,7 @@ export type ResourceContext = { guildId: string | null; userId: string };
 
 export interface ResourceGateway {
   execute(operation: ResourceOperation, context: ResourceContext): Promise<Json>;
+  sendBackground?(guildId: string, channelId: string, content: ReplyPayload): Promise<string>;
 }
 
 export function replyOptions(payload: ReplyPayload) {
@@ -20,7 +21,34 @@ export function replyOptions(payload: ReplyPayload) {
 }
 
 export class DiscordResourceGateway implements ResourceGateway {
-  public constructor(private readonly client: Client) {}
+  public constructor(
+    private readonly client: Client,
+    private readonly active: () => boolean = () => true,
+  ) {}
+
+  public async sendBackground(
+    guildId: string,
+    channelId: string,
+    content: ReplyPayload,
+  ): Promise<string> {
+    if (!this.active() || !this.client.isReady()) {
+      throw new RpcError(ErrorCode.Unavailable, "Discord gateway unavailable");
+    }
+    const guild = this.client.guilds.cache.get(guildId);
+    const channel = guild?.channels.cache.get(channelId);
+    const bot = guild?.members.me;
+    if (
+      !channel ||
+      (channel.type !== ChannelType.GuildText && channel.type !== ChannelType.GuildAnnouncement) ||
+      !bot ||
+      !channel
+        .permissionsFor(bot)
+        ?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages])
+    ) {
+      throw new RpcError(ErrorCode.PermissionDenied, "Background channel not writable");
+    }
+    return (await channel.send(replyOptions(content))).id;
+  }
 
   public async execute(operation: ResourceOperation, context: ResourceContext): Promise<Json> {
     if (!this.client.isReady()) {

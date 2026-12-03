@@ -4,9 +4,43 @@ import { resolve } from "node:path";
 import { control } from "../core/control.js";
 import { initPlugin } from "../plugin/init.js";
 import { DevTools } from "./DevTools.js";
+import { PluginWatcher } from "./PluginWatcher.js";
+import { resolveCore } from "../core/resolveCore.js";
+import { pathToFileURL } from "node:url";
+import { readFile } from "node:fs/promises";
 
 export function registerDevTools(program: Command, root: () => string): void {
   const tools = program.command("devtools").description("Local plugin development and diagnostics");
+
+  tools
+    .command("watch")
+    .argument("<project>", "installed source directory")
+    .description("Build and reload a local development plugin when its source changes")
+    .action(async (project: string) => {
+      const abort = new AbortController();
+      const stop = (): void => abort.abort();
+      process.once("SIGINT", stop);
+      process.once("SIGTERM", stop);
+      try {
+        const watcher = new PluginWatcher(root(), resolve(root(), project));
+        await watcher.run(abort.signal, console.log);
+      } finally {
+        process.off("SIGINT", stop);
+        process.off("SIGTERM", stop);
+      }
+    });
+
+  tools
+    .command("test")
+    .argument("<plugin>", "DocBlock script or archive")
+    .argument("<scenario>", "JSON scenario")
+    .description("Run a disposable worker-based mock test scenario")
+    .action(async (plugin: string, scenario: string) => {
+      const file = resolve(root(), scenario);
+      const input = JSON.parse(await readFile(file, "utf8")) as unknown;
+      const core = await import(pathToFileURL(resolveCore(root())).href);
+      console.log(JSON.stringify(await core.runPluginScenario(resolve(root(), plugin), input), null, 2));
+    });
 
   tools
     .command("genplugin")

@@ -21,3 +21,5 @@ Mock soak smoke is included in CI. A completed 24-hour evidence run and dedicate
 Remote validation uses batched integration and path-filtered specialist workflows. Full release verification remains mandatory and can be dispatched independently of path filters. See RELEASE-CHECKLIST.md for evidence requirements.
 
 Owner-approved exception to the feature freeze: local DevTools development utilities, without expanding Discord mutation capabilities or changing the plugin SDK contract. The 24-hour mock soak is prepared as a manual dedicated-runner workflow; actual execution is a separate evidence gate.
+
+Owner-approved development batch: local watcher, bounded background messaging, explicit interaction responses, plugin scenario testing and resource access, plus reference plugins. Command subcommands/autocomplete, extended events and plugin repository are subsequent gates; Python is excluded. No public release or live Discord readiness is implied by this batch.
