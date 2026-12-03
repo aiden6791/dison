@@ -20,7 +20,7 @@ function inline(text: string, path: string): ReactNode[] {
 const cells = (line: string) => line.trim().replace(/^\||\|$/g, "").split("|").map(cell => cell.trim());
 const tableRule = (line: string) => /^\s*\|?\s*:?-{3,}/.test(line) && cells(line).every(cell => /^:?-{3,}:?$/.test(cell));
 
-export function MarkdownDocument({ body, path }: { body: string; path: string }) {
+export function MarkdownDocument({ body, path, language = "en" }: { body: string; path: string; language?: string }) {
   // React renders text, not untrusted HTML. README's decorative HTML header is already provided by the site.
   const cleaned = body.replace(/<p align="center">[\s\S]*?<\/p>/g, "").replace(/<\/?details>/g, "").replace(/<summary>(.*?)<\/summary>/g, "### $1");
   const lines = cleaned.split(/\r?\n/);
@@ -73,5 +73,5 @@ export function MarkdownDocument({ body, path }: { body: string; path: string })
     while (i < lines.length && (lines[i] ?? "").trim() && !/^(#|>|\s*```|\s*[-+*]\s|\s*\d+\.\s|\s*\|)/.test(lines[i] ?? "")) paragraph.push(lines[i++] ?? "");
     blocks.push(<p key={key}>{inline(paragraph.join(" "), path)}</p>);
   }
-  return <div className="doc-prose" lang="en">{blocks}</div>;
+  return <div className="doc-prose" lang={language}>{blocks}</div>;
 }

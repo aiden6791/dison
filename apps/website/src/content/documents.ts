@@ -18,6 +18,7 @@ export const documents: Record<string, string> = {
 };
 
 export const documentGroups = [
+  { title: "docs.groups.learn", paths: ["guides/start.md", "guides/development.md", "guides/architecture.md", "guides/devtools.md", "guides/security.md"] },
   { title: "docs.groups.guides", paths: ["README.md", "README-DOCS.md", "apps/website/README.md", "docs/INSTALLATION.md", "docs/RUNNING.md", "docs/DEVTOOLS.md", "docs/ARCHITECTURE.md", "docs/DEVELOPMENT.md", "docs/CODE_STYLE.md", "docs/ROADMAP.md", "docs/LIVE-QA.md", "docs/RELEASE-CHECKLIST.md"] },
   { title: "docs.groups.specifications", paths: Object.keys(documents).filter(path => path.startsWith("docs/specification/")).sort() },
   { title: "docs.groups.decisions", paths: Object.keys(documents).filter(path => path.startsWith("docs/adr/")).sort() },
@@ -40,6 +41,7 @@ export function headingId(value: string): string {
 }
 
 export function resolveDocumentLink(target: string, current: string): string | undefined {
+  if (target === "#api" || target.startsWith("#api/") || target === "#docs" || target.startsWith("#docs/")) return target;
   if (target.startsWith("#")) return documentHref(current, target.slice(1));
   const prefix = "https://github.com/aiden6791/dison/blob/main/";
   const local = target.startsWith(prefix) ? target.slice(prefix.length) : target;
@@ -53,5 +55,14 @@ export function resolveDocumentLink(target: string, current: string): string | u
     else if (part && part !== ".") normalized.push(part);
   }
   const path = normalized.join("/");
-  return Object.hasOwn(documents, path) ? documentHref(path, anchor) : prefix + path + (anchor ? "#" + anchor : "");
+  return (Object.hasOwn(documents, path) || /^guides\/(start|development|architecture|devtools|security)\.md$/.test(path)) ? documentHref(path, anchor) : prefix + path + (anchor ? "#" + anchor : "");
+}
+
+export function markdownHeadings(body: string) {
+  let fenced = false;
+  return body.split(/\r?\n/).flatMap(line => {
+    if (/^\s*```/.test(line)) { fenced = !fenced; return []; }
+    const match = !fenced && line.match(/^(#{1,6})\s+(.+)$/);
+    return match && match[1] && match[2] ? [{ level: match[1].length, title: match[2], id: headingId(match[2]) }] : [];
+  });
 }

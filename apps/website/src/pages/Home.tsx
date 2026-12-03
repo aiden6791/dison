@@ -13,7 +13,7 @@ export function Home() {
           <h1>{t("home.title")}</h1>
           <p className="lead">{t("home.lead")}</p>
           <div className="buttons">
-            <a className="btn primary" href="#install">
+            <a className="btn primary" href="#docs/guides/start.md">
               {t("home.start")} <span aria-hidden="true">→</span>
             </a>
             <a className="btn secondary" href="#docs">
@@ -56,7 +56,6 @@ export function Home() {
             {t("docs.readme")} ↗
           </a>
         </div>
-        <p className="small-note">{t("docs.english")}</p>
         <div className="docslinks">
           {documentation.map(({ label, detail, href }) => (
             <a key={label} href={href}>

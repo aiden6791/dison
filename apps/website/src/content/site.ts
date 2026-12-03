@@ -15,12 +15,12 @@ export const documentation = [
   {
     label: "install.title",
     detail: "docs.installText",
-    href: "#docs/docs/INSTALLATION.md",
+    href: "#docs/guides/start.md",
   },
   {
-    label: "docs.sdk",
+    label: "docs.developerGuide",
     detail: "docs.sdkText",
-    href: "#docs/docs/specification/SDK.md",
+    href: "#docs/guides/development.md",
   },
   {
     label: "feature.formats",
@@ -30,17 +30,17 @@ export const documentation = [
   {
     label: "docs.cli",
     detail: "docs.cliText",
-    href: "#docs/docs/specification/CLI.md",
+    href: "#docs/guides/devtools.md",
   },
   {
     label: "architecture.title",
     detail: "docs.architectureText",
-    href: "#docs/docs/ARCHITECTURE.md",
+    href: "#docs/guides/architecture.md",
   },
   {
     label: "docs.security",
     detail: "docs.securityText",
-    href: "#docs/docs/specification/SECURITY.md",
+    href: "#docs/guides/security.md",
   },
 ] as const;
 

@@ -7,7 +7,7 @@ export function Architecture() {
       <div>
         <h2>{t("architecture.title")}</h2>
         <p>{t("architecture.note")}</p>
-        <a className="text-link" href="#docs/docs/ARCHITECTURE.md">
+        <a className="text-link" href="#docs/guides/architecture.md">
           {t("architecture.read")} ↗
         </a>
       </div>

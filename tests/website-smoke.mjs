@@ -41,9 +41,10 @@ let browser;
 try {
   browser = await chromium.launch({ headless: true });
   await mkdir(output, { recursive: true });
-  for (const width of [360, 390, 768, 1440]) {
+  for (const width of [320, 390, 768, 1024, 1440]) {
     const context = await browser.newContext({
       viewport: { width, height: 900 },
+      locale: "en-US",
       permissions: ["clipboard-read", "clipboard-write"],
       reducedMotion: "reduce",
     });
@@ -69,7 +70,7 @@ try {
         .evaluate((image) => image.complete && image.naturalWidth > 0),
     );
     await page.screenshot({ path: resolve(output, `dison-${width}.png`), fullPage: true });
-    if (width <= 700) {
+    if (width <= 850) {
       await page.getByRole("button", { name: "Menu" }).click();
       await page
         .getByRole("navigation", { name: "Primary" })
@@ -79,8 +80,8 @@ try {
         await page.getByRole("button", { name: "Menu" }).getAttribute("aria-expanded"),
         "false",
       );
-      await page.getByRole("button", { name: "Plugin example" }).click();
     }
+    if (width <= 700) await page.getByRole("button", { name: "Plugin example" }).click();
     await page.getByRole("button", { name: "Windows", exact: true }).click();
     assert.match(await page.locator(".terminal pre").innerText(), /installer\.cmd/);
     await page.getByRole("button", { name: "Copy installation commands" }).click();
@@ -96,11 +97,18 @@ try {
       (await navigator.clipboard.readText()).includes('from "discord.js"'),
     );
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    await page.locator(".language-select").selectOption("ko");
+    const selectLanguage = async (code) => {
+      await page.locator(".locale-trigger").click();
+      await page.locator(".locale-options button").filter({ hasText: code }).click();
+    };
+    await selectLanguage("KR");
     await page.waitForFunction(() => document.documentElement.lang === "ko");
     await page.goto(url + "?lang=ko#api/dison");
     await page.getByRole("heading", { name: "API 레퍼런스", exact: true }).waitFor();
     assert.match(await page.locator(".api-detail").innerText(), /discord.channel.send/);
+    assert.ok(await page.locator(".api-symbol").count() > 20);
+    assert.ok(await page.locator(".api-symbol .doc-table").count() > 0);
+    if (width <= 720) await page.locator('[aria-controls="api-navigation"]').click();
     await page.locator("#api-search").fill("TaskScheduler");
     assert.ok(
       await page.getByRole("link", { name: "Task / TaskScheduler / TaskHandler" }).isVisible(),
@@ -117,12 +125,28 @@ try {
       ["es", "Referencia API"],
       ["en", "API reference"],
     ]) {
-      await page.locator(".language-select").selectOption(language);
+      await selectLanguage({ ja: "JP", ru: "RU", es: "ES", en: "EN" }[language]);
       await page.getByRole("heading", { name: title, exact: true }).waitFor();
       await page.waitForFunction((lang) => document.documentElement.lang === lang, language);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }
     await page.screenshot({ path: resolve(output, `dison-api-${width}.png`), fullPage: true });
+    await page.goto(url + "?lang=ko#docs");
+    await page.getByRole("heading", { name: "시작하기", exact: true }).waitFor();
+    assert.match(await page.locator(".doc-prose").innerText(), /installer\.cmd/);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    if (width <= 720) await page.locator('[aria-controls="docs-navigation"]').click();
+    await page.locator("#docs-search").fill("개발자 가이드");
+    await page.locator(".reference-sidebar").getByRole("link", { name: "개발자 가이드", exact: true }).click();
+    await page.getByRole("heading", { name: "개발자 가이드", exact: true }).waitFor();
+    await page.locator(".doc-prose").getByRole("link", { name: "SDK 명세", exact: true }).click();
+    await page.getByRole("heading", { name: "SDK specification", exact: true }).waitFor();
+    assert.match(await page.locator(".doc-prose").innerText(), /Native discord.js interoperability/);
+    await page.goto(url + "?lang=en#api/plugin-base~symbol-PluginBase.getConfig");
+    await page.locator('[id="symbol-PluginBase.getConfig"]').waitFor();
+    assert.match(await page.locator('[id="symbol-PluginBase.getConfig"]').innerText(), /getConfig\(\): Config/);
+    await page.screenshot({ path: resolve(output, `dison-reference-${width}.png`), fullPage: true });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     assert.deepEqual(errors, []);
     await context.close();
     console.log(`Website browser QA passed: ${width}px`);

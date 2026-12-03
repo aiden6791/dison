@@ -23,6 +23,14 @@ function sameKeys(actual, expected, label) {
   }
 }
 
+const guideDictionaries = await readJson(join(web, "content", "guides.json"));
+sameKeys(guideDictionaries, languages, "guide locales");
+for (const language of languages) {
+  sameKeys(guideDictionaries[language], Object.keys(guideDictionaries.en), language + " guides");
+  for (const [path, body] of Object.entries(guideDictionaries[language])) {
+    assert.ok(body.startsWith("# ") && body.includes("\n## "), language + " " + path);
+  }
+}
 const entries = index.map((entry) => entry.id);
 assert.equal(new Set(entries).size, entries.length);
 for (const [i, dictionary] of dictionaries.entries()) {
@@ -149,6 +157,44 @@ function callSignature(name, node, source, isConstructor = false) {
   );
 }
 
+function callableDetails(node, source, constructorOwner) {
+  const callable = Array.isArray(node.parameters);
+  const docs = ts.getJSDocTags(node);
+  const docComment = tag => typeof tag.comment === "string" ? tag.comment.trim() : "";
+  const throws = docs.filter(tag => ["throws", "exception"].includes(tag.tagName.text))
+    .map(tag => tag.getText(source).replace(/^@(throws|exception)\s*/, "").trim())
+    .filter(Boolean);
+  const descriptions = (node.jsDoc ?? []).flatMap(doc => typeof doc.comment === "string" ? [doc.comment.trim()] : []).filter(Boolean);
+  const explicitThrows = [];
+  function visit(child) {
+    if (ts.isFunctionLike(child)) return;
+    if (ts.isThrowStatement(child) && child.expression) {
+      const expression = child.expression;
+      if (ts.isNewExpression(expression) && expression.arguments?.length && ts.isStringLiteral(expression.arguments[0])) {
+        explicitThrows.push(expression.expression.getText(source) + ": " + expression.arguments[0].text);
+      }
+    }
+    ts.forEachChild(child, visit);
+  }
+  if (callable && node.body) ts.forEachChild(node.body, visit);
+  return {
+    description: descriptions.join("\n"),
+    explicitThrows: [...new Set(explicitThrows)],
+    kind: callable ? (constructorOwner ? "constructor" : "callable") : "declaration",
+    parameters: callable ? node.parameters.map(parameter => ({
+      name: parameter.name.getText(source),
+      type: parameter.type?.getText(source) ?? null,
+      optional: Boolean(parameter.questionToken || parameter.initializer),
+      rest: Boolean(parameter.dotDotDotToken),
+      defaultValue: parameter.initializer?.getText(source) ?? null,
+      description: docs.filter(ts.isJSDocParameterTag).filter(tag => tag.name.getText(source) === parameter.name.getText(source)).map(docComment).filter(Boolean).join("\n"),
+    })) : [],
+    returnType: constructorOwner ?? (callable ? node.type?.getText(source) ?? null : null),
+    returnDescription: docs.filter(ts.isJSDocReturnTag).map(docComment).filter(Boolean).join("\n"),
+    throws,
+  };
+}
+
 function resolveSymbol(symbol) {
   const [owner, ...members] = symbol.split(".");
   let record = declaration(owner);
@@ -180,7 +226,12 @@ function resolveSymbol(symbol) {
       (modifier) => modifier.kind === ts.SyntaxKind.ProtectedKeyword,
     );
     const signature = callSignature(label, node, record.source, name === "constructor");
-    return { signature: (protectedMember ? "protected " : "") + signature, sources: [...sources] };
+    return {
+      symbol,
+      signature: (protectedMember ? "protected " : "") + signature,
+      sources: [...sources],
+      ...callableDetails(node, record.source, name === "constructor" ? owner : undefined),
+    };
   }
 
   const { node, source } = record;
@@ -188,22 +239,31 @@ function resolveSymbol(symbol) {
   if (ts.isFunctionDeclaration(node)) {
     signature = callSignature(owner, node, source);
   } else if (ts.isClassDeclaration(node)) {
-    const constructor = publicMember(record, "constructor").node;
-    signature = callSignature(owner, constructor, source, true);
+    const constructor = publicMember(record, "constructor");
+    sources.add(relative(root, constructor.source.fileName).replaceAll("\\", "/"));
+    signature = callSignature(owner, constructor.node, constructor.source, true);
+    return { symbol, signature, sources: [...sources], ...callableDetails(constructor.node, constructor.source, owner) };
   } else {
     signature = node.getText(source).replace(/^export\s+/, "");
   }
-  return { signature, sources: [...sources] };
+  return { symbol, signature, sources: [...sources], ...callableDetails(node, source) };
 }
 
 const generated = await Promise.all(
   index.map(async (entry) => {
+    const example = (await readFile(join(web, "content", "snippets", entry.id + ".txt"), "utf8")).trimEnd();
     const methods = entry.methods.map((method) => {
       const resolved = method.symbols.map(resolveSymbol);
       return {
         id: method.id,
         signature: resolved.map((item) => item.signature).join("\n"),
         sources: [...new Set(resolved.flatMap((item) => item.sources))],
+        symbols: resolved.map(item => {
+          const parts = item.symbol.split(".");
+          const member = parts.length > 2 ? parts.slice(1).join(".") : parts.at(-1);
+          const needle = member === "constructor" ? "new " + parts[0] + "(" : member + "(";
+          return { ...item, exampleMatched: example.includes(needle) };
+        }),
       };
     });
     return {
@@ -212,12 +272,21 @@ const generated = await Promise.all(
       title: entry.title,
       methods,
       sources: [...new Set(methods.flatMap((method) => method.sources))],
-      example: (
-        await readFile(join(web, "content", "snippets", entry.id + ".txt"), "utf8")
-      ).trimEnd(),
+      example,
     };
   }),
 );
+
+for (const entry of generated) {
+  for (const method of entry.methods) {
+    assert.ok(method.symbols.length > 0, "Empty API group: " + method.id);
+    for (const symbol of method.symbols) {
+      assert.ok(symbol.signature.trim() && symbol.sources.length, symbol.symbol);
+      assert.ok(["callable", "constructor", "declaration"].includes(symbol.kind), symbol.symbol);
+      assert.ok(symbol.parameters.every(parameter => parameter.name.length > 0), symbol.symbol);
+    }
+  }
+}
 
 const output = join(web, "generated");
 await mkdir(output, { recursive: true });

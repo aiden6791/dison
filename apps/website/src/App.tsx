@@ -7,6 +7,7 @@ import { ApiReference } from "@/pages/ApiReference";
 import { Home } from "@/pages/Home";
 import { Documentation } from "@/pages/Documentation";
 import { documentTitle } from "@/content/documents";
+import { localizedGuides } from "@/content/guides";
 
 function subscribe(callback: () => void): () => void {
   window.addEventListener("hashchange", callback);
@@ -18,19 +19,23 @@ function getHash(): string {
 }
 
 function Layout() {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const hash = useSyncExternalStore(subscribe, getHash, () => "");
   const api = hash === "#api" || hash.startsWith("#api/");
   const docs = hash === "#docs" || hash.startsWith("#docs/");
   const section = docs ? hash.slice(6) : "";
   useEffect(() => {
-    document.title = api ? `DISON — ${t("nav.api")}` : docs ? `DISON — ${documentTitle(section.split("~")[0] || "README.md")}` : `DISON — ${t("home.title")}`;
-  }, [api, docs, section, t]);
+    const path = section.split("~")[0] || "guides/start.md";
+    const guide = localizedGuides(locale)[path];
+    const title = guide?.match(/^#\s+(.+)$/m)?.[1] ?? documentTitle(path);
+    document.title = api ? `DISON — ${t("nav.api")}` : docs ? `DISON — ${title}` : `DISON — ${t("home.title")}`;
+  }, [api, docs, section, t, locale]);
   useEffect(() => {
     if (api || docs) {
-      const anchor = docs ? section.split("~")[1] : undefined;
+      const anchor = docs ? section.split("~")[1] : hash.slice(5).split("~")[1];
       if (anchor) {
-        try { document.getElementById(decodeURIComponent(anchor))?.scrollIntoView(); } catch { window.scrollTo(0, 0); }
+        try { const element = document.getElementById(decodeURIComponent(anchor));
+          if (element) element.scrollIntoView(); else window.scrollTo(0, 0); } catch { window.scrollTo(0, 0); }
         return;
       }
       window.scrollTo(0, 0);

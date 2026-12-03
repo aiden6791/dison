@@ -19,7 +19,7 @@ export function Installation() {
           <a className="text-link" href={`${repository}/archive/refs/heads/main.zip`}>
             {t("install.download")} ↓
           </a>
-          <a className="text-link" href="#docs/docs/INSTALLATION.md">
+          <a className="text-link" href="#docs/guides/start.md">
             {t("install.guide")} ↗
           </a>
         </div>

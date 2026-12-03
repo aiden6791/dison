@@ -24,3 +24,9 @@ The hash route #api and #api/<entry-id> provides a searchable API reference gene
 The website bundles the repository's Markdown documentation and license at build time. Navigate through `#docs` or `#docs/docs/INSTALLATION.md`. Relative links to bundled Markdown stay within the website; source-code and release links still open GitHub. The original English text is retained. The renderer supports headings, lists, tables, code fences, blockquotes and ordinary Markdown links, not arbitrary HTML or Mermaid diagram rendering. No runtime GitHub API or additional package is required.
 
 Production deployment: build from the workspace root with `pnpm website:build` and upload `apps/website/dist/` to the Nginx `/dison/` directory. Relative assets and hash routes work under that prefix.
+
+## Reference and translations
+
+The documentation landing page opens a localized getting-started guide. Five languages cover the five curated guides (installation, development, architecture, DevTools/CLI, security) and the existing API group descriptions and UI. Full original Markdown specifications, ADRs and engineering records remain available in English, with an explicit language notice. Translated guides are maintained separately in content/guides.json and must be reviewed when upstream specifications change.
+
+API generation preserves group descriptions and original examples, and adds per-symbol metadata extracted from the TypeScript AST. Parameters, explicit return annotations and JSDoc exception contracts are source-derived. A missing annotation or exception contract does not establish a type or guarantee that a call cannot fail. Examples remain group-level. Reference pages have a desktop index and on-page outline, with independently collapsible navigation on narrow screens.
