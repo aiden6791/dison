@@ -1,0 +1,36 @@
+name: Hosted mock soak
+on:
+  push:
+    branches: [qa/live-discord]
+    paths:
+      - .github/workflows/hosted-soak.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hosted-mock-soak
+  cancel-in-progress: false
+jobs:
+  soak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Continuous mock soak (5.5 hours)
+        run: pnpm qa:soak 19800 "$RUNNER_TEMP/dison-soak.ndjson"
+      - name: Retain soak evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: mock-soak-evidence
+          path: ${{ runner.temp }}/dison-soak.ndjson
+          retention-days: 7
+          if-no-files-found: warn
