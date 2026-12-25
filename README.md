@@ -15,6 +15,10 @@
 </p>
 
 <p align="center">
+  <b>English</b> · <a href="README.ko.md">한국어</a> · <a href="README.ja.md">日本語</a>
+</p>
+
+<p align="center">
   <a href="#installation">Installation</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#features">Features</a> ·
