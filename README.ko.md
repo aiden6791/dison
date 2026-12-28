@@ -143,15 +143,16 @@ flowchart TD
 
 ## 문서
 
-| 문서                                          | 내용                |
-| --------------------------------------------- | ------------------- |
-| [설치](docs/INSTALLATION.md)                  | 설치와 문제 해결    |
-| [SDK](docs/specification/SDK.md)              | 플러그인 개발       |
-| [플러그인 형식](docs/specification/PLUGIN.md) | 메타데이터와 패키징 |
-| [CLI](docs/specification/CLI.md)              | 런타임·개발 명령어  |
-| [구조](docs/ARCHITECTURE.md)                  | 런타임 설계         |
-| [보안](docs/specification/SECURITY.md)        | 권한과 신뢰 모델    |
-| [로드맵](docs/ROADMAP.md)                     | 개발과 출시 범위    |
+| 문서                                          | 내용                 |
+| --------------------------------------------- | -------------------- |
+| [설치](docs/INSTALLATION.md)                  | 설치와 문제 해결     |
+| [SDK](docs/specification/SDK.md)              | 플러그인 개발        |
+| [여러 봇과 음성](docs/BOT-FEATURES.ko.md)     | 봇별 토큰, 소리 재생 |
+| [플러그인 형식](docs/specification/PLUGIN.md) | 메타데이터와 패키징  |
+| [CLI](docs/specification/CLI.md)              | 런타임·개발 명령어   |
+| [구조](docs/ARCHITECTURE.md)                  | 런타임 설계          |
+| [보안](docs/specification/SECURITY.md)        | 권한과 신뢰 모델     |
+| [로드맵](docs/ROADMAP.md)                     | 개발과 출시 범위     |
 
 <details>
 <summary>기여와 소스 빌드</summary>
