@@ -25,7 +25,7 @@ node packages/cli/dist/main.js plugin list
 node packages/cli/dist/main.js stop
 ```
 
-Use `--root <directory>` for a different operating directory. For live mode, set DISCORD_TOKEN in .env, enable GuildMessages and MessageContent in dison.yml and the Discord developer portal, then start without --mock. To allow HelloWorld replies, add the following operator grant to dison.yml (the manifest also requests it):
+Use `--root <directory>` for a different operating directory. For live mode, set DISCORD*TOKEN in .env, enable GuildMessages and MessageContent in dison.yml and the Discord developer portal, then start without --mock. To run a plugin as its own bot, add DISCORD_TOKEN*<PLUGIN NAME> to .env (uppercase, hyphens as underscores, for example DISCORD_TOKEN_DAILYNEWS); plugins without one use DISCORD_TOKEN. To allow HelloWorld replies, add the following operator grant to dison.yml (the manifest also requests it):
 
 ```yaml
 pluginGrants:

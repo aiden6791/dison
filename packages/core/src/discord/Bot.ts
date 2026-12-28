@@ -7,6 +7,7 @@ import {
 } from "discord.js";
 import type { Interaction, Message, AutocompleteInteraction } from "discord.js";
 
+import { ErrorCode, RpcError } from "@dison/protocol";
 import type {
   ActionSnapshot,
   GatewayEventSnapshot,
@@ -16,6 +17,7 @@ import type {
 
 import type { Logger } from "../logger/Logger.js";
 import type { PluginManager } from "../plugin/PluginManager.js";
+import { describeError } from "../runtime/errors.js";
 import { DiscordResourceGateway, replyOptions } from "./ResourceGateway.js";
 
 function commandOptions(options: readonly CommandOption[] = []) {
@@ -52,6 +54,35 @@ function commandOptions(options: readonly CommandOption[] = []) {
   });
 }
 
+function connectionFailure(error: unknown, closeCode?: number): string {
+  const code = error instanceof Error && "code" in error ? error.code : undefined;
+  const text = describeError(error);
+  if (code === "TokenInvalid" || closeCode === 4004) {
+    return "Discord rejected this token; copy it again from the Developer Portal into .env";
+  }
+  if (code === "DisallowedIntents" || closeCode === 4014 || /disallowed intents/i.test(text)) {
+    return "an intent in dison.yml is not allowed; enable it under Privileged Gateway Intents in the Developer Portal";
+  }
+  return text === "Gateway startup timeout"
+    ? "Discord did not answer in time; check the network connection and try again"
+    : "Discord connection failed; check the network connection and try again";
+}
+
+const notices = {
+  en: {
+    busy: "Too many commands are running. Try again in a few seconds.",
+    failed: "This command failed. The bot operator can find the reason in logs/core.log.",
+  },
+  ko: {
+    busy: "지금 처리 중인 명령이 많아요. 몇 초 뒤에 다시 시도하세요.",
+    failed: "명령을 처리하지 못했어요. 봇 운영자가 logs/core.log에서 이유를 볼 수 있어요.",
+  },
+};
+
+function notice(locale: string, kind: "busy" | "failed"): string {
+  return notices[locale === "ko" ? "ko" : "en"][kind];
+}
+
 export class Bot {
   private readonly client: Client;
   private readonly queue: Message[] = [];
@@ -64,6 +95,7 @@ export class Bot {
     intents: readonly string[],
     private plugins: PluginManager,
     private readonly logger: Logger,
+    private readonly key = "",
   ) {
     this.client = new Client({
       intents: intents.map((intent) => {
@@ -76,7 +108,7 @@ export class Bot {
       }),
     });
 
-    this.plugins.setResourceGateway(new DiscordResourceGateway(this.client, () => this.active));
+    this.plugins.setResourceGateway(this.createGateway(), this.key);
 
     this.client.on(Events.MessageCreate, (message) => {
       if (!this.active || message.author.bot) {
@@ -181,8 +213,10 @@ export class Bot {
     });
 
     this.client.on(Events.InteractionCreate, (interaction) => {
-      void this.handleInteraction(interaction).catch(() =>
-        this.logger.write("error", "Discord interaction failed").catch(() => {}),
+      void this.handleInteraction(interaction).catch((error: unknown) =>
+        this.logger
+          .write("error", "Discord interaction failed: " + describeError(error))
+          .catch(() => {}),
       );
     });
 
@@ -194,7 +228,7 @@ export class Bot {
   private emitEvent(event: GatewayEventSnapshot): void {
     if (this.active) {
       void this.plugins
-        .dispatchEvent(event)
+        .dispatchEvent(event, this.key)
         .catch(() =>
           this.logger.write("warn", "Discord event dispatch unavailable").catch(() => {}),
         );
@@ -203,6 +237,10 @@ export class Bot {
 
   public async connect(timeout: number): Promise<void> {
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let closeCode: number | undefined;
+    this.client.once(Events.ShardDisconnect, (event) => {
+      closeCode = event.code;
+    });
 
     try {
       await Promise.race([
@@ -214,9 +252,9 @@ export class Bot {
           timer = setTimeout(() => reject(new Error("Gateway startup timeout")), timeout);
         }),
       ]);
-    } catch {
+    } catch (error) {
       this.close();
-      throw new Error("Discord gateway connection failed");
+      throw new Error(connectionFailure(error, closeCode));
     } finally {
       clearTimeout(timer);
     }
@@ -231,9 +269,17 @@ export class Bot {
     this.queue.length = 0;
   }
 
+  private createGateway(): DiscordResourceGateway {
+    return new DiscordResourceGateway(
+      this.client,
+      () => this.active,
+      (message) => void this.logger.write("warn", message).catch(() => {}),
+    );
+  }
+
   public replacePlugins(plugins: PluginManager): void {
     this.plugins = plugins;
-    plugins.setResourceGateway(new DiscordResourceGateway(this.client, () => this.active));
+    plugins.setResourceGateway(this.createGateway(), this.key);
   }
 
   public async syncCommands(guildId?: string): Promise<void> {
@@ -243,7 +289,7 @@ export class Bot {
     if (!this.client.application) {
       throw new Error("Discord application not ready");
     }
-    for (const command of this.plugins.getActionDefinitions()) {
+    for (const command of this.plugins.getActionDefinitions(this.key)) {
       if (command.kind === "command") {
         await this.client.application.commands.create(
           {
@@ -305,7 +351,7 @@ export class Bot {
       Math.max(0, 2200 - (Date.now() - interaction.createdTimestamp)),
     );
     try {
-      await this.plugins.dispatchAutocomplete(snapshot, respond);
+      await this.plugins.dispatchAutocomplete(snapshot, respond, this.key);
     } finally {
       clearTimeout(timer);
       await respond([]);
@@ -372,7 +418,9 @@ export class Bot {
       return;
     }
     const plugins = this.plugins;
-    if (!plugins.hasAction(action.kind === "slash" ? "command" : action.kind, action.name)) {
+    if (
+      !plugins.hasAction(action.kind === "slash" ? "command" : action.kind, action.name, this.key)
+    ) {
       return;
     }
     const modalMode = plugins.opensModal(
@@ -446,13 +494,18 @@ export class Bot {
             await interaction.followUp({ ...replyOptions(content), flags: MessageFlags.Ephemeral });
           },
         },
+        this.key,
       );
       if (!replied) {
-        await respond("No response from plugin.");
+        await respond(notice(interaction.locale, "failed"));
       }
-    } catch {
+    } catch (error) {
+      const busy = error instanceof RpcError && error.code === ErrorCode.Overloaded;
+      await this.logger
+        .write("warn", `Interaction ${action.name} failed: ${describeError(error)}`)
+        .catch(() => {});
       if (!replied) {
-        await respond("DISON is busy or this interaction is unavailable. Try again.");
+        await respond(notice(interaction.locale, busy ? "busy" : "failed"));
       }
     }
   }
@@ -496,6 +549,7 @@ export class Bot {
 
               await message.reply(replyOptions(content));
             },
+            this.key,
           );
         } catch {
           await this.logger.write("error", "Discord message dispatch failed").catch(() => {});

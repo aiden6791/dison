@@ -35,6 +35,7 @@ import { CrashHistory } from "../recovery/CrashHistory.js";
 import type { ResourceOwner } from "../resource/ResourceRegistry.js";
 import { WorkerRuntime } from "../runtime/WorkerRuntime.js";
 import { RuntimeServices } from "../runtime/RuntimeServices.js";
+import { describeError } from "../runtime/errors.js";
 import { CapabilityRegistry } from "../security/CapabilityRegistry.js";
 import type { PluginManifest } from "./PluginManifest.js";
 import { readPluginResource, savePluginResource } from "./PluginResource.js";
@@ -105,19 +106,30 @@ interface RecoveryOptions {
   readonly restartWindowMs: number;
 }
 
+/** DailyNews and DISCORD_TOKEN_DAILYNEWS share the key "dailynews"; hyphens become underscores. */
+export function tokenKey(name: string): string {
+  return name.toLowerCase().replaceAll("-", "_");
+}
+
 export class PluginManager {
   private readonly plugins = new Map<string, PluginRecord>();
   private readonly capabilities = new CapabilityRegistry();
   private readonly history: CrashHistory;
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
   private readonly pendingRecovery = new Set<string>();
-  private activeDispatch?: Promise<void>;
+  /** One dispatch at a time per bot; bots own disjoint plugins. */
+  private readonly dispatches = new Map<string, Promise<void>>();
+  private waiting = 0;
+  /** Newest autocomplete per bot and user; older ones are skipped when their turn comes. */
+  private readonly typing = new Map<string, ActionSnapshot>();
   private maintenance?: Promise<void>;
   private stopping = false;
   private shutdownTask?: Promise<void>;
   private ready = false;
-  private gateway?: ResourceGateway;
+  private readonly gateways = new Map<string, ResourceGateway>();
+  private bots: ReadonlyMap<string, string> = new Map();
   private backgroundPending = 0;
+  private voiceChannels: Readonly<Record<string, readonly BackgroundChannel[]>> = {};
   private backgroundChannels: Readonly<Record<string, readonly BackgroundChannel[]>> = {};
   private dataStore?: PluginDataStore;
   private dataRoot?: string;
@@ -131,6 +143,13 @@ export class PluginManager {
       throw new Error("Background policy must be set before loading");
     }
     this.backgroundChannels = structuredClone(channels);
+  }
+
+  public setVoiceChannels(channels: Readonly<Record<string, readonly BackgroundChannel[]>>): void {
+    if (this.plugins.size) {
+      throw new Error("Voice policy must be set before loading");
+    }
+    this.voiceChannels = structuredClone(channels);
   }
 
   public setDisabled(names: ReadonlySet<string>): void {
@@ -173,8 +192,24 @@ export class PluginManager {
     return this.sqlStore?.getHealth();
   }
 
-  public setResourceGateway(gateway: ResourceGateway): void {
-    this.gateway = gateway;
+  public setResourceGateway(gateway: ResourceGateway, bot = ""): void {
+    this.gateways.set(bot, gateway);
+  }
+
+  /** Maps token names (see tokenKey) to bot keys; unmapped plugins use the default bot "". */
+  public setBots(bots: ReadonlyMap<string, string>): void {
+    this.bots = bots;
+  }
+
+  public getBot(plugin: string): string {
+    return this.bots.get(tokenKey(plugin)) ?? "";
+  }
+
+  private findAction(kind: ActionKind, name: string, bot?: string) {
+    const entry = this.services.commands.find(kind, name);
+    return entry && (bot === undefined || this.getBot(entry.owner.name) === bot)
+      ? entry
+      : undefined;
   }
 
   public constructor(
@@ -265,8 +300,8 @@ export class PluginManager {
         throw new Error("Worker exited while loading");
       }
       record.state = "loaded";
-    } catch {
-      await this.fail(record, "load");
+    } catch (error) {
+      await this.fail(record, "load", error);
     }
   }
 
@@ -306,8 +341,8 @@ export class PluginManager {
         );
       }
       record.state = "enabled";
-    } catch {
-      await this.fail(record, "enable");
+    } catch (error) {
+      await this.fail(record, "enable", error);
     }
   }
 
@@ -357,8 +392,10 @@ export class PluginManager {
       return;
     }
     this.maintenance = this.recover()
-      .catch(() => {
-        void this.logger.write("error", "Plugin recovery failed").catch(() => {});
+      .catch((error: unknown) => {
+        void this.logger
+          .write("error", "Plugin recovery failed: " + describeError(error))
+          .catch(() => {});
       })
       .finally(() => {
         this.maintenance = undefined;
@@ -367,7 +404,7 @@ export class PluginManager {
   }
 
   private async recover(): Promise<void> {
-    await this.activeDispatch;
+    await Promise.allSettled(this.dispatches.values());
     if (this.stopping) {
       return;
     }
@@ -465,7 +502,7 @@ export class PluginManager {
     persist: (names: ReadonlySet<string>) => Promise<void>,
     timeout: number,
   ): Promise<void> {
-    await this.activeDispatch;
+    await Promise.allSettled(this.dispatches.values());
     if (this.stopping) {
       throw new Error("Core stopping");
     }
@@ -517,12 +554,14 @@ export class PluginManager {
     }
   }
 
-  public getActionDefinitions(): ActionDefinition[] {
-    return this.services.commands.definitions();
+  public getActionDefinitions(bot?: string): ActionDefinition[] {
+    return this.services.commands
+      .definitions()
+      .filter((action) => this.findAction(action.kind, action.name, bot));
   }
 
-  public hasAction(kind: ActionKind, name: string): boolean {
-    return this.services.commands.find(kind, name) !== undefined;
+  public hasAction(kind: ActionKind, name: string, bot?: string): boolean {
+    return this.findAction(kind, name, bot) !== undefined;
   }
 
   public opensModal(kind: ActionKind, name: string): boolean {
@@ -575,7 +614,7 @@ export class PluginManager {
     } catch (error) {
       if (record.state === "enabled") {
         const disconnected = error instanceof RpcError && error.code === ErrorCode.Unavailable;
-        await this.fail(record, method);
+        await this.fail(record, method, error);
         if (disconnected) {
           this.scheduleRecovery(record);
         }
@@ -589,11 +628,38 @@ export class PluginManager {
     }
   }
 
+  /** Autocomplete fires per keystroke, so overlapping work queues briefly instead of failing. */
+  private async waitForDispatch(current: Promise<void>, timeoutMs: number): Promise<void> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    this.waiting += 1;
+    try {
+      await Promise.race([
+        current.catch(() => {}),
+        new Promise<void>((resolve) => {
+          timer = setTimeout(resolve, timeoutMs);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+      this.waiting -= 1;
+    }
+  }
+
   private async dispatch(
     execute: (deliver: (content: ReplyPayload) => Promise<void>) => Promise<void>,
     deliver?: (content: ReplyPayload) => Promise<void>,
+    bot = "",
   ): Promise<ReplyPayload[]> {
-    if (this.stopping || this.activeDispatch || this.maintenance) {
+    const deadline = Date.now() + 10000;
+    // Several waiters can wake together, so each rechecks before taking the turn.
+    for (
+      let current = this.dispatches.get(bot);
+      current && !this.stopping && !this.maintenance && this.waiting < 64 && Date.now() < deadline;
+      current = this.dispatches.get(bot)
+    ) {
+      await this.waitForDispatch(current, deadline - Date.now());
+    }
+    if (this.stopping || this.dispatches.has(bot) || this.maintenance) {
       throw new RpcError(ErrorCode.Overloaded, "Dispatcher busy");
     }
     const replies: ReplyPayload[] = [];
@@ -601,79 +667,94 @@ export class PluginManager {
       await deliver?.(content);
       replies.push(content);
     });
-    this.activeDispatch = dispatch;
+    this.dispatches.set(bot, dispatch);
     try {
       await dispatch;
       return replies;
     } finally {
-      this.activeDispatch = undefined;
+      this.dispatches.delete(bot);
     }
   }
 
   public async dispatchMessage(
     message: IncomingMessage,
     deliver?: (content: ReplyPayload) => Promise<void>,
+    bot?: string,
   ): Promise<ReplyPayload[]> {
     const payload = { ...message, authorBot: message.authorBot ?? false };
-    return this.dispatch(async (send) => {
-      await this.services.events.dispatch("messageCreate", payload, (owner) =>
-        this.invokeScoped(
-          owner,
-          "plugin.message",
-          payload,
-          "message.reply",
-          { guildId: payload.guildId ?? null, userId: payload.authorId },
-          send,
-        ),
-      );
-      if (!payload.authorBot && payload.content.startsWith("!")) {
-        const [name, ...args] = payload.content.slice(1).trim().split(/\s+/);
-        const command = name ? this.services.commands.find("command", name) : undefined;
-        if (command) {
-          const action = parseActionSnapshot({
-            kind: "message",
-            name,
-            userId: payload.authorId,
-            channelId: payload.channelId,
-            guildId: payload.guildId ?? null,
-            args: command.value.subcommands?.some((entry) => entry.name === args[0])
-              ? args.slice(1)
-              : args,
-            ...(command.value.subcommands?.some((entry) => entry.name === args[0])
-              ? { subcommand: args[0] }
-              : {}),
-            values: [],
-            fields: {},
-          });
+    return this.dispatch(
+      async (send) => {
+        await this.services.events.dispatch("messageCreate", payload, async (owner) => {
+          if (bot !== undefined && this.getBot(owner.name) !== bot) {
+            return;
+          }
           await this.invokeScoped(
-            command.owner,
-            "plugin.action",
-            action,
+            owner,
+            "plugin.message",
+            payload,
             "message.reply",
-            { guildId: action.guildId, userId: action.userId },
+            { guildId: payload.guildId ?? null, userId: payload.authorId },
             send,
           );
+        });
+        if (!payload.authorBot && payload.content.startsWith("!")) {
+          const [name, ...args] = payload.content.slice(1).trim().split(/\s+/);
+          const command = name ? this.findAction("command", name, bot) : undefined;
+          if (command) {
+            const action = parseActionSnapshot({
+              kind: "message",
+              name,
+              userId: payload.authorId,
+              channelId: payload.channelId,
+              guildId: payload.guildId ?? null,
+              args: command.value.subcommands?.some((entry) => entry.name === args[0])
+                ? args.slice(1)
+                : args,
+              ...(command.value.subcommands?.some((entry) => entry.name === args[0])
+                ? { subcommand: args[0] }
+                : {}),
+              values: [],
+              fields: {},
+            });
+            await this.invokeScoped(
+              command.owner,
+              "plugin.action",
+              action,
+              "message.reply",
+              { guildId: action.guildId, userId: action.userId },
+              send,
+            );
+          }
         }
-      }
-    }, deliver);
+      },
+      deliver,
+      bot,
+    );
   }
 
-  public async dispatchEvent(input: GatewayEventSnapshot): Promise<void> {
+  public async dispatchEvent(input: GatewayEventSnapshot, bot?: string): Promise<void> {
     const event = parseGatewayEvent(input);
-    await this.dispatch(async () => {
-      await this.services.events.dispatch(event.type, event, (owner) =>
-        this.invokeScoped(
-          owner,
-          "plugin.event",
-          event,
-          "event",
-          { guildId: event.guildId, userId: "userId" in event ? event.userId : "" },
-          async () => {
-            throw new Error("This event cannot be replied to");
-          },
-        ),
-      );
-    });
+    await this.dispatch(
+      async () => {
+        await this.services.events.dispatch(event.type, event, async (owner) => {
+          if (bot !== undefined && this.getBot(owner.name) !== bot) {
+            return;
+          }
+          await this.invokeScoped(
+            owner,
+            "plugin.event",
+            event,
+            "event",
+            { guildId: event.guildId, userId: "userId" in event ? event.userId : "" },
+            async () => {
+              throw new Error("This event cannot be replied to");
+            },
+          );
+        });
+      },
+      undefined,
+      bot,
+    );
   }
 
   public async dispatchInteraction(
@@ -681,14 +762,16 @@ export class PluginManager {
     deliver?: (content: ReplyPayload) => Promise<void>,
     showModal?: (modal: ModalPayload) => Promise<void>,
     response?: InteractionDelivery,
+    bot?: string,
   ): Promise<ReplyPayload[]> {
     const action = parseActionSnapshot(input);
     if (action.kind === "message" || action.kind === "autocomplete") {
       throw new Error("Expected interaction");
     }
-    const entry = this.services.commands.find(
+    const entry = this.findAction(
       action.kind === "slash" ? "command" : action.kind,
       action.name,
+      bot,
     );
     if (
       !entry ||
@@ -711,18 +794,20 @@ export class PluginManager {
           entry.value.opensModal ? undefined : response,
         ),
       deliver,
+      bot,
     );
   }
 
   public async dispatchAutocomplete(
     input: ActionSnapshot,
     deliver: (choices: AutocompleteChoice[]) => Promise<void>,
+    bot?: string,
   ): Promise<void> {
     const action = parseActionSnapshot(input);
     if (action.kind !== "autocomplete" || !action.focused) {
       throw new Error("Expected autocomplete");
     }
-    const entry = this.services.commands.find("command", action.name);
+    const entry = this.findAction("command", action.name, bot);
     const options = entry?.value.subcommands
       ? entry.value.subcommands.find((sub) => sub.name === action.subcommand)?.options
       : action.subcommand === undefined
@@ -737,19 +822,36 @@ export class PluginManager {
       throw new Error("Unknown autocomplete option");
     }
     const type = option.type;
-    await this.dispatch((send) =>
-      this.invokeScoped(
-        entry.owner,
-        "plugin.action",
-        action,
-        "autocomplete",
-        { guildId: action.guildId, userId: action.userId },
-        send,
+    const typingKey = (bot ?? "") + ":" + action.userId;
+    const received = Date.now();
+    this.typing.set(typingKey, action);
+    try {
+      await this.dispatch(
+        async (send) => {
+          // Discord drops autocomplete answers after three seconds.
+          if (this.typing.get(typingKey) !== action || Date.now() - received > 2000) {
+            return;
+          }
+          await this.invokeScoped(
+            entry.owner,
+            "plugin.action",
+            action,
+            "autocomplete",
+            { guildId: action.guildId, userId: action.userId },
+            send,
+            undefined,
+            undefined,
+            { type, send: deliver },
+          );
+        },
         undefined,
-        undefined,
-        { type, send: deliver },
-      ),
-    );
+        bot,
+      );
+    } finally {
+      if (this.typing.get(typingKey) === action) {
+        this.typing.delete(typingKey);
+      }
+    }
   }
 
   public stop(timeout = 10000): Promise<void> {
@@ -779,7 +881,7 @@ export class PluginManager {
 
     try {
       await this.maintenance;
-      await this.activeDispatch;
+      await Promise.allSettled(this.dispatches.values());
       for (const record of [...this.plugins.values()].reverse()) {
         const graceful = !forced && record.state === "enabled";
         record.state = graceful ? "disabling" : "disabled";
@@ -813,14 +915,15 @@ export class PluginManager {
     ) {
       throw new RpcError(ErrorCode.Unavailable, "Background send unavailable");
     }
-    const send = this.gateway?.sendBackground?.bind(this.gateway);
+    const gateway = this.gateways.get(this.getBot(record.manifest.name));
+    const send = gateway?.sendBackground?.bind(gateway);
     if (!send) {
       throw new RpcError(ErrorCode.Unavailable, "Background gateway unavailable");
     }
     try {
       this.capabilities.require(record.owner.generation, "discord.background.send");
     } catch {
-      throw new RpcError(ErrorCode.PermissionDenied, "Background capability not granted");
+      throw this.notGranted(record, "discord.background.send");
     }
     const name = record.manifest.name;
     const destinations = Object.hasOwn(this.backgroundChannels, name)
@@ -829,7 +932,10 @@ export class PluginManager {
     if (
       !destinations?.some((entry) => entry.guildId === guildId && entry.channelId === channelId)
     ) {
-      throw new RpcError(ErrorCode.PermissionDenied, "Background destination not approved");
+      throw new RpcError(
+        ErrorCode.PermissionDenied,
+        `Channel ${channelId} is not approved; add it to backgroundChannels.${name} in dison.yml and restart`,
+      );
     }
     let payload: ReplyPayload;
     try {
@@ -844,7 +950,10 @@ export class PluginManager {
       this.backgroundPending >= 16 ||
       (record.lastBackgroundSend !== undefined && now - record.lastBackgroundSend < 5000)
     ) {
-      throw new RpcError(ErrorCode.Overloaded, "Background send rate limit");
+      throw new RpcError(
+        ErrorCode.Overloaded,
+        "Background send rate limit; wait 5 seconds between sends",
+      );
     }
     record.backgroundPending = true;
     record.lastBackgroundSend = now;
@@ -857,7 +966,62 @@ export class PluginManager {
     }
   }
 
+  private async handleVoice(record: PluginRecord, request: Request): Promise<Json> {
+    const name = record.manifest.name;
+    if (!this.ready || this.stopping || record.state !== "enabled" || !record.owner) {
+      throw new RpcError(ErrorCode.Unavailable, "Voice unavailable");
+    }
+    try {
+      this.capabilities.require(record.owner.generation, "discord.voice.play");
+    } catch {
+      throw this.notGranted(record, "discord.voice.play");
+    }
+    const voice = this.gateways.get(this.getBot(name))?.voice;
+    if (!voice) {
+      throw new RpcError(ErrorCode.Unavailable, "Voice gateway unavailable");
+    }
+    if (request.method === "plugin.voice.stop") {
+      return voice.stop(name);
+    }
+    if (request.method === "plugin.voice.status") {
+      return voice.isPlaying(name);
+    }
+    const { guildId, channelId, url } = request.params;
+    if (
+      request.method !== "plugin.voice.play" ||
+      Object.keys(request.params).length !== 3 ||
+      !isSnowflake(guildId) ||
+      !isSnowflake(channelId) ||
+      typeof url !== "string" ||
+      url.length > 4096 ||
+      !URL.canParse(url) ||
+      new URL(url).protocol !== "https:"
+    ) {
+      throw new RpcError(
+        ErrorCode.InvalidParams,
+        "Invalid voice request; the URL must start with https://",
+      );
+    }
+    const channels = Object.hasOwn(this.voiceChannels, name) ? this.voiceChannels[name] : [];
+    if (!channels?.some((entry) => entry.guildId === guildId && entry.channelId === channelId)) {
+      throw new RpcError(
+        ErrorCode.PermissionDenied,
+        `Voice channel ${channelId} is not approved; add it to voiceChannels.${name} in dison.yml and restart`,
+      );
+    }
+    const generation = record.owner.generation;
+    await voice.play(name, guildId, channelId, new URL(url).href);
+    if (record.owner?.generation !== generation) {
+      voice.stop(name);
+      throw new RpcError(ErrorCode.Unavailable, "Voice unavailable");
+    }
+    return null;
+  }
+
   private async handleRequest(record: PluginRecord, request: Request): Promise<Json> {
+    if (request.method.startsWith("plugin.voice.")) {
+      return this.handleVoice(record, request);
+    }
     if (request.method === "plugin.background.send") {
       return this.sendBackground(record, request);
     }
@@ -963,7 +1127,7 @@ export class PluginManager {
     try {
       this.capabilities.require(record.owner.generation, permission);
     } catch {
-      throw new RpcError(ErrorCode.PermissionDenied, "Capability not granted");
+      throw this.notGranted(record, permission);
     }
     if (choiceRequest) {
       const choices = scope.choices;
@@ -1039,7 +1203,7 @@ export class PluginManager {
       return null;
     }
     if (resource) {
-      const gateway = this.gateway;
+      const gateway = this.gateways.get(this.getBot(record.manifest.name));
       if (!gateway) {
         throw new RpcError(ErrorCode.Unavailable, "No Discord resource gateway");
       }
@@ -1119,7 +1283,12 @@ export class PluginManager {
         error instanceof RpcError &&
         (error.code === ErrorCode.Timeout || error.code === ErrorCode.Unavailable)
       ) {
-        await this.fail(target, "service transport");
+        await this.fail(target, "service transport", error);
+      } else {
+        await this.logger.write(
+          "warn",
+          `Plugin service failed: ${target.manifest.name}: ${describeError(error)}`,
+        );
       }
       throw error;
     } finally {
@@ -1216,17 +1385,32 @@ export class PluginManager {
       record.reply.accepting = false;
     }
     record.reply = undefined;
+    this.gateways.get(this.getBot(record.manifest.name))?.voice?.stop(record.manifest.name);
     if (record.owner) {
       this.capabilities.revoke(record.owner.generation);
       this.services.revoke(record.owner);
     }
   }
 
-  private async fail(record: PluginRecord, phase: string): Promise<void> {
+  private notGranted(record: PluginRecord, permission: string): RpcError {
+    const { name, permissions } = record.manifest;
+    return new RpcError(
+      ErrorCode.PermissionDenied,
+      permissions.includes(permission)
+        ? `${permission} is not granted; add it to pluginGrants.${name} in dison.yml and restart`
+        : `${permission} is not requested; add it to the permissions in the ${name} manifest`,
+    );
+  }
+
+  private async fail(record: PluginRecord, phase: string, error: unknown): Promise<void> {
     record.state = "failed";
     this.revoke(record);
     this.blockDependents(record.manifest.name);
     await record.runtime?.stop(false).catch(() => {});
-    await this.logger.write("error", `Plugin ${phase} failed: ${record.manifest.name}`);
+    const reason =
+      error instanceof RpcError && error.code === ErrorCode.Unavailable
+        ? "its worker process stopped unexpectedly"
+        : describeError(error);
+    await this.logger.write("error", `Plugin ${phase} failed: ${record.manifest.name}: ${reason}`);
   }
 }

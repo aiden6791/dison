@@ -33,9 +33,10 @@ const schema = z.object({
         "discord.role.manage",
         "discord.member.manage",
         "discord.webhook.manage",
+        "discord.voice.play",
       ]),
     )
-    .max(12)
+    .max(13)
     .optional(),
 });
 

@@ -3,6 +3,7 @@ import type { ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
+import { DiscordAPIError } from "discord.js";
 import {
   ErrorCode,
   PROTOCOL_VERSION,
@@ -14,6 +15,20 @@ import {
 import type { Envelope, Json, Params, Request, WorkerRegistration } from "@dison/protocol";
 
 import type { PluginManifest } from "../plugin/PluginManifest.js";
+
+/** Core messages are fixed text; failures inside a plugin or dependency stay in the Core log. */
+function rejection(error: unknown): { code: number; message: string } {
+  if (error instanceof RpcError && error.code !== ErrorCode.Internal) {
+    return { code: error.code, message: error.message };
+  }
+  return {
+    code: ErrorCode.Internal,
+    message:
+      error instanceof DiscordAPIError
+        ? `Discord rejected the request (code ${error.code})`
+        : "Core request failed",
+  };
+}
 
 const MAX_REVERSE_REQUESTS = 16;
 
@@ -118,11 +133,10 @@ export class WorkerRuntime {
       const result = await handler(request);
       this.transmit(parseEnvelope({ jsonrpc: "2.0", id: request.id, result }));
     } catch (error) {
-      const code = error instanceof RpcError ? error.code : ErrorCode.Internal;
       this.transmit({
         jsonrpc: "2.0",
         id: request.id,
-        error: { code, message: "Core request rejected" },
+        error: rejection(error),
       });
     } finally {
       this.reverseRequests.delete(request.id);

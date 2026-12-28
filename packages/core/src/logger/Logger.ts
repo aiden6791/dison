@@ -4,10 +4,14 @@ import { resolve } from "node:path";
 export type LogLevel = "info" | "warn" | "error";
 
 export class Logger {
+  private readonly secrets: readonly string[];
+
   public constructor(
     private readonly root: string,
-    private readonly secrets: readonly string[] = [],
-  ) {}
+    secrets: readonly string[] = [],
+  ) {
+    this.secrets = [...secrets].sort((a, b) => b.length - a.length);
+  }
 
   public async write(level: LogLevel, message: string): Promise<void> {
     const line = JSON.stringify({

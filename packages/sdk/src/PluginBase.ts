@@ -8,6 +8,7 @@ import { PluginLogger } from "./logger/PluginLogger.js";
 import { ActionManager } from "./command/ActionManager.js";
 import { EventManager } from "./event/EventManager.js";
 import { BackgroundMessenger } from "./discord/BackgroundMessenger.js";
+import { VoicePlayer } from "./discord/VoicePlayer.js";
 import { PluginResources } from "./storage/PluginResources.js";
 
 export abstract class PluginBase {
@@ -25,6 +26,7 @@ export abstract class PluginBase {
   private readonly background = new BackgroundMessenger((method, params) =>
     this.invoke(method, params),
   );
+  private readonly voice = new VoicePlayer((method, params) => this.invoke(method, params));
   private readonly resources = new PluginResources(
     (method, params) => this.invoke(method, params),
     this.data,
@@ -32,6 +34,10 @@ export abstract class PluginBase {
 
   public getBackgroundMessenger(): BackgroundMessenger {
     return this.background;
+  }
+
+  public getVoicePlayer(): VoicePlayer {
+    return this.voice;
   }
 
   public getResources(): PluginResources {

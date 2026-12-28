@@ -110,7 +110,7 @@ export class ControlServer {
           if (!response.destroyed) {
             response
               .writeHead(409)
-              .end('{"error":"Reload rejected or completed with failures; check status and logs"}');
+              .end('{"error":"Reload rejected or completed with failures; see logs/core.log"}');
           }
         },
       );
@@ -132,7 +132,7 @@ export class ControlServer {
           if (!response.destroyed) {
             response.writeHead(409).end(
               JSON.stringify({
-                error: "Plugin management rejected or failed; check status and logs",
+                error: "Plugin management rejected or failed; see logs/core.log",
               }),
             );
           }

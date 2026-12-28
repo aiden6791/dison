@@ -1,6 +1,10 @@
 import { open, unlink } from "node:fs/promises";
 import { resolve } from "node:path";
 
+import { StartupError } from "./errors.js";
+
+export class LockExistsError extends StartupError {}
+
 export class InstanceLock {
   private held = false;
   private readonly path: string;
@@ -20,7 +24,7 @@ export class InstanceLock {
       handle = await open(this.path, "wx", 0o600);
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "EEXIST") {
-        throw new Error(
+        throw new LockExistsError(
           "Core lock exists; verify the previous process is stopped before removing runtime/core.lock",
         );
       }

@@ -19,6 +19,8 @@ import {
 } from "@dison/protocol";
 import type { Envelope, Json } from "@dison/protocol";
 
+import { describeError } from "./errors.js";
+
 const entry = process.argv[2];
 const generation = process.argv[3];
 
@@ -240,11 +242,11 @@ process.on("message", async (input: unknown) => {
       }
 
       send({ jsonrpc: "2.0", id: request.id, result });
-    } catch {
+    } catch (error) {
       send({
         jsonrpc: "2.0",
         id: request.id,
-        error: { code: ErrorCode.Internal, message: "Worker operation failed" },
+        error: { code: ErrorCode.Internal, message: describeError(error) },
       });
     } finally {
       busy = false;

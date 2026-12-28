@@ -58,3 +58,19 @@ test("invalid config releases lock", async (t) => {
   await server.start();
   await server.stop();
 });
+
+test("server masks its token and nested secrets in console and file logs", async (t) => {
+  const root = await fixture(t);
+  await bootstrap(root);
+  const server = new Server(root, ["inner", "prefix-inner-tail"], "fixture-token");
+  const stdout = t.mock.method(console, "log", () => {});
+  const stderr = t.mock.method(console, "error", () => {});
+  for (const level of ["info", "error"]) {
+    await server.logger.write(level, "fixture-token prefix-inner-tail inner");
+  }
+  const lines = (await readFile(join(root, "logs", "core.log"), "utf8")).trim().split("\n");
+  assert.deepEqual(lines, [stdout.mock.calls[0].arguments[0], stderr.mock.calls[0].arguments[0]]);
+  for (const line of lines) {
+    assert.equal(JSON.parse(line).message, "[REDACTED] [REDACTED] [REDACTED]");
+  }
+});

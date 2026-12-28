@@ -70,3 +70,9 @@ See [Storage](STORAGE.md) for SqlStorage and nested JSON configuration. See [Dis
 Command definitions support one level of subcommands, string/integer/boolean/number/user/channel/role options, and bounded autocomplete for string/integer/number options. User, channel and role options expose IDs only. `Command.autocomplete(context)` uses `getFocusedOption()` and `respondChoices()` (at most 25 entries, one response). Autocomplete scopes cannot perform actor-scoped resource operations, send replies or open modals. Core attempts an empty response before the Discord deadline when processing is slow. Nested subcommand groups are not supported.
 
 Reaction add/remove, member update and channel update expose minimal guild-scoped snapshots. They depend on the configured Discord intents and available gateway/cache data; no partial-event REST fetching is added. `getResources().saveResource(path, destination?)` copies a packaged asset of at most 8 MiB into the owning plugin's resource data directory, never overwriting existing files.
+
+For an approved guild forum, background send creates one new forum post per call. Supply text whose first line is the title (up to 100 characters). The returned ID identifies the new post. Forums requiring an applied tag are unsupported.
+
+## Voice playback
+
+getVoicePlayer().play(guildId, channelId, url) joins a voice channel and streams the audio of an HTTPS media URL; stop() leaves and isPlaying() reports state. It requires the discord.voice.play grant, an entry under voiceChannels in dison.yml (same shape as backgroundChannels), the GuildVoiceStates intent, and ffmpeg with libopus on PATH (or DISON_FFMPEG in .env). Bots cannot stream video. Disabling, reloading or a crash of the plugin ends its playback.

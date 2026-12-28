@@ -82,3 +82,36 @@ test("resource gateway checks actor permissions before Discord side effects", as
   assert.equal(await gateway.execute(snapshot, context), null);
   assert.deepEqual(calls, ["fetch", "send"]);
 });
+
+test("background forum delivery creates one titled post with mentions disabled", async () => {
+  const posts = [];
+  let writable = false;
+  const forum = {
+    type: 15,
+    permissionsFor: () => ({ has: () => writable }),
+    threads: {
+      async create(post) {
+        posts.push(post);
+        return { id: messageId };
+      },
+    },
+  };
+  const guild = { members: { me: {} }, channels: { cache: new Map([[channelId, forum]]) } };
+  const gateway = new DiscordResourceGateway({
+    isReady: () => true,
+    guilds: { cache: new Map([[guildId, guild]]) },
+  });
+  const content = "Weekly IPO schedule\nCompany · Monday";
+  await assert.rejects(gateway.sendBackground(guildId, channelId, content), {
+    code: ErrorCode.PermissionDenied,
+  });
+  assert.equal(posts.length, 0);
+  writable = true;
+  assert.equal(await gateway.sendBackground(guildId, channelId, content), messageId);
+  assert.deepEqual(posts, [
+    {
+      name: "Weekly IPO schedule",
+      message: { content, allowedMentions: { parse: [], repliedUser: false } },
+    },
+  ]);
+});

@@ -62,4 +62,5 @@ export { SqlStorage } from "./storage/SqlStorage.js";
 export type { StorageSnapshot, StorageTransactionOperation } from "./storage/SqlStorage.js";
 export type { Json } from "@dison/protocol";
 export { BackgroundMessenger } from "./discord/BackgroundMessenger.js";
+export { VoicePlayer } from "./discord/VoicePlayer.js";
 export { PluginResources } from "./storage/PluginResources.js";

@@ -5,12 +5,14 @@ import { ErrorCode, RpcError, isMutationMethod } from "@dison/protocol";
 import type { Json, ReplyPayload, ResourceOperation, MutationOperation } from "@dison/protocol";
 
 import { executeMutation } from "./MutationGateway.js";
+import { VoicePlayer } from "./VoicePlayer.js";
 
 export type ResourceContext = { guildId: string | null; userId: string };
 
 export interface ResourceGateway {
   execute(operation: ResourceOperation, context: ResourceContext): Promise<Json>;
   sendBackground?(guildId: string, channelId: string, content: ReplyPayload): Promise<string>;
+  readonly voice?: Pick<VoicePlayer, "play" | "stop" | "isPlaying">;
 }
 
 export function replyOptions(payload: ReplyPayload) {
@@ -21,10 +23,15 @@ export function replyOptions(payload: ReplyPayload) {
 }
 
 export class DiscordResourceGateway implements ResourceGateway {
+  public readonly voice: VoicePlayer;
+
   public constructor(
     private readonly client: Client,
     private readonly active: () => boolean = () => true,
-  ) {}
+    warn: (message: string) => void = () => {},
+  ) {
+    this.voice = new VoicePlayer(client, active, warn);
+  }
 
   public async sendBackground(
     guildId: string,
@@ -39,13 +46,26 @@ export class DiscordResourceGateway implements ResourceGateway {
     const bot = guild?.members.me;
     if (
       !channel ||
-      (channel.type !== ChannelType.GuildText && channel.type !== ChannelType.GuildAnnouncement) ||
+      (channel.type !== ChannelType.GuildText &&
+        channel.type !== ChannelType.GuildAnnouncement &&
+        channel.type !== ChannelType.GuildForum) ||
       !bot ||
       !channel
         .permissionsFor(bot)
         ?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages])
     ) {
-      throw new RpcError(ErrorCode.PermissionDenied, "Background channel not writable");
+      throw new RpcError(
+        ErrorCode.PermissionDenied,
+        "DISON cannot post in this channel; check its Discord permissions and the channel ID",
+      );
+    }
+    if (channel.type === ChannelType.GuildForum) {
+      const message = replyOptions(content);
+      const name = message.content?.trim().split(/\r?\n/, 1)[0]?.slice(0, 100);
+      if (!name) {
+        throw new RpcError(ErrorCode.InvalidParams, "Forum posts require a text title");
+      }
+      return (await channel.threads.create({ name, message })).id;
     }
     return (await channel.send(replyOptions(content))).id;
   }

@@ -14,7 +14,7 @@ import { PluginManager } from "../plugin/PluginManager.js";
 
 const scenarioSchema = z
   .object({
-    grants: z.record(z.string(), z.array(z.string()).max(12)).default({}),
+    grants: z.record(z.string(), z.array(z.string()).max(13)).default({}),
     steps: z
       .array(
         z

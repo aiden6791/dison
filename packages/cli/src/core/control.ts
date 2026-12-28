@@ -44,7 +44,12 @@ export async function control(
   });
 
   if (!response.ok) {
-    throw new Error(`Core rejected control request (${response.status})`);
+    const body = (await response.json().catch(() => undefined)) as { error?: unknown } | undefined;
+    throw new Error(
+      typeof body?.error === "string"
+        ? body.error
+        : `Core rejected control request (${response.status})`,
+    );
   }
 
   return response.json();

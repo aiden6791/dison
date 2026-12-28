@@ -4,6 +4,7 @@ import { loadEnvFile } from "node:process";
 import { Server } from "./Server.js";
 import { bootstrap } from "./bootstrap/bootstrap.js";
 import { ControlServer } from "./control/ControlServer.js";
+import { StartupError } from "./runtime/errors.js";
 
 async function main(): Promise<void> {
   const root = resolve(process.cwd());
@@ -11,13 +12,20 @@ async function main(): Promise<void> {
   loadEnvFile(resolve(root, ".env"));
 
   const mock = process.argv.includes("--mock");
-  const token = mock ? undefined : process.env.DISCORD_TOKEN;
-
-  if (!mock && !token) {
-    throw new Error("Set DISCORD_TOKEN or use --mock");
+  const token = mock ? undefined : process.env.DISCORD_TOKEN?.trim();
+  const pluginTokens: Record<string, string> = {};
+  for (const [name, value] of Object.entries(mock ? {} : process.env)) {
+    const plugin = /^DISCORD_TOKEN_([A-Z][A-Z0-9_]*)$/i.exec(name)?.[1];
+    if (plugin && value?.trim()) {
+      pluginTokens[plugin] = value.trim();
+    }
   }
 
-  const server = new Server(root, token ? [token] : [], token);
+  if (!mock && !token && Object.keys(pluginTokens).length === 0) {
+    throw new StartupError("No bot token; set DISCORD_TOKEN in .env or use --mock");
+  }
+
+  const server = new Server(root, [], token, pluginTokens);
   let shutdownRequested = false;
   let finish: () => void = () => {};
 
@@ -32,6 +40,7 @@ async function main(): Promise<void> {
 
   process.once("SIGINT", requestShutdown);
   process.once("SIGTERM", requestShutdown);
+  process.once("SIGHUP", requestShutdown);
 
   const control = new ControlServer(root, server, requestShutdown);
   const keepAlive = setInterval(() => {}, 1000);
@@ -47,6 +56,7 @@ async function main(): Promise<void> {
     clearInterval(keepAlive);
     process.removeListener("SIGINT", requestShutdown);
     process.removeListener("SIGTERM", requestShutdown);
+    process.removeListener("SIGHUP", requestShutdown);
     try {
       await control.close();
     } finally {
@@ -58,9 +68,9 @@ async function main(): Promise<void> {
 main().catch((error: unknown) => {
   // Do not print dependency errors that could contain credentials.
   console.error(
-    error instanceof Error && error.message === "Set DISCORD_TOKEN or use --mock"
+    error instanceof StartupError
       ? error.message
-      : "DISON startup or shutdown failed. Check configuration and logs.",
+      : "DISON startup or shutdown failed. See the last lines of logs/core.log.",
   );
   process.exitCode = 1;
 });

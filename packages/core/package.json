@@ -11,13 +11,14 @@
     "start": "node dist/main.js"
   },
   "dependencies": {
-    "@dison/sdk": "workspace:*",
-    "@dison/protocol": "workspace:*",
+    "@discordjs/voice": "0.19.2",
     "@dison/cli": "workspace:*",
-    "yaml": "2.8.3",
-    "zod": "4.6.7",
+    "@dison/protocol": "workspace:*",
+    "@dison/sdk": "workspace:*",
     "discord.js": "14.28.1",
-    "postgres": "3.4.7"
+    "postgres": "3.4.7",
+    "yaml": "2.8.3",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "22.15.30"

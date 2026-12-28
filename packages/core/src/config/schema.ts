@@ -53,12 +53,28 @@ export const configSchema = z
               "discord.role.manage",
               "discord.member.manage",
               "discord.webhook.manage",
+              "discord.voice.play",
             ]),
           )
-          .max(12),
+          .max(13),
       )
       .default({}),
     backgroundChannels: z
+      .record(
+        z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,63}$/),
+        z
+          .array(
+            z
+              .object({
+                guildId: z.string().regex(/^\d{17,20}$/),
+                channelId: z.string().regex(/^\d{17,20}$/),
+              })
+              .strict(),
+          )
+          .max(32),
+      )
+      .default({}),
+    voiceChannels: z
       .record(
         z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,63}$/),
         z
