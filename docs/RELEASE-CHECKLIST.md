@@ -11,16 +11,16 @@ Status: PRE-ALPHA / FEATURE FREEZE. A release requires evidence for one candidat
 | Consumer compatibility | Both npm and pnpm packed-package tests                                                |
 | Installer              | Ubuntu, macOS and Windows all successful                                              |
 | Website                | Production build, API docs generation and browser smoke                               |
-| Long mock soak         | At least 24 continuous hours on one runtime, with retained metrics                    |
+| Real-server run        | At least 3 days on a live server without a crash, stuck bot or growing memory         |
 | Live Discord           | Dedicated application and guild; scoped grants, negative tests and sanitized evidence |
 | Publication            | Package scope ownership, version review and explicit owner approval                   |
 
-All six GitHub workflows can be dispatched manually for the same candidate. Path-filtered or canceled jobs cannot establish a release gate. For a hosted soak shorter than 24 hours, retain evidence as partial validation only; do not combine separate runners to claim one continuous run.
+All six GitHub workflows can be dispatched manually for the same candidate. Path-filtered or canceled jobs cannot establish a release gate.
 
 Record commit, timestamp, platform, Node version, exact commands, CI links, durations, test results, remaining defects, and approval. Do not include tokens, private configuration, or Discord message content. See LIVE-QA.md for the test procedure.
 
 ## Latest partial validation evidence
 
-- [Hosted mock soak, December 3, 2026 (JST)](qa/2026-12-03-hosted-soak.md): 5.5 continuous hours passed; the 24-hour gate remains open.
+- [Hosted mock soak, December 3, 2026 (JST)](qa/2026-12-03-hosted-soak.md): 5.5 continuous hours passed. The former 24-hour mock gate was replaced by the real-server run; see ADR 0035.
 - The main CI run for `c7c0f28` passed build, typecheck, lint, tests and mock smoke, but failed Markdown formatting. The five specialist workflows passed, including all three installer platforms.
-- The next candidate still requires a complete same-commit validation, a 24-hour continuous soak and dedicated live Discord QA. Do not start another hosted soak merely because this documentation changed.
+- The next candidate still requires a complete same-commit validation, a real-server run and dedicated live Discord QA.
