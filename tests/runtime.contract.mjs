@@ -138,7 +138,7 @@ test("message crosses worker IPC and returns a reply", async (t) => {
     ["Pong!"],
   );
   assert.deepEqual(delivered, ["Pong!"]);
-  assert.equal(manager.getStates().get("Denied"), "failed");
+  assert.equal(manager.getStates().get("Denied"), "enabled");
   assert.equal(manager.getStates().get("Ping"), "enabled");
   assert.deepEqual(await manager.dispatchMessage({ ...message, content: "other" }), []);
 });

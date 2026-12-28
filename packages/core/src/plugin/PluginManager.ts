@@ -613,10 +613,18 @@ export class PluginManager {
       });
     } catch (error) {
       if (record.state === "enabled") {
-        const disconnected = error instanceof RpcError && error.code === ErrorCode.Unavailable;
-        await this.fail(record, method, error);
-        if (disconnected) {
+        // A worker that answered is healthy: only its handler failed.
+        const lost =
+          error instanceof RpcError &&
+          (error.code === ErrorCode.Timeout || error.code === ErrorCode.Unavailable);
+        if (lost) {
+          await this.fail(record, method, error);
           this.scheduleRecovery(record);
+        } else {
+          await this.logger.write(
+            "error",
+            `Plugin handler failed: ${record.manifest.name}: ${describeError(error)}`,
+          );
         }
       }
     } finally {

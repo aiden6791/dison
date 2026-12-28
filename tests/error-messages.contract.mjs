@@ -129,5 +129,5 @@ test("rejections name the missing grant or channel and failures reach the log", 
   assert.match(await run("closed"), /discord\.background\.send .*pluginGrants\.Closed/);
   await run("crash-open");
   const log = await readFile(join(root, "logs", "core.log"), "utf8");
-  assert.match(log, /Plugin plugin\.action failed: Open: quote feed changed \[REDACTED\]/);
+  assert.match(log, /Plugin handler failed: Open: quote feed changed \[REDACTED\]/);
 });
