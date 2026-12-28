@@ -46,7 +46,7 @@ Message.reply and ActionContext.reply accept strings or validated MessageInput. 
 
 ## Plugin utilities
 
-- getScheduler().schedule(task, delayMs, repeatMs?) returns TaskHandler; Task.run may be async. Repetition is fixed-delay and non-overlapping per handle. Local tasks have no Discord invocation scope.
+- getScheduler().schedule(task, delayMs, repeatMs?) returns TaskHandler; Task.run may be async. Repetition is fixed-delay and non-overlapping per handle. A failed run is logged, at most once a minute per task, and a repeating task runs again at its next interval. Local tasks have no Discord invocation scope.
 - getConfig() and getData() provide async get/set/delete/setDefault of JSON values in separate bounded files. Missing keys return null. Config defaults never overwrite existing values.
 - getLogger().info/warn/error routes messages through Core redaction and plugin-name prefixing.
 - getServiceManager().register/get/unregister provides worker-local objects. provide(name, handler) exposes a JSON service on enable. call(plugin, name, method, input) is allowed from an active invocation for declared dependencies only; busy providers reject calls and nested remote calls are unavailable.

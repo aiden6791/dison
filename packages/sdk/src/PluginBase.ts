@@ -14,7 +14,6 @@ import { PluginResources } from "./storage/PluginResources.js";
 export abstract class PluginBase {
   private readonly events = new EventManager();
   private readonly actions = new ActionManager();
-  private readonly scheduler = new TaskScheduler();
   private readonly services = new ServiceManager();
   private invoke: (method: string, params: Params) => Promise<Json> = async () => {
     throw new Error("Plugin runtime unavailable");
@@ -23,6 +22,7 @@ export abstract class PluginBase {
   private readonly data = new PluginData((method, params) => this.invoke(method, params), "data");
   private readonly storage = new SqlStorage((method, params) => this.invoke(method, params));
   private readonly logger = new PluginLogger((method, params) => this.invoke(method, params));
+  private readonly scheduler = new TaskScheduler((message) => this.logger.error(message));
   private readonly background = new BackgroundMessenger((method, params) =>
     this.invoke(method, params),
   );

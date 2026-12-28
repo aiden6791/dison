@@ -45,11 +45,16 @@ type Scheduled = {
   timer?: ReturnType<typeof setTimeout>;
   cancelled: boolean;
   running?: Promise<void>;
+  nextReport?: number;
 };
 
 export class TaskScheduler {
   private readonly tasks = new Set<Scheduled>();
   private enabled = false;
+
+  public constructor(
+    private readonly report: (message: string) => Promise<void> = async () => {},
+  ) {}
 
   public schedule(task: Task, delayMs: number, repeatMs?: number): TaskHandler {
     if (
@@ -79,9 +84,7 @@ export class TaskScheduler {
       }
       record.running = Promise.resolve()
         .then(() => task.run())
-        .catch(() => {
-          cancel();
-        })
+        .catch((error: unknown) => this.reportFailure(record, task, error))
         .finally(() => {
           record.running = undefined;
           if (record.cancelled || repeatMs === undefined || !this.enabled) {
@@ -109,9 +112,13 @@ export class TaskScheduler {
         try {
           result = await task.onRun();
         } catch (error) {
-          if (handler.isActive()) {
-            await task.onError?.(error);
+          if (!handler.isActive()) {
+            return;
           }
+          if (!task.onError) {
+            throw error;
+          }
+          await task.onError(error);
           return;
         }
         if (handler.isActive()) {
@@ -121,6 +128,17 @@ export class TaskScheduler {
       1,
     );
     return handler;
+  }
+
+  /** At most one line per minute for each task, so a fast repeating failure cannot flood the log. */
+  private async reportFailure(record: Scheduled, task: Task, error: unknown): Promise<void> {
+    if (record.nextReport !== undefined && performance.now() < record.nextReport) {
+      return;
+    }
+    record.nextReport = performance.now() + 60000;
+    const reason = error instanceof Error ? error.message || error.name : "Unknown error";
+    const message = `Task ${task.constructor.name} failed: ${reason}`;
+    await this.report(message.replace(/\s+/g, " ").slice(0, 500)).catch(() => {});
   }
 
   /** @internal */
