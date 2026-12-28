@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { execFileSync } from "node:child_process";
 
+import { waitForMetric } from "./soak-metric.mjs";
 import { Server, bootstrap } from "../packages/core/dist/index.js";
 import { SqlDataStore } from "../packages/core/dist/storage/SqlDataStore.js";
 import { PluginDataStore } from "../packages/core/dist/storage/PluginDataStore.js";
@@ -46,22 +47,8 @@ function assertExited(pid) {
   assert.throws(() => process.kill(pid, 0), { code: "ESRCH" });
 }
 
-async function readMetric(previousPid) {
-  const deadline = Date.now() + 5000;
-  while (Date.now() < deadline) {
-    try {
-      const current = JSON.parse(await readFile(metric, "utf8"));
-      if (current.pid !== previousPid) {
-        return current;
-      }
-    } catch (error) {
-      if (error.code !== "ENOENT") {
-        throw error;
-      }
-      await delay(50);
-    }
-  }
-  throw new Error("Worker did not produce metrics");
+function readMetric(previousPid) {
+  return waitForMetric(async () => JSON.parse(await readFile(metric, "utf8")), previousPid);
 }
 
 try {
@@ -77,7 +64,7 @@ try {
     join(directory, "Main.mjs"),
     `
       import { PluginBase, Task } from ${JSON.stringify(sdk)};
-      import { rename, writeFile } from "node:fs/promises";
+      import { readFile, rename, writeFile } from "node:fs/promises";
       const path = ${JSON.stringify(metric)};
       class Pulse extends Task {
         constructor(plugin) {
@@ -99,6 +86,19 @@ try {
       }
       export default class Main extends PluginBase {
         async onEnable() {
+          const stored = await this.getStorage().setDefault("count", 0);
+          let expected = 0;
+          try {
+            const previous = JSON.parse(await readFile(path, "utf8"));
+            expected = previous.count;
+          } catch (error) {
+            if (error.code !== "ENOENT") {
+              throw error;
+            }
+          }
+          if (expected !== stored) {
+            throw new Error("Worker handoff lost the last committed count");
+          }
           this.getScheduler().schedule(new Pulse(this), 10, 100);
         }
       }
@@ -139,6 +139,8 @@ try {
       await server.reloadPlugins();
       assertExited(previous);
       const replacement = await readMetric(previous);
+      assert.ok(replacement.count > lastCount);
+      lastCount = replacement.count;
       lastPid = replacement.pid;
       reloads += 1;
       nextReload = Date.now() + reloadMs;
@@ -157,7 +159,9 @@ try {
   } finally {
     await store.close();
   }
-  assert.ok(durable >= lastCount);
+  assert.equal(finalMetric.pid, lastPid);
+  assert.ok(finalMetric.count >= lastCount);
+  assert.equal(durable, finalMetric.count);
   assert.equal(server.getState(), "stopped");
   await assert.rejects(readFile(join(root, "runtime", "core.lock")), { code: "ENOENT" });
   await emit("pass", {

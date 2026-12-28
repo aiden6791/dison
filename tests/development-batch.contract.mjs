@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -170,7 +170,8 @@ test("official reference plugins route through real workers and bounded backgrou
 });
 
 test("resource reads reject traversal and watcher fingerprints change with source only", async (t) => {
-  const root = await mkdtemp(join(tmpdir(), "dison-resource-watch-"));
+  // Core passes canonical resource roots (see PluginLoader); macOS tmpdir() is a symlink.
+  const root = await realpath(await mkdtemp(join(tmpdir(), "dison-resource-watch-")));
   t.after(() => rm(root, { recursive: true, force: true }));
   await mkdir(join(root, "resources"));
   await writeFile(join(root, "resources", "default.txt"), "hello");

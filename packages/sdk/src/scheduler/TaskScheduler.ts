@@ -2,6 +2,30 @@ export abstract class Task {
   public abstract run(): void | Promise<void>;
 }
 
+/** Task backed by a callback, for work that does not need its own class. */
+export class ClosureTask extends Task {
+  public constructor(private readonly callback: () => void | Promise<void>) {
+    super();
+  }
+
+  public run(): void | Promise<void> {
+    return this.callback();
+  }
+}
+
+/**
+ * One-shot asynchronous work with a result. onRun executes in the same plugin worker;
+ * this is not a separate thread. onCompletion and onError run only while the task is
+ * still active, so they are skipped after cancellation or plugin disable.
+ */
+export abstract class AsyncTask<T = void> {
+  public abstract onRun(): Promise<T>;
+
+  public onCompletion?(result: T): void | Promise<void>;
+
+  public onError?(error: unknown): void | Promise<void>;
+}
+
 export class TaskHandler {
   public constructor(
     private readonly cancelTask: () => void,
@@ -69,6 +93,34 @@ export class TaskScheduler {
     };
     record.timer = setTimeout(tick, delayMs);
     return new TaskHandler(cancel, () => this.tasks.has(record) && !record.cancelled);
+  }
+
+  /**
+   * Start an AsyncTask on the next timer tick. It shares the 64-task bound and is
+   * drained on disable like scheduled tasks.
+   */
+  public submitAsync<T>(task: AsyncTask<T>): TaskHandler {
+    if (!(task instanceof AsyncTask)) {
+      throw new Error("Invalid task or scheduling unavailable");
+    }
+    const handler = this.schedule(
+      new ClosureTask(async () => {
+        let result: T;
+        try {
+          result = await task.onRun();
+        } catch (error) {
+          if (handler.isActive()) {
+            await task.onError?.(error);
+          }
+          return;
+        }
+        if (handler.isActive()) {
+          await task.onCompletion?.(result);
+        }
+      }),
+      1,
+    );
+    return handler;
   }
 
   /** @internal */

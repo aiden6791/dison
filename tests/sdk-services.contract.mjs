@@ -6,7 +6,13 @@ import { test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 
 import { Server, bootstrap } from "../packages/core/dist/index.js";
-import { Permission, PermissionSet } from "../packages/sdk/dist/index.js";
+import {
+  AsyncTask,
+  ClosureTask,
+  Permission,
+  PermissionSet,
+  TaskScheduler,
+} from "../packages/sdk/dist/index.js";
 import { parseActionDefinition, parseResourceSnapshot } from "../packages/protocol/dist/index.js";
 
 test("member permissions and typed slash declarations", () => {
@@ -78,4 +84,54 @@ test("plugin config, data, scheduler, services and logger persist through worker
     "original",
   );
   assert.match(await readFile(join(root, "logs", "core.log"), "utf8"), /utility enabled/);
+});
+
+test("closure and async tasks report results and skip callbacks after stop", async () => {
+  const scheduler = new TaskScheduler();
+  scheduler.enable();
+  const events = [];
+
+  scheduler.schedule(new ClosureTask(() => events.push("closure")), 1);
+
+  class Sum extends AsyncTask {
+    async onRun() {
+      return 1 + 2;
+    }
+    onCompletion(result) {
+      events.push(`sum:${result}`);
+    }
+  }
+  class Fail extends AsyncTask {
+    async onRun() {
+      throw new Error("boom");
+    }
+    onError(error) {
+      events.push(`error:${error.message}`);
+    }
+  }
+  scheduler.submitAsync(new Sum());
+  scheduler.submitAsync(new Fail());
+  await delay(20);
+  assert.deepEqual(events.sort(), ["closure", "error:boom", "sum:3"]);
+
+  let release;
+  class Slow extends AsyncTask {
+    async onRun() {
+      await new Promise((resolve) => {
+        release = resolve;
+      });
+      return "late";
+    }
+    onCompletion(result) {
+      events.push(result);
+    }
+  }
+  const handler = scheduler.submitAsync(new Slow());
+  await delay(10);
+  const stopped = scheduler.stop();
+  release();
+  await stopped;
+  assert.equal(handler.isActive(), false);
+  assert.equal(events.includes("late"), false);
+  assert.throws(() => scheduler.submitAsync(new Sum()));
 });

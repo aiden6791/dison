@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -319,3 +320,37 @@ test(
     await sdk.delete("value");
   },
 );
+
+test("SQLite recovers the last committed value after an interrupted transaction", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "dison-sqlite-crash-"));
+  const store = new SqlDataStore(root, "sqlite", new PluginDataStore(root));
+  t.after(async () => {
+    await store.close();
+    await rm(root, { recursive: true, force: true });
+  });
+  const executor = new URL("../packages/core/dist/storage/SqliteExecutor.js", import.meta.url);
+  const database = join(root, "crash", "storage.sqlite");
+  const writer = spawnSync(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `
+    import { SqliteExecutor } from ${JSON.stringify(executor.href)};
+    import { DatabaseSync } from "node:sqlite";
+    const executor = new SqliteExecutor(${JSON.stringify(root)});
+    await executor.execute("crash", "set", "counter", "41", [], []);
+    const database = new DatabaseSync(${JSON.stringify(database)});
+    database.exec("BEGIN IMMEDIATE");
+    const update = database.prepare("UPDATE dison_storage_v1 SET value = '42' WHERE key = 'counter'");
+    if (update.run().changes !== 1) {
+      throw new Error("Expected one uncommitted update");
+    }
+    process.kill(process.pid, "SIGKILL");
+  `,
+    ],
+    { encoding: "utf8", timeout: 10000 },
+  );
+  assert.equal(writer.signal, "SIGKILL", writer.stderr);
+  assert.equal(await store.execute("Crash", "plugin.storage.get", { key: "counter" }), 41);
+});

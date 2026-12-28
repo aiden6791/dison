@@ -49,7 +49,9 @@ test("reload preserves running generations on invalid preflight and replaces val
   await assert.rejects(server.reloadPlugins(), /not available/);
   assert.deepEqual(await reload, { Reload: "enabled" });
   assert.equal(await readFile(trace, "utf8"), "old+\nold-\nnew+\n");
-  await server.stop();
+  const interrupted = assert.rejects(server.reloadPlugins(), /preflight|stopping/);
+  await Promise.all([server.stop(), interrupted]);
+  assert.equal(server.getState(), "stopped");
   assert.equal(await readFile(trace, "utf8"), "old+\nold-\nnew+\nnew-\n");
 });
 
